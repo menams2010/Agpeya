@@ -7,8 +7,8 @@
 
 **Last updated:** [DATE]
 
-**Publisher:** [LEGAL NAME OR PUBLISHER NAME]  
-**Contact:** [MONITORED SUPPORT EMAIL]  
+**Publisher:** [Mina Mouris]  
+**Contact:** [menams2010@gmail.com]  
 **App:** Agpeya (`com.mina.agpeya`)
 
 ## Information handled by the app
