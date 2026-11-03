@@ -42,6 +42,9 @@ android {
 
     buildTypes {
         release {
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.create("localRelease").apply {
                     storeFile = file(checkNotNull(releaseSigningValues[0]))
