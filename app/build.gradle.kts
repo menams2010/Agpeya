@@ -6,6 +6,72 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+fun gitOutput(vararg arguments: String): String {
+    return providers.exec {
+        commandLine(listOf("git", "-C", rootProject.projectDir.absolutePath) + arguments)
+    }.standardOutput.asText.get()
+}
+
+val versionRecords = gitOutput(
+    "log", "--first-parent", "--reverse", "--format=%s%x1f%b%x1e", "HEAD",
+).split('\u001e').filter { it.isNotBlank() }
+check(versionRecords.isNotEmpty()) { "Cannot calculate the product version: Git history is empty." }
+
+var productMajor = 2
+var productMinor = 0
+var productPatch = 0
+var productBuild = 0
+versionRecords.forEachIndexed { index, record ->
+    val fields = record.trim('\n', '\r').split('\u001f', limit = 2)
+    val subject = fields.firstOrNull().orEmpty().trim()
+    val body = fields.getOrNull(1).orEmpty()
+
+    if (index == 0) return@forEachIndexed
+
+    val declaredVersion = Regex("(?im)^\\s*Version:\\s*(\\d+)\\.(\\d+)\\.(\\d+)\\s*$")
+        .find(body)
+    when {
+        declaredVersion != null -> {
+            productMajor = declaredVersion.groupValues[1].toInt()
+            productMinor = declaredVersion.groupValues[2].toInt()
+            productPatch = declaredVersion.groupValues[3].toInt()
+            productBuild = 0
+        }
+        Regex("^[A-Za-z]+(\\([^)]*\\))?!:").containsMatchIn(subject) ||
+            subject.startsWith("BREAKING") ||
+            Regex("BREAKING CHANGE").containsMatchIn("$subject\n$body") -> {
+            productMajor++
+            productMinor = 0
+            productPatch = 0
+            productBuild = 0
+        }
+        Regex("(?i)^feat(ure)?(\\([^)]*\\))?:").containsMatchIn(subject) ||
+            Regex("^Add\\b").containsMatchIn(subject) -> {
+            productMinor++
+            productPatch = 0
+            productBuild = 0
+        }
+        Regex("(?i)^(chore|ci|build|test|tests|style)(\\([^)]*\\))?:").containsMatchIn(subject) -> {
+            productBuild++
+        }
+        else -> {
+            productPatch++
+            productBuild = 0
+        }
+    }
+}
+
+listOf(productMajor, productMinor, productPatch, productBuild).forEach { part ->
+    check(part in 0..65534) {
+        "Product version $productMajor.$productMinor.$productPatch.$productBuild exceeds the supported component range."
+    }
+}
+val productVersionName = "$productMajor.$productMinor.$productPatch.$productBuild"
+val productVersionCode = versionRecords.size
+check(productVersionCode in 1..2_100_000_000) {
+    "First-parent commit count $productVersionCode is outside Android's supported versionCode range."
+}
+
 val releaseSigningPropertiesFile = rootProject.file("keystore.properties")
 val releaseSigningProperties = Properties().apply {
     if (releaseSigningPropertiesFile.isFile) {
@@ -34,8 +100,8 @@ android {
         applicationId = "com.mina.agpeya"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3
-        versionName = "2.0"
+        versionCode = productVersionCode
+        versionName = productVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         listOf("project_id", "application_id", "api_key", "backend_url").forEach { key ->
