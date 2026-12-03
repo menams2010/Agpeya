@@ -1,0 +1,151 @@
+Application languages
+=====================
+
+Settings > General settings > App language provides Arabic and English.
+Arabic is the default. Complete English texts are bundled in agpeya.db and enabled after
+validation. Save/Cancel and Google Drive backup include this preference.
+Old backups without the preference restore Arabic. Restoring a backup requesting
+an unavailable language is rejected explicitly; existing settings remain intact.
+One saved setting changes both prayer texts and the entire application interface,
+including navigation, settings, event screens, sharing messages, errors, backup
+status and reminder notifications. Save applies the language and recreates the
+activity while retaining its saved navigation state; Cancel leaves the current
+language unchanged. Arabic uses right-to-left layout and English left-to-right.
+The installed app retains its brand name in either language. User-entered event
+titles, invitation codes, account names, and chosen audio are not translated.
+
+The existing prayerLanguage backup field remains the unified language preference
+so older backups and installations remain compatible. DataStore is authoritative.
+A small app_locale SharedPreferences cache initializes Activity and background
+notification contexts before the asynchronous settings flow becomes available;
+it is synchronized when settings are saved. A restored language takes effect only
+after Save, just like all other restored settings.
+
+Interface translations use standard Android resources in res\values (Arabic)
+and res\values-en (English), independently of the prayer text database.
+App Bundle language splitting is disabled so both UI languages are available
+offline after a Play Store install, not only after installing a debug APK.
+Background components explicitly obtain a localized context. Backup statuses are
+stored as language-neutral codes, so changing language also updates an existing
+status; recognized Arabic messages from older versions are migrated when shown.
+
+Bundled English source and provenance
+-------------------------------------
+
+Source: https://github.com/michaelfarah27/AgpeyaXMLFiles
+Revision: 00a4a8c4d66572c4175e7c21eb8a4b5a28c357c0 (2014-10-11)
+The app maintainer confirmed permission to redistribute these translations on
+2026-12-03. No public repository license was detected; this is a record of the
+maintainer's confirmation, not an independently verified license grant. Retain
+the actual permission and fulfill any attribution conditions before distribution.
+
+The bundled database contains 140 unique translated sections across all 20 current
+prayer groups. Repeated prayers share the existing canonical keys. English text
+comes from the individual English XML files, paired with the corresponding
+Arabic files for identification. The malformed combined Agpeya.xml is not used.
+
+Three prayers absent from the source have new English translations of the app's
+existing Arabic texts: after_eating, yearly, and before_exam. These supplements
+are explicitly identified in per-section provenance.
+They have not received independent liturgical/editorial review.
+
+Source sections are combined where the existing app combines prayers: the
+opening prayers, Come Let Us Worship and Pauline/faith readings, the two morning
+absolutions, and the introductory Midnight hymns. The 22 parts of Psalm 118 (119)
+are combined; the Veil excerpt retains only parts 20-22. Graciously Accord is
+split from the source Compline litanies to avoid reading it twice. Midnight
+introduction labels are adapted for the three canonical services.
+
+English psalm headings retain the Septuagint number used by the Arabic app,
+followed by the source English number or verse range in parentheses when
+different. The legacy key psalm_65 actually contains Psalm 56; its English
+heading is Psalm 56 (57). Keys and saved selections are not changed.
+Where a psalm appears multiple times in the XML source, the first occurrence in
+liturgical hour order supplies the shared text, including its closing response.
+
+Reproducing the import
+----------------------
+
+Download the nine Arabic-*.xml and nine English-*.xml files at the revision above
+into one local directory. From the repository root run:
+
+  python .\scripts\import-prayer-english.py C:\path\to\source-xml
+  python .\scripts\import-prayer-english.py C:\path\to\source-xml --check
+
+The offline importer checks paired section counts, expected English titles,
+complete canonical key coverage, nonempty content, and absence of untranslated
+Arabic text. Inspect any source update manually; do not blindly import a new
+revision. The script includes the three supplemental translations and preserves
+per-section provenance. --check compares the generated result to the bundled
+database without writing files. It does not create a separate JSON asset.
+
+Single prayer-text source: agpeya.db
+-----------------------------------
+
+app\src\main\assets\agpeya.db is the only bundled prayer-text source. Arabic remains
+in prayers.title/content; English is in the same rows as title_en/content_en,
+with per-section attribution in provenance_en. prayer_titles_en stores the
+English names of all 20 prayer groups. translation_metadata stores the source,
+permission confirmation, numbering convention and attribution.
+
+Room schema version 2 supports fresh installs and an explicit version 1-to-2
+migration. Existing installations add the English columns and tables and seed
+them from the bundled agpeya.db. The migration updates only the English columns,
+preserving installed Arabic text, canonical IDs/order, reminders, and settings.
+No destructive database replacement or network download is used. A temporary
+copy of the bundled database is used during migration and removed afterwards.
+
+Replacing a permitted English translation
+-----------------------------------------
+
+Do not copy translations solely because a repository is public. Obtain and retain
+the applicable license or written redistribution permission, including attribution
+requirements.
+
+Use the reviewed importer to update the English columns and tables transactionally
+in agpeya.db. Cover ALL prayer groups and section keys, including additional
+prayers. The app deliberately rejects incomplete translations to avoid silently
+mixing Arabic and English. Source, permission and per-section provenance must not be blank;
+metadata is not a substitute for actually securing permission.
+
+Use these queries on app\src\main\assets\agpeya.db to map the existing keys:
+
+  SELECT DISTINCT prayer FROM prayers_order ORDER BY prayer;
+
+  SELECT DISTINCT p.prayer_key, p.title, p.content
+  FROM prayers p
+  INNER JOIN prayers_order o ON o.prayer_key = p.prayer_key
+  ORDER BY p.prayer_key;
+
+Match by content and liturgical context, not title or array position alone.
+Repeated titles and split midnight services prevent reliable index-based import.
+Keep canonical section keys, order, IDs, and prayer group keys unchanged. One
+section translation is reused wherever its canonical key occurs. Store actual
+newline characters in SQLite for paragraph breaks.
+
+Rebuild/install after updating the database. The app validates it before enabling
+English. A malformed or incomplete translation produces a visible error and is not
+enabled. No runtime network download, file picker, or source-XML importer is used.
+The reader uses left-to-right layout for English and right-to-left for Arabic.
+Psalm opening-word previews are derived from the selected language. Selection
+and sequential progress use canonical sections before translation, so translating
+the introductory psalm title cannot change psalm-selection behavior.
+
+Validation:
+  .\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+  .\gradlew.bat :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.mina.agpeya.EnglishTranslationTest
+  .\gradlew.bat :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.mina.agpeya.AppLocalizationTest
+  .\gradlew.bat :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.mina.agpeya.PrayerDatabaseMigrationTest
+
+The device test loads the actual bundled database and verifies every group and
+section in English, canonical IDs and order, Arabic round trips, psalm opening
+previews, numbering differences, and merged/split prayer boundaries.
+PrayerDatabaseMigrationTest verifies both a fresh database and an upgrade from
+version one, including retention of existing Arabic titles and reminder times.
+AppLocalizationTest checks English resource coverage, RTL/LTR configuration,
+visible prayer names, saved language across Activity recreation and relaunch,
+background notification text, and legacy/current backup-status localization.
+
+Before shipping a translation, verify every hour, additional prayer, psalm
+selection mode, reader layout, opening-word preview, save/cancel, app restart,
+and backup/restore on a device with the complete licensed pack installed.
