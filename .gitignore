@@ -14,3 +14,12 @@
 .cxx
 local.properties
 keystore.properties
+firebase-events.properties
+firebase-debug.log
+.firebase/
+firestore-debug.log
+ui-debug.log
+cloudflare/prayer-events/node_modules/
+cloudflare/prayer-events/.wrangler/
+cloudflare/prayer-events/coverage/
+cloudflare/prayer-events/worker-configuration.d.ts

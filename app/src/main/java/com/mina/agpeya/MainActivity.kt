@@ -60,6 +60,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.Typography
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -91,11 +92,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -116,24 +116,49 @@ import com.mina.agpeya.data.ReaderBackground
 import com.mina.agpeya.data.ReaderFontStyle
 import com.mina.agpeya.data.ReaderFontSettings
 import com.mina.agpeya.data.PsalmMode
+import com.mina.agpeya.data.PrayerLanguage
+import com.mina.agpeya.events.EventAlerts
+import com.mina.agpeya.events.EventsScreen
+import com.mina.agpeya.events.EventsViewModel
 import java.util.Locale
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val viewModel: AgpeyaViewModel by viewModels()
+    private val eventsViewModel: EventsViewModel by viewModels()
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.mina.agpeya.data.localizedContext(newBase))
+    }
 
     override fun onResume() {
         super.onResume()
         viewModel.refreshSchedules()
+        eventsViewModel.refresh()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        java.util.Locale.setDefault(resources.configuration.locales[0])
         setContent {
-            MaterialTheme {
+            val language by viewModel.appLanguage.collectAsState()
+            LaunchedEffect(language) {
+                if (resources.configuration.locales[0].language !=
+                    com.mina.agpeya.data.contextForLanguage(this@MainActivity, language)
+                        .resources.configuration.locales[0].language
+                ) {
+                    com.mina.agpeya.data.cacheAppLanguage(this@MainActivity, language)
+                    recreate()
+                }
+            }
+            val fontSettings by viewModel.readerFontSettings.collectAsState()
+            val typography = remember(fontSettings) { appTypography(Typography(), fontSettings) }
+            MaterialTheme(typography = typography) {
                 AgpeyaApp(
                     viewModel = viewModel,
                     initialPrayerKey = intent.getStringExtra(PrayerNotification.EXTRA_OPEN_PRAYER),
+                    eventsViewModel = eventsViewModel,
+                    initialEvents = intent.getBooleanExtra(EventAlerts.EXTRA_OPEN_EVENTS, false),
                 )
             }
         }
@@ -142,8 +167,14 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
+private fun AgpeyaApp(
+    viewModel: AgpeyaViewModel,
+    initialPrayerKey: String?,
+    eventsViewModel: EventsViewModel,
+    initialEvents: Boolean,
+) {
     val context = LocalContext.current
+    val alarmSoundTitle = stringResource(R.string.ui_choose_alarm_sound)
     val view = LocalView.current
     val settingsDraft by viewModel.settingsDraft.collectAsState()
     val saving by viewModel.savingSettings.collectAsState()
@@ -161,13 +192,20 @@ private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
     val reading by viewModel.reading.collectAsState()
     val error by viewModel.error.collectAsState()
     val snackbars = remember { SnackbarHostState() }
+    val eventMessage by eventsViewModel.message.collectAsState()
+    LaunchedEffect(eventMessage) {
+        eventMessage?.let {
+            snackbars.showSnackbar(it)
+            eventsViewModel.clearMessage()
+        }
+    }
     LaunchedEffect(syncMessage) {
         syncMessage?.let {
             snackbars.showSnackbar(it)
             viewModel.clearSyncMessage()
         }
     }
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(if (initialEvents) 2 else 0) }
     var settingsPrayer by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingPrayer by rememberSaveable { mutableStateOf(initialPrayerKey) }
     var pendingSoundPrayer by rememberSaveable { mutableStateOf<String?>(null) }
@@ -190,18 +228,18 @@ private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
     if (pendingNavigation != null) {
         AlertDialog(
             onDismissRequest = { pendingNavigation = null },
-            title = { Text("تغييرات غير محفوظة") },
-            text = { Text("احفظ التغييرات من شاشة الإعدادات أو تجاهلها للمتابعة.") },
+            title = { Text(stringResource(R.string.ui_unsaved_changes)) },
+            text = { Text(stringResource(R.string.ui_unsaved_prompt)) },
             confirmButton = {
                 TextButton(onClick = {
                     val action = pendingNavigation
                     pendingNavigation = null
                     viewModel.endEditingSettings()
                     action?.invoke()
-                }) { Text("تجاهل التغييرات") }
+                }) { Text(stringResource(R.string.ui_discard_changes)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingNavigation = null }) { Text("متابعة التعديل") }
+                TextButton(onClick = { pendingNavigation = null }) { Text(stringResource(R.string.ui_continue_editing)) }
             },
         )
     }
@@ -272,12 +310,13 @@ private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
         }
     }
 
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    val appLayoutDirection = LocalLayoutDirection.current
+    CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection) {
                 Scaffold(
                     containerColor = Color.Transparent,
                     topBar = {
                         TopAppBar(
-                            title = { Text(reading?.prayer?.title ?: "الأجبية") },
+                            title = { Text(reading?.prayer?.title ?: stringResource(R.string.ui_agpeya)) },
                             navigationIcon = {
                                 if (reading != null) {
                                     IconButton(onClick = {
@@ -291,7 +330,7 @@ private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
                                     }) {
                                         Icon(
                                             painterResource(R.drawable.ic_menu),
-                                            contentDescription = "أجزاء الصلاة",
+                                            contentDescription = stringResource(R.string.ui_prayer_sections),
                                         )
                                     }
                                 }
@@ -299,7 +338,7 @@ private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
                             actions = {
                                 if (reading != null) {
                                     TextButton(onClick = viewModel::closeReading) {
-                                        Text("رجوع")
+                                        Text(stringResource(R.string.ui_back))
                                     }
                                 }
                                 IconButton(onClick = {
@@ -313,7 +352,7 @@ private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
                                 }) {
                                     Icon(
                                         painterResource(R.drawable.ic_menu),
-                                        contentDescription = "قائمة الصلوات",
+                                        contentDescription = stringResource(R.string.ui_prayer_menu),
                                     )
                                 }
                             },
@@ -326,7 +365,13 @@ private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
                                     selected = selectedTab == 0,
                                     onClick = { navigate { selectedTab = 0 } },
                                     icon = { Text("☼") },
-                                    label = { Text("الصلوات") },
+                                    label = { Text(stringResource(R.string.ui_prayers)) },
+                                )
+                                NavigationBarItem(
+                                    selected = selectedTab == 2,
+                                    onClick = { navigate { selectedTab = 2 } },
+                                    icon = { Text("+") },
+                                    label = { Text(stringResource(R.string.ui_prayer_events)) },
                                 )
                                 NavigationBarItem(
                                     selected = selectedTab == 1,
@@ -335,7 +380,7 @@ private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
                                         selectedTab = 1
                                     },
                                     icon = { Text("⚙") },
-                                    label = { Text("الإعدادات") },
+                                    label = { Text(stringResource(R.string.ui_settings)) },
                                 )
                             }
                         }
@@ -348,7 +393,7 @@ private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
                             modifier = Modifier.fillMaxSize().padding(padding),
                             gesturesEnabled = !sectionsDrawerState.isOpen,
                             drawerContent = {
-                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection) {
                                     PrayerNavigationDrawer(
                                         prayerGroups = groups,
                                         selectedPrayerKey = reading?.prayer?.key,
@@ -360,7 +405,7 @@ private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
                                 }
                             },
                         ) {
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection) {
                     Box(Modifier.fillMaxSize()) {
                         Image(
                             painter = painterResource(readerFontSettings.background.image),
@@ -395,6 +440,10 @@ private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
                                 },
                                 modifier = Modifier,
                             )
+                            selectedTab == 2 -> EventsScreen(
+                                viewModel = eventsViewModel,
+                                onOpenPrayer = viewModel::openPrayer,
+                            )
                             settingsDraft == null -> Box(
                                 Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center,
@@ -404,6 +453,9 @@ private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
                                 psalmsByPrayer = psalmsByPrayer,
                                 readerFontSettings = settingsDraft!!.font,
                                 pagedReading = settingsDraft!!.pagedReading,
+                                prayerLanguage = settingsDraft!!.prayerLanguage,
+                                availableLanguages = viewModel.availableLanguages.collectAsState().value,
+                                onPrayerLanguageChanged = viewModel::setPrayerLanguage,
                                 onPagedReadingChanged = viewModel::setPagedReading,
                                 saving = savingSettings,
                                 changed = settingsChanged,
@@ -428,7 +480,7 @@ private fun AgpeyaApp(viewModel: AgpeyaViewModel, initialPrayerKey: String?) {
                                                 RingtoneManager.EXTRA_RINGTONE_TYPE,
                                                 RingtoneManager.TYPE_ALARM or RingtoneManager.TYPE_RINGTONE,
                                             )
-                                            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختيار صوت التنبيه")
+                                            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, alarmSoundTitle)
                                             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
                                             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
                                             putExtra(
@@ -470,6 +522,9 @@ private fun SettingsScreen(
     psalmsByPrayer: Map<String, List<PrayerSection>>,
     readerFontSettings: ReaderFontSettings,
     pagedReading: Boolean,
+    prayerLanguage: PrayerLanguage,
+    availableLanguages: Set<PrayerLanguage>,
+    onPrayerLanguageChanged: (PrayerLanguage) -> Unit,
     onPagedReadingChanged: (Boolean) -> Unit,
     saving: Boolean,
     changed: Boolean,
@@ -513,11 +568,11 @@ private fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Button(onClick = onSave, enabled = changed && !saving) {
-                Text(if (saving && !syncing) "جارٍ الحفظ..." else "حفظ")
+                Text(if (saving && !syncing) stringResource(R.string.ui_saving) else stringResource(R.string.ui_save))
             }
-            OutlinedButton(onClick = onCancel, enabled = changed && !saving) { Text("إلغاء") }
+            OutlinedButton(onClick = onCancel, enabled = changed && !saving) { Text(stringResource(R.string.ui_cancel)) }
             Text(
-                if (changed) "تغييرات غير محفوظة" else "الإعدادات المحفوظة",
+                if (changed) stringResource(R.string.ui_unsaved_changes) else stringResource(R.string.ui_saved_settings),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -528,9 +583,8 @@ private fun SettingsScreen(
         ) {
             item {
                 Text(
-                    "إعدادات التنبيهات والمزامير",
+                    stringResource(R.string.ui_alarm_psalm_settings),
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
@@ -546,7 +600,7 @@ private fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(if (generalExpanded) "−" else "+")
-                            Text("الإعدادات العامة", textAlign = TextAlign.Start)
+                            Text(stringResource(R.string.ui_general_settings), textAlign = TextAlign.Start)
                         }
                     }
                     if (generalExpanded) {
@@ -556,8 +610,32 @@ private fun SettingsScreen(
                         ) {
                             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                                 Column(Modifier.padding(18.dp)) {
-                                    Text("أسلوب القراءة", style = MaterialTheme.typography.titleMedium)
-                                    listOf(false to "تمرير متصل", true to "صفحة بصفحة").forEach { (paged, label) ->
+                                    Text(stringResource(R.string.ui_app_language), style = MaterialTheme.typography.titleMedium)
+                                    PrayerLanguage.entries.forEach { language ->
+                                        val enabled = language in availableLanguages && !saving
+                                        Row(
+                                            Modifier.fillMaxWidth().clickable(enabled = enabled) {
+                                                onPrayerLanguageChanged(language)
+                                            },
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            RadioButton(
+                                                selected = prayerLanguage == language,
+                                                enabled = enabled,
+                                                onClick = { onPrayerLanguageChanged(language) },
+                                            )
+                                            Text(language.label)
+                                        }
+                                    }
+                                    if (PrayerLanguage.ENGLISH !in availableLanguages) {
+                                        Text(stringResource(R.string.ui_english_unavailable))
+                                    }
+                                }
+                            }
+                            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                                Column(Modifier.padding(18.dp)) {
+                                    Text(stringResource(R.string.ui_reading_style), style = MaterialTheme.typography.titleMedium)
+                                    listOf(false to stringResource(R.string.ui_continuous_scroll), true to stringResource(R.string.ui_page_by_page)).forEach { (paged, label) ->
                                         Row(
                                             Modifier.fillMaxWidth().clickable { onPagedReadingChanged(paged) },
                                             verticalAlignment = Alignment.CenterVertically,
@@ -584,7 +662,7 @@ private fun SettingsScreen(
                                     Modifier.padding(18.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Text("اختيار الخلفية", style = MaterialTheme.typography.titleMedium)
+                                    Text(stringResource(R.string.ui_choose_background), style = MaterialTheme.typography.titleMedium)
                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         items(ReaderBackground.entries, key = { it.name }) { background ->
                                             val selected = readerFontSettings.background == background
@@ -599,7 +677,7 @@ private fun SettingsScreen(
                                             ) {
                                                 Image(
                                                     painterResource(background.image),
-                                                    contentDescription = "الخلفية ${background.ordinal + 1}",
+                                                    contentDescription = stringResource(R.string.ui_background_number, background.ordinal + 1),
                                                     contentScale = ContentScale.Crop,
                                                     modifier = Modifier.size(80.dp, 112.dp)
                                                         .clip(MaterialTheme.shapes.small)
@@ -611,31 +689,32 @@ private fun SettingsScreen(
                                                         ),
                                                 )
                                                 Text(
-                                                    if (selected) "مختارة" else "${background.ordinal + 1}",
+                                                    if (selected) stringResource(R.string.ui_selected)
+                                                    else stringResource(R.string.ui_background_index, background.ordinal + 1),
                                                     style = MaterialTheme.typography.labelSmall,
                                                 )
                                             }
                                         }
                                     }
-                                    Text("شفافية خلفية القراءة", style = MaterialTheme.typography.titleMedium)
-                                    Text("${(readerFontSettings.backgroundTransparency * 100).toInt()}٪")
+                                    Text(stringResource(R.string.ui_background_transparency), style = MaterialTheme.typography.titleMedium)
+                                    Text(stringResource(R.string.ui_percentage, (readerFontSettings.backgroundTransparency * 100).toInt()))
                                     Slider(
                                         value = readerFontSettings.backgroundTransparency,
                                         onValueChange = onBackgroundTransparencyChanged,
                                         valueRange = 0f..1f,
                                     )
                                     Text(
-                                        "٠٪: صورة واضحة — ١٠٠٪: خلفية سوداء",
+                                        stringResource(R.string.ui_background_transparency_help),
                                         style = MaterialTheme.typography.bodySmall,
                                     )
-                                    Text("تباين الخلفية: ${(readerFontSettings.backgroundContrast * 100).toInt()}٪")
+                                    Text(stringResource(R.string.ui_background_contrast, (readerFontSettings.backgroundContrast * 100).toInt()))
                                     Slider(
                                         value = readerFontSettings.backgroundContrast,
                                         onValueChange = onBackgroundContrastChanged,
                                         valueRange = 0.5f..2f,
                                     )
                                     TextButton(onClick = { onBackgroundContrastChanged(1f) }) {
-                                        Text("التباين الافتراضي (١٠٠٪)")
+                                        Text(stringResource(R.string.ui_default_contrast))
                                     }
                                     ReaderAppearancePreview(readerFontSettings)
                                 }
@@ -645,59 +724,57 @@ private fun SettingsScreen(
                                 Modifier.padding(horizontal = 18.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Text("المزامنة السحابية", style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.ui_cloud_sync), style = MaterialTheme.typography.titleMedium)
                                 Text(
-                                    "حفظ الإعدادات في مساحة التطبيق الخاصة في Google Drive أو استعادتها. " +
-                                        "أصوات التنبيه الخاصة بالجهاز لا تُنقل. الاستعادة تحتاج حفظاً لتطبيقها.",
+                                    stringResource(R.string.ui_sync_description),
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                                 Text(
-                                    "اختر حساب Google مرة واحدة. بعد تفعيل النسخ التلقائي، تُنسخ التغييرات " +
-                                        "إلى الحساب نفسه كلما ضغطت حفظ، وعند توفر الإنترنت. إلغاء لا ينسخ التعديلات.",
+                                    stringResource(R.string.ui_automatic_backup_help),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                                 if (changed) {
-                                    Text("احفظ التغييرات أو ألغها قبل المزامنة.")
+                                    Text(stringResource(R.string.ui_save_before_sync))
                                 }
                                 if (syncing) {
                                     CircularProgressIndicator(Modifier.size(24.dp))
-                                    Text("جارٍ الاتصال بـ Google Drive...")
+                                    Text(stringResource(R.string.ui_connecting_drive))
                                 }
                                 var confirmRestore by rememberSaveable { mutableStateOf(false) }
                                 if (backupAccount != null) {
-                                    Text("حساب النسخ التلقائي: $backupAccount")
+                                    Text(stringResource(R.string.ui_backup_account, backupAccount))
                                     backupStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                                 }
                                 OutlinedButton(onClick = onConnectBackup, enabled = !saving && !changed) {
-                                    Text(if (backupAccount == null) "اختيار حساب وتفعيل النسخ التلقائي" else "تغيير الحساب أو إعادة ربطه")
+                                    Text(if (backupAccount == null) stringResource(R.string.ui_choose_backup_account) else stringResource(R.string.ui_change_backup_account))
                                 }
                                 if (backupAccount != null) {
                                     TextButton(onClick = onDisconnectBackup, enabled = !saving) {
-                                        Text("إيقاف النسخ التلقائي")
+                                        Text(stringResource(R.string.ui_disable_backup))
                                     }
                                 }
                                 OutlinedButton(onClick = onBackup, enabled = !saving && !changed) {
-                                    Text("نسخ الإعدادات إلى Google Drive")
+                                    Text(stringResource(R.string.ui_backup_to_drive))
                                 }
                                 OutlinedButton(
                                     onClick = { confirmRestore = true },
                                     enabled = !saving && !changed,
                                 ) {
-                                    Text("استعادة الإعدادات من Google Drive")
+                                    Text(stringResource(R.string.ui_restore_from_drive))
                                 }
                                 if (confirmRestore) {
                                     AlertDialog(
                                         onDismissRequest = { confirmRestore = false },
-                                        title = { Text("استعادة الإعدادات") },
-                                        text = { Text("سيتم تحميل نسخة حساب Google إلى مسودة الإعدادات. لن تُطبّق إلا بعد الضغط على حفظ.") },
+                                        title = { Text(stringResource(R.string.ui_restore_settings)) },
+                                        text = { Text(stringResource(R.string.ui_restore_confirmation)) },
                                         confirmButton = {
                                             TextButton(onClick = {
                                                 confirmRestore = false
                                                 onRestore()
-                                            }) { Text("استعادة") }
+                                            }) { Text(stringResource(R.string.ui_restore)) }
                                         },
                                         dismissButton = {
-                                            TextButton(onClick = { confirmRestore = false }) { Text("إلغاء") }
+                                            TextButton(onClick = { confirmRestore = false }) { Text(stringResource(R.string.ui_cancel)) }
                                         },
                                     )
                                 }
@@ -764,8 +841,9 @@ private fun ReaderFontSettingsCard(
     val selectedColor = Color(settings.color)
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("إعدادات خط القراءة", style = MaterialTheme.typography.titleMedium)
-            Text("حجم الخط: ${(scale * 100).toInt()}٪")
+            Text(stringResource(R.string.ui_font_settings), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ui_font_settings_help))
+            Text(stringResource(R.string.ui_font_size, (scale * 100).toInt()))
             Slider(
                 value = scale,
                 onValueChange = {
@@ -775,12 +853,12 @@ private fun ReaderFontSettingsCard(
                 valueRange = 0.8f..1.6f,
                 steps = 7,
             )
-            Text("نوع الخط", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.ui_font_family), style = MaterialTheme.typography.titleSmall)
             ReaderFontFamily.entries.forEach { family ->
                 val label = when (family) {
-                    ReaderFontFamily.DEFAULT -> "الافتراضي"
-                    ReaderFontFamily.SERIF -> "نسخي"
-                    ReaderFontFamily.MONOSPACE -> "أحادي المسافة"
+                    ReaderFontFamily.DEFAULT -> stringResource(R.string.ui_font_default)
+                    ReaderFontFamily.SERIF -> stringResource(R.string.ui_font_serif)
+                    ReaderFontFamily.MONOSPACE -> stringResource(R.string.ui_font_monospace)
                 }
                 Row(
                     Modifier.fillMaxWidth().clickable { onFamilyChanged(family) },
@@ -793,13 +871,13 @@ private fun ReaderFontSettingsCard(
                     Text(label)
                 }
             }
-            Text("نمط الخط", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.ui_font_style), style = MaterialTheme.typography.titleSmall)
             ReaderFontStyle.entries.forEach { style ->
                 val label = when (style) {
-                    ReaderFontStyle.REGULAR -> "عادي"
-                    ReaderFontStyle.BOLD -> "عريض"
-                    ReaderFontStyle.ITALIC -> "مائل"
-                    ReaderFontStyle.BOLD_ITALIC -> "عريض ومائل"
+                    ReaderFontStyle.REGULAR -> stringResource(R.string.ui_font_regular)
+                    ReaderFontStyle.BOLD -> stringResource(R.string.ui_font_bold)
+                    ReaderFontStyle.ITALIC -> stringResource(R.string.ui_font_italic)
+                    ReaderFontStyle.BOLD_ITALIC -> stringResource(R.string.ui_font_bold_italic)
                 }
                 Row(
                     Modifier.fillMaxWidth().clickable { onStyleChanged(style) },
@@ -817,14 +895,14 @@ private fun ReaderFontSettingsCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("لون الخط", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.ui_font_color), style = MaterialTheme.typography.titleSmall)
                 TextButton(onClick = { showColorPicker = true }) {
                     Box(
                         Modifier.padding(end = 8.dp).size(24.dp)
                             .background(selectedColor, CircleShape)
                             .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
                     )
-                    Text("اختيار اللون")
+                    Text(stringResource(R.string.ui_choose_color))
                 }
             }
             Row(
@@ -832,21 +910,21 @@ private fun ReaderFontSettingsCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("لون ظل النص", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.ui_shadow_color), style = MaterialTheme.typography.titleSmall)
                 TextButton(onClick = { showShadowColorPicker = true }) {
                     Box(
                         Modifier.padding(end = 8.dp).size(24.dp)
                             .background(readerTextShadow(selectedColor, settings.shadowColor).color, CircleShape)
                             .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
                     )
-                    Text("اختيار اللون")
+                    Text(stringResource(R.string.ui_choose_color))
                 }
             }
             TextButton(
                 onClick = { onShadowColorChanged(null) },
                 enabled = settings.shadowColor != null,
             ) {
-                Text("لون الظل التلقائي")
+                Text(stringResource(R.string.ui_automatic_shadow_color))
             }
             ReaderAppearancePreview(settings.copy(scale = scale))
         }
@@ -868,7 +946,7 @@ private fun ReaderFontSettingsCard(
             } else {
                 0xE6FFFFFF.toInt()
             },
-            title = "اختيار لون ظل النص",
+            title = stringResource(R.string.ui_choose_shadow_color),
             onDismiss = { showShadowColorPicker = false },
             onColorSelected = {
                 onShadowColorChanged(it)
@@ -883,22 +961,10 @@ private fun ReaderAppearancePreview(settings: ReaderFontSettings) {
     val photo = painterResource(settings.background.image)
     val scrollState = key(settings.background) { rememberScrollState() }
     val color = Color(settings.color)
-    val family = when (settings.family) {
-        ReaderFontFamily.DEFAULT -> FontFamily.Default
-        ReaderFontFamily.SERIF -> FontFamily.Serif
-        ReaderFontFamily.MONOSPACE -> FontFamily.Monospace
-    }
-    val weight = when (settings.style) {
-        ReaderFontStyle.REGULAR, ReaderFontStyle.ITALIC -> FontWeight.Normal
-        ReaderFontStyle.BOLD, ReaderFontStyle.BOLD_ITALIC -> FontWeight.Bold
-    }
-    val style = when (settings.style) {
-        ReaderFontStyle.REGULAR, ReaderFontStyle.BOLD -> FontStyle.Normal
-        ReaderFontStyle.ITALIC, ReaderFontStyle.BOLD_ITALIC -> FontStyle.Italic
-    }
+    val previewStyle = remember(settings) { appTypography(Typography(), settings).bodyLarge }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            "مرّر الصورة لأعلى ولأسفل لاختبار وضوح النص على جميع أجزاء الخلفية.",
+            stringResource(R.string.ui_preview_help),
             style = MaterialTheme.typography.bodySmall,
         )
         Box(
@@ -908,7 +974,7 @@ private fun ReaderAppearancePreview(settings: ReaderFontSettings) {
             Column(Modifier.fillMaxSize().verticalScroll(scrollState)) {
                 Image(
                     painter = photo,
-                    contentDescription = "معاينة خلفية القراءة",
+                    contentDescription = stringResource(R.string.ui_background_preview),
                     contentScale = ContentScale.FillWidth,
                     colorFilter = backgroundContrastFilter(settings.backgroundContrast),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp)
@@ -921,14 +987,10 @@ private fun ReaderAppearancePreview(settings: ReaderFontSettings) {
                 ),
             )
             Text(
-                "باسم الآب والابن والروح القدس\nمثال على شكل نص القراءة",
+                stringResource(R.string.ui_preview_text),
                 modifier = Modifier.padding(16.dp),
-                style = MaterialTheme.typography.bodyLarge.copy(
+                style = previewStyle.copy(
                     color = color,
-                    fontFamily = family,
-                    fontWeight = weight,
-                    fontStyle = style,
-                    fontSize = MaterialTheme.typography.bodyLarge.fontSize * settings.scale,
                     shadow = readerTextShadow(color, settings.shadowColor),
                 ),
                 textAlign = TextAlign.Center,
@@ -942,7 +1004,7 @@ private fun ReaderColorPickerDialog(
     initialColor: Int,
     onDismiss: () -> Unit,
     onColorSelected: (Int) -> Unit,
-    title: String = "اختيار لون الخط",
+    title: String = stringResource(R.string.ui_choose_font_color),
 ) {
     val initialHsv = remember(initialColor) { colorToHsv(initialColor) }
     var hue by remember(initialColor) { mutableFloatStateOf(initialHsv[0]) }
@@ -993,9 +1055,9 @@ private fun ReaderColorPickerDialog(
                         Modifier.size(24.dp).background(Color(pickerColor))
                             .border(1.dp, MaterialTheme.colorScheme.outline),
                     )
-                    Text(String.format(Locale.ROOT, "#%08X", pickerColor))
+                    Text(stringResource(R.string.ui_color_hex, pickerColor))
                 }
-                Text("الشفافية")
+                Text(stringResource(R.string.ui_transparency))
                 ColorGradientSlider(
                     value = alpha,
                     startColor = Color(pickerColor).copy(alpha = 0f),
@@ -1006,7 +1068,7 @@ private fun ReaderColorPickerDialog(
                         updateFromHsv()
                     },
                 )
-                Text("السطوع")
+                Text(stringResource(R.string.ui_brightness))
                 ColorGradientSlider(
                     value = brightness,
                     startColor = Color.Black,
@@ -1021,10 +1083,10 @@ private fun ReaderColorPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onColorSelected(pickerColor) }) { Text("حفظ") }
+            TextButton(onClick = { onColorSelected(pickerColor) }) { Text(stringResource(R.string.ui_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("إلغاء") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancel)) }
         },
     )
 }
@@ -1180,10 +1242,10 @@ private fun ReminderPermissionCard() {
         alarmManager.canScheduleExactAlarms()
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("دقة التنبيهات", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ui_alarm_accuracy), style = MaterialTheme.typography.titleMedium)
             Text(
-                if (exactAlarmsAllowed) "التنبيهات الدقيقة مسموح بها."
-                else "فعّل التنبيهات الدقيقة للحصول على مواعيد أكثر دقة.",
+                if (exactAlarmsAllowed) stringResource(R.string.ui_exact_alarms_allowed)
+                else stringResource(R.string.ui_exact_alarms_prompt),
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (!exactAlarmsAllowed) {
@@ -1197,7 +1259,7 @@ private fun ReminderPermissionCard() {
                         )
                     },
                 ) {
-                    Text("فتح إعدادات التنبيه الدقيق")
+                    Text(stringResource(R.string.ui_open_exact_alarm_settings))
                 }
             }
         }
@@ -1237,7 +1299,7 @@ private fun PrayerSettingsCard(
                 ) {
                     Text(if (expanded) "−" else "+")
                     Text(
-                        prayer.title,
+                        PrayerCatalog.titleFor(prayer.key, LocalContext.current),
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Start,
                     )
@@ -1251,7 +1313,7 @@ private fun PrayerSettingsCard(
                 ) {
                     Column(Modifier.weight(1f)) {
                         TextButton(onClick = { onPickTime(preference.time) }) {
-                            Text("موعد التنبيه: ${preference.time}")
+                            Text(stringResource(R.string.ui_alarm_time, preference.time))
                         }
                     }
                     Switch(
@@ -1259,7 +1321,7 @@ private fun PrayerSettingsCard(
                         onCheckedChange = { onAlarmEnabled(prayer.key, it) },
                     )
                 }
-                Text("مستوى صوت التنبيه: ${(sliderValue * 100).toInt()}٪")
+                Text(stringResource(R.string.ui_alarm_volume, (sliderValue * 100).toInt()))
                 Slider(
                     value = sliderValue,
                     onValueChange = {
@@ -1269,10 +1331,10 @@ private fun PrayerSettingsCard(
                     valueRange = 0f..1f,
                 )
                 TextButton(onClick = onPickSound) {
-                    Text(if (preference.soundUri == null) "اختيار صوت التنبيه (الافتراضي)" else "تغيير صوت التنبيه")
+                    Text(if (preference.soundUri == null) stringResource(R.string.ui_choose_default_alarm_sound) else stringResource(R.string.ui_change_alarm_sound))
                 }
                 HorizontalDivider()
-                Text("إعدادات المزامير", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.ui_psalm_settings), style = MaterialTheme.typography.titleSmall)
                 PsalmSettings(
                     prayer = prayer,
                     preference = preference,
@@ -1290,12 +1352,11 @@ private fun PrayerSettingsCard(
                 )
                 HorizontalDivider()
                 Text(
-                    "تطبيق الصوت ومستواه وتفعيل التنبيه واختيارات المزامير على باقي الصلوات، " +
-                        "دون تغيير المواعيد أو المجموعة الحالية.",
+                    stringResource(R.string.ui_apply_all_help),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 OutlinedButton(onClick = onApplyToAll) {
-                    Text("تطبيق على الكل")
+                    Text(stringResource(R.string.ui_apply_to_all))
                 }
             }
         }
@@ -1315,15 +1376,16 @@ private fun PsalmSettings(
     onFixedPsalmToggled: (String, String) -> Unit,
     onResetPsalms: () -> Unit,
 ) {
+    val resources = LocalResources.current
     val modeLabels = mapOf(
-        PsalmMode.RANDOM to "عشوائي",
-        PsalmMode.SEQUENTIAL to "تتابعي",
-        PsalmMode.FIXED to "ثابت",
-        PsalmMode.ALL to "جميع المزامير",
+        PsalmMode.RANDOM to stringResource(R.string.ui_psalm_random),
+        PsalmMode.SEQUENTIAL to stringResource(R.string.ui_psalm_sequential),
+        PsalmMode.FIXED to stringResource(R.string.ui_psalm_fixed),
+        PsalmMode.ALL to stringResource(R.string.ui_psalm_all),
     )
-    Text("طريقة اختيار المزامير", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.ui_psalm_selection_mode), style = MaterialTheme.typography.titleSmall)
     TextButton(onClick = onResetPsalms) {
-        Text("إعادة ضبط المزامير")
+        Text(stringResource(R.string.ui_reset_psalms))
     }
     PsalmMode.entries.forEach { mode ->
         Row(
@@ -1342,7 +1404,7 @@ private fun PsalmSettings(
             preference.psalmMode == PsalmMode.SEQUENTIAL
         ) {
             val selectedCount = countValue.toInt().coerceIn(1, psalms.size)
-            Text("عدد المزامير: $selectedCount")
+            Text(stringResource(R.string.ui_psalm_count, selectedCount))
             Slider(
                 value = countValue.coerceIn(1f, psalms.size.toFloat()),
                 onValueChange = onCountValueChanged,
@@ -1361,13 +1423,13 @@ private fun PsalmSettings(
                     val start = groupOffsets[groupIndex]
                     val end = (start + selectedCount - 1).coerceAtMost(psalms.lastIndex)
                     val psalmRange = if (start == end) {
-                        psalms[start].title
+                        psalms[start].displayTitle
                     } else {
-                        "${psalms[start].title} - ${psalms[end].title}"
+                        resources.getString(R.string.ui_psalm_range, psalms[start].displayTitle, psalms[end].displayTitle)
                     }
-                    "المجموعة ${groupIndex + 1}: $psalmRange"
+                    resources.getString(R.string.ui_psalm_group, groupIndex + 1, psalmRange)
                 }
-                Text("مجموعة المزامير التالية", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.ui_next_psalm_group), style = MaterialTheme.typography.titleSmall)
                 Box {
                     OutlinedButton(onClick = { groupMenuExpanded = true }) {
                         Text(groupLabel(selectedGroup))
@@ -1382,7 +1444,7 @@ private fun PsalmSettings(
                                     Text(
                                         groupLabel(index),
                                         modifier = Modifier.fillMaxWidth(),
-                                        textAlign = TextAlign.Right,
+                                        textAlign = TextAlign.Start,
                                     )
                                 },
                                 onClick = {
@@ -1396,7 +1458,7 @@ private fun PsalmSettings(
             }
         }
         if (preference.psalmMode == PsalmMode.FIXED) {
-            Text("اختر المزامير الثابتة", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.ui_select_fixed_psalms), style = MaterialTheme.typography.titleSmall)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 psalms.forEach { psalm ->
                     Row(
@@ -1409,12 +1471,12 @@ private fun PsalmSettings(
                             checked = psalm.key in preference.fixedPsalmKeys,
                             onCheckedChange = { onFixedPsalmToggled(prayer.key, psalm.key) },
                         )
-                        Text(psalm.title)
+                        Text(psalm.displayTitle)
                     }
                 }
             }
         }
     } else {
-        Text("لا توجد مزامير مرتبطة بهذه الصلاة.")
+        Text(stringResource(R.string.ui_no_psalms))
     }
 }
