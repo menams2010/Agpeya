@@ -1,16 +1,23 @@
 package com.mina.agpeya.alarm
 
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.media.RingtoneManager
 import android.net.Uri
 import android.os.IBinder
-import android.provider.Settings
 import android.util.Log
 import android.os.Build
 import androidx.core.app.ServiceCompat
+import com.mina.agpeya.R
+
+internal fun alarmSoundUri(context: Context, soundUri: String?): Uri =
+    soundUri?.let(Uri::parse) ?: Uri.Builder()
+        .scheme("android.resource")
+        .authority(context.packageName)
+        .appendPath(R.raw.praying_alarm.toString())
+        .build()
 
 class PrayerAudioService : Service() {
     private var player: MediaPlayer? = null
@@ -44,14 +51,7 @@ class PrayerAudioService : Service() {
 
     private fun startAudio(volume: Float, soundUri: String?) {
         player?.release()
-        val alarmUri = soundUri?.let(Uri::parse)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: Settings.System.DEFAULT_ALARM_ALERT_URI
-        if (alarmUri == null) {
-            Log.e(TAG, "No system alarm sound is configured")
-            stopSelf()
-            return
-        }
+        val alarmUri = alarmSoundUri(this, soundUri)
         try {
             player = MediaPlayer().apply {
                 setAudioAttributes(
