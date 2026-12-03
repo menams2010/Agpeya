@@ -10,7 +10,7 @@ submitting it. Do not publish while any item in **Release blockers** is open.
 |---|---|
 | App name | Agpeya - الأجبية |
 | Package name | `com.mina.agpeya` |
-| Version | `1.0` (`versionCode` 1) |
+| Version | `2.0` (`versionCode` 3) |
 | Minimum Android version | Android 7.0 (API 24) |
 | Target API | 37 |
 | Category suggestion | Books & Reference |
@@ -18,9 +18,9 @@ submitting it. Do not publish while any item in **Release blockers** is open.
 | Privacy policy | Host `privacy-policy-draft.md` at a public, stable HTTPS URL after completing its publisher placeholders and deletion instructions. |
 | Release artifact | `app/build/outputs/bundle/release/app-release.aab` |
 
-The AAB was built and its signature verified locally. Upload it as the upload
-key-signed bundle and enroll in Play App Signing if Play Console offers it for
-this app. Keep the upload keystore and its passwords private and backed up.
+Build and verify the release AAB's signature before uploading it as the
+upload-key-signed bundle. Enroll in Play App Signing if Play Console offers it
+for this app. Keep the upload keystore and its passwords private and backed up.
 The Google Play app-signing certificate is different from the upload
 certificate; register the Play app-signing SHA-1 in the Google Cloud Android
 OAuth client used by Drive backup.
@@ -57,6 +57,8 @@ Read the Coptic Orthodox Book of Hours (Agpeya) in Arabic.
 Browse the daily prayers and additional prayers in a focused reader. Choose
 scrolling or page-by-page reading, adjust text size, font, color and background,
 and personalize the reading experience to suit you.
+Text size, font family, and style also apply throughout the app; text color and
+shadow are specific to the reader.
 
 Set optional reminders for prayer times, choose which psalms to include, and
 select a reminder sound and volume. Notifications and alarm scheduling depend
@@ -84,6 +86,7 @@ The app's prayer text and interface are in Arabic.
 
 تصفّح صلوات السواعي اليومية وصلوات أخرى في قارئ مخصص. اختر القراءة بالتمرير
 أو صفحة بصفحة، وغيّر حجم الخط ونوعه ولونه والخلفية لتناسب تفضيلاتك.
+ينطبق حجم الخط ونوعه ونمطه على التطبيق كله، بينما يخص اللون والظل نص القراءة.
 
 اضبط تذكيرات اختيارية لمواعيد الصلاة، واختر المزامير التي تريد تضمينها ونغمة
 التذكير ومستوى صوتها. يعتمد عمل الإشعارات والمنبهات على الأذونات والإعدادات
