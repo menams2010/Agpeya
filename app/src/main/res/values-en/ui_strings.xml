@@ -4,7 +4,7 @@
     <string name="ui_unsaved_prompt">Save your changes in Settings or discard them to continue.</string>
     <string name="ui_discard_changes">Discard changes</string>
     <string name="ui_continue_editing">Keep editing</string>
-    <string name="ui_agpeya">Agpeya</string>
+    <string name="ui_agpeya">Agpeyaty</string>
     <string name="ui_prayer_sections">Prayer sections</string>
     <string name="ui_back">Back</string>
     <string name="ui_prayer_menu">Prayer menu</string>
@@ -28,9 +28,9 @@
     <string name="ui_background_index">%1$d</string>
     <string name="ui_color_hex">#%1$08X</string>
     <string name="ui_selected">Selected</string>
-    <string name="ui_background_transparency">Reading background transparency</string>
+    <string name="ui_background_transparency">Background transparency</string>
     <string name="ui_percentage">%1$d%%</string>
-    <string name="ui_background_transparency_help">0%: clear image - 100%: black background</string>
+    <string name="ui_background_transparency_help" formatted="false">0%: clear image - 100%: black background</string>
     <string name="ui_background_contrast">Background contrast: %1$d%%</string>
     <string name="ui_default_contrast">Default contrast (100%)</string>
     <string name="ui_cloud_sync">Cloud sync</string>
@@ -46,7 +46,7 @@
     <string name="ui_restore_confirmation">The backup from your Google account will be loaded into your settings draft. It will not be applied until you tap Save.</string>
     <string name="ui_restore">Restore</string>
     <string name="ui_font_settings">Font settings</string>
-    <string name="ui_font_settings_help">Font size, family, and style apply to the whole app. Color and shadow apply only to reading text.</string>
+    <string name="ui_font_settings_help">Font color applies across the app. Size, family, style, and shadow apply to prayer text. Dialogs and pop-up messages keep their default appearance.</string>
     <string name="ui_font_size">Font size: %1$d%%</string>
     <string name="ui_font_family">Font family</string>
     <string name="ui_font_default">Default</string>
@@ -58,6 +58,14 @@
     <string name="ui_font_italic">Italic</string>
     <string name="ui_font_bold_italic">Bold italic</string>
     <string name="ui_font_color">Font color</string>
+    <string name="ui_font_color_presets">Suggested colors</string>
+    <string name="ui_font_color_visibility_help">For clear text over the image, choose an opaque color and adjust the background transparency and contrast. Changes apply when you save.</string>
+    <string name="ui_color_ivory">Ivory</string>
+    <string name="ui_color_white">White</string>
+    <string name="ui_color_gold">Gold</string>
+    <string name="ui_color_ink">Ink</string>
+    <string name="ui_color_brown">Brown</string>
+    <string name="ui_color_blue">Blue</string>
     <string name="ui_choose_color">Choose color</string>
     <string name="ui_shadow_color">Text shadow color</string>
     <string name="ui_automatic_shadow_color">Automatic shadow color</string>
@@ -74,8 +82,9 @@
     <string name="ui_open_exact_alarm_settings">Open exact alarm settings</string>
     <string name="ui_alarm_time">Alarm time: %1$s</string>
     <string name="ui_alarm_volume">Alarm volume: %1$d%%</string>
-    <string name="ui_choose_default_alarm_sound">Choose alarm sound (default)</string>
+    <string name="ui_choose_default_alarm_sound">Choose alarm sound (app default)</string>
     <string name="ui_change_alarm_sound">Change alarm sound</string>
+    <string name="ui_reset_alarm_sound">Use app default sound</string>
     <string name="ui_psalm_settings">Psalm settings</string>
     <string name="ui_apply_to_all">Apply to all</string>
     <string name="ui_psalm_random">Random</string>

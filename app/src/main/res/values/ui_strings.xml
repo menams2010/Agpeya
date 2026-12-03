@@ -4,7 +4,7 @@
     <string name="ui_unsaved_prompt">احفظ التغييرات من شاشة الإعدادات أو تجاهلها للمتابعة.</string>
     <string name="ui_discard_changes">تجاهل التغييرات</string>
     <string name="ui_continue_editing">متابعة التعديل</string>
-    <string name="ui_agpeya">الأجبية</string>
+    <string name="ui_agpeya">أجبيتى</string>
     <string name="ui_prayer_sections">أجزاء الصلاة</string>
     <string name="ui_back">رجوع</string>
     <string name="ui_prayer_menu">قائمة الصلوات</string>
@@ -28,7 +28,7 @@
     <string name="ui_background_index">%1$d</string>
     <string name="ui_color_hex">#%1$08X</string>
     <string name="ui_selected">مختارة</string>
-    <string name="ui_background_transparency">شفافية خلفية القراءة</string>
+    <string name="ui_background_transparency">شفافية الخلفية</string>
     <string name="ui_percentage">%1$d٪</string>
     <string name="ui_background_transparency_help">٠٪: صورة واضحة — ١٠٠٪: خلفية سوداء</string>
     <string name="ui_background_contrast">تباين الخلفية: %1$d٪</string>
@@ -46,7 +46,7 @@
     <string name="ui_restore_confirmation">سيتم تحميل نسخة حساب Google إلى مسودة الإعدادات. لن تُطبّق إلا بعد الضغط على حفظ.</string>
     <string name="ui_restore">استعادة</string>
     <string name="ui_font_settings">إعدادات الخط</string>
-    <string name="ui_font_settings_help">حجم الخط ونوعه ونمطه لكل التطبيق. اللون والظل لنص القراءة فقط.</string>
+    <string name="ui_font_settings_help">لون الخط في جميع أنحاء التطبيق. الحجم والنوع والنمط والظل لنص الصلاة. تحتفظ الحوارات والرسائل المنبثقة بمظهرها الافتراضي.</string>
     <string name="ui_font_size">حجم الخط: %1$d٪</string>
     <string name="ui_font_family">نوع الخط</string>
     <string name="ui_font_default">الافتراضي</string>
@@ -58,6 +58,14 @@
     <string name="ui_font_italic">مائل</string>
     <string name="ui_font_bold_italic">عريض ومائل</string>
     <string name="ui_font_color">لون الخط</string>
+    <string name="ui_font_color_presets">ألوان مقترحة</string>
+    <string name="ui_font_color_visibility_help">لوضوح النص فوق الصورة، اختر لونًا غير شفاف واضبط شفافية الخلفية والتباين. تُطبّق التغييرات عند الحفظ.</string>
+    <string name="ui_color_ivory">عاجي</string>
+    <string name="ui_color_white">أبيض</string>
+    <string name="ui_color_gold">ذهبي</string>
+    <string name="ui_color_ink">حبر</string>
+    <string name="ui_color_brown">بني</string>
+    <string name="ui_color_blue">أزرق</string>
     <string name="ui_choose_color">اختيار اللون</string>
     <string name="ui_shadow_color">لون ظل النص</string>
     <string name="ui_automatic_shadow_color">لون الظل التلقائي</string>
@@ -74,8 +82,9 @@
     <string name="ui_open_exact_alarm_settings">فتح إعدادات التنبيه الدقيق</string>
     <string name="ui_alarm_time">موعد التنبيه: %1$s</string>
     <string name="ui_alarm_volume">مستوى صوت التنبيه: %1$d٪</string>
-    <string name="ui_choose_default_alarm_sound">اختيار صوت التنبيه (الافتراضي)</string>
+    <string name="ui_choose_default_alarm_sound">اختيار صوت التنبيه (صوت التطبيق الافتراضي)</string>
     <string name="ui_change_alarm_sound">تغيير صوت التنبيه</string>
+    <string name="ui_reset_alarm_sound">استخدام صوت التطبيق الافتراضي</string>
     <string name="ui_psalm_settings">إعدادات المزامير</string>
     <string name="ui_apply_to_all">تطبيق على الكل</string>
     <string name="ui_psalm_random">عشوائي</string>
