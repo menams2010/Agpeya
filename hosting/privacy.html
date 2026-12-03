@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy - Agpeya</title>
+  <style>
+    body { font: 1.05rem/1.7 system-ui, sans-serif; color: #242424; background: #faf8f3; margin: auto; max-width: 760px; padding: 32px 20px; }
+    a { color: #6b331b; }
+    h1, h2 { line-height: 1.3; }
+    footer { border-top: 1px solid #ccc; margin-top: 32px; padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Privacy policy</h1>
+    <p><strong>App:</strong> <span lang="ar" dir="rtl">أجبيتي</span> (Agpeya), Android package <code>com.mina.agpeya</code><br>
+      <strong>Publisher:</strong> Mina Mouris<br>
+      <strong>Contact:</strong> <a href="mailto:menams2010@gmail.com">menams2010@gmail.com</a><br>
+      <strong>Last updated:</strong> December 3, 2026</p>
+
+    <h2>Local prayer reading and settings</h2>
+    <p>The prayer reader works offline without a Google account. The app stores reading preferences, selected language, selected prayers and psalms, reminder times, and reader appearance on your device. Custom reminder sound references remain on your device. Prayer choices and schedules can reveal religious practices; consider this before enabling optional cloud features or sharing event information.</p>
+
+    <h2>Optional Google Drive backup</h2>
+    <p>If you connect a Google account, the app requests only the <code>https://www.googleapis.com/auth/drive.appdata</code> permission. This permits reading and writing the app's own hidden app-data folder, not browsing your other Drive files. The selected Google account name/email is stored locally so the app can use your chosen account. Google authorization access tokens are used in memory and are not saved by the app.</p>
+    <p>After you enable backup, saved reading and prayer/reminder preferences are uploaded to <code>agpeya-settings-v1.json</code> in your Google Drive app-data folder. Saved settings changes may trigger automatic uploads. Restore downloads that file when you request it; you must save the restored settings to apply them. The backup excludes prayer texts, the prayer database, images, custom ringtone references/files, and shared-event invitations. Google Drive requests use HTTPS. The publisher does not receive a copy of your Drive backup through the event service.</p>
+    <p>You can stop automatic backup in app settings. Stopping backup or uninstalling the app does not delete the existing Drive copy. To remove it, first stop automatic backup on every connected device. On a computer, open <a href="https://drive.google.com/">Google Drive</a>, open Settings, then Manage apps, find this app, and use Options &gt; Delete hidden app data. You can also revoke Google account access through <a href="https://myaccount.google.com/connections">your Google Account connections</a>; revoking access alone is not the same as deleting stored data. If you cannot find the app-data deletion option, contact the publisher for assistance; the publisher cannot directly access or delete your private Drive files.</p>
+
+    <h2>Optional shared prayer events</h2>
+    <p>Using shared events signs the installation in anonymously through Firebase Authentication. Firebase processes an anonymous account identifier and technical information needed to authenticate requests. This event identity is separate from the Google account you may select for Drive backup.</p>
+    <p>The event service, hosted on Cloudflare, stores the anonymous host identifier, event identifier, event title, start time, selected prayers and their offsets, reminder settings, and cancellation status. It also stores usage counters to enforce service limits. Event data is transmitted over HTTPS. Joined events and reminder preferences are cached locally. Participant names, a participant roster, and attendance counts are not uploaded by the event feature.</p>
+    <p>Anyone with an invitation code can read and reshare that event. Do not put personal or sensitive information in event titles. Leaving an event removes it from your device, not from other devices or the service. Host cancellation marks an event as cancelled; it does not erase the server record. Changes and cancellations reach participants after a successful refresh, not immediately.</p>
+    <p>Expired and cancelled events currently remain on the service until removed administratively; there is no automatic expiration or in-app permanent deletion control. To request deletion of a hosted event or its associated anonymous account data, contact <a href="mailto:menams2010@gmail.com">menams2010@gmail.com</a>. Include the event code privately, not in a public post. Additional verification may be needed because possession of a code alone does not prove host ownership. Clearing app data or reinstalling can lose the anonymous host identity and event-management access.</p>
+
+    <h2>Service providers and website access</h2>
+    <p>Google provides Google Play services authorization, Drive storage, Firebase Authentication, and Firebase Hosting for this website. Cloudflare provides the shared-event backend. Network connections expose technical information, such as IP addresses and request metadata, to the relevant provider; provider security and operational processing may apply. See <a href="https://policies.google.com/privacy">Google's privacy policy</a> and <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</p>
+    <p>The app does not include advertising placements or a dedicated analytics integration. This website contains no analytics scripts, advertising, forms, or application cookies. Hosting providers may process access logs for delivery and security.</p>
+
+    <h2>Permissions and retention</h2>
+    <p>Optional reminders use notification and alarm permissions and may play a chosen sound with a foreground notification. Reminders can be rescheduled after reboot. You control permissions through Android settings. Internet access supports optional backup, authorization, and event synchronization.</p>
+    <p>Local preferences remain until you clear app data or uninstall, subject to Android backup and device-transfer settings. Drive keeps the latest uploaded backup until you remove it. Shared-event retention and deletion are described above. Google and Cloudflare may retain operational or security data under their own policies. No service can guarantee absolute security.</p>
+
+    <h2>Children</h2>
+    <p>The app is intended for a general audience and is not specifically directed at children. If you believe a child has provided personal information through a shared event or support request, contact the publisher so it can be reviewed and addressed.</p>
+
+    <h2>Changes and contact</h2>
+    <p>This policy may be updated when app practices change. The latest policy will be published on this page with an updated date. For privacy questions or requests, contact Mina Mouris at <a href="mailto:menams2010@gmail.com">menams2010@gmail.com</a>. Do not send passwords, authorization tokens, or signing keys.</p>
+  </main>
+  <footer><a href="/">App homepage</a></footer>
+</body>
+</html>
