@@ -9,6 +9,10 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import android.database.sqlite.SQLiteDatabase
+import java.io.File
 
 @Entity(tableName = "prayers")
 data class PrayerEntity(
@@ -19,6 +23,31 @@ data class PrayerEntity(
     val content: String,
     @ColumnInfo(name = "prayer_key")
     val prayerKey: String,
+    @ColumnInfo(name = "title_en", defaultValue = "''")
+    val englishTitle: String = "",
+    @ColumnInfo(name = "content_en", defaultValue = "''")
+    val englishContent: String = "",
+    @ColumnInfo(name = "provenance_en", defaultValue = "''")
+    val englishProvenance: String = "",
+)
+
+@Entity(tableName = "prayer_titles_en")
+data class EnglishPrayerTitle(
+    @PrimaryKey val prayer: String,
+    val title: String,
+)
+
+@Entity(tableName = "translation_metadata")
+data class TranslationMetadata(
+    @PrimaryKey val key: String,
+    val value: String,
+)
+
+data class EnglishPrayerText(
+    val key: String,
+    val title: String,
+    val content: String,
+    val provenance: String,
 )
 
 @Entity(tableName = "prayers_order")
@@ -52,7 +81,19 @@ data class PrayerSection(
     val position: Int,
     val title: String,
     val content: String,
-)
+) {
+    val displayTitle: String
+        get() {
+            if (!key.startsWith("psalm_")) return title
+            val opening = content.replace("\\n", "\n").trim()
+                .replaceFirst(Regex("^\\([0-9٠-٩]+\\)\\s*"), "")
+                .split(Regex("[،,.!؟?؛;\\n]"), limit = 2).first().trim()
+            if (opening.isBlank()) return title
+            val words = opening.split(Regex("\\s+"))
+            val preview = words.take(6).joinToString(" ") + if (words.size > 6) "…" else ""
+            return "${title.trim()} — $preview"
+        }
+}
 
 @Dao
 interface PrayerDao {
@@ -77,6 +118,18 @@ interface PrayerDao {
 
     @Query("SELECT * FROM prayers_reminder ORDER BY _id")
     suspend fun getBundledReminders(): List<PrayerReminderEntity>
+
+    @Query("""
+        SELECT prayer_key AS `key`, title_en AS title, content_en AS content, provenance_en AS provenance
+        FROM prayers WHERE prayer_key IN (SELECT prayer_key FROM prayers_order)
+    """)
+    suspend fun getEnglishTexts(): List<EnglishPrayerText>
+
+    @Query("SELECT * FROM prayer_titles_en")
+    suspend fun getEnglishTitles(): List<EnglishPrayerTitle>
+
+    @Query("SELECT * FROM translation_metadata")
+    suspend fun getTranslationMetadata(): List<TranslationMetadata>
 }
 
 @Database(
@@ -84,8 +137,10 @@ interface PrayerDao {
         PrayerEntity::class,
         PrayerOrderEntity::class,
         PrayerReminderEntity::class,
+        EnglishPrayerTitle::class,
+        TranslationMetadata::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class PrayerDatabase : RoomDatabase() {
@@ -103,8 +158,60 @@ abstract class PrayerDatabase : RoomDatabase() {
                     "agpeya.db",
                 )
                     .createFromAsset("agpeya.db")
+                    .addMigrations(englishMigration(context.applicationContext))
                     .build()
                     .also { instance = it }
             }
+
+        fun englishMigration(context: Context): Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE prayers ADD COLUMN title_en TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE prayers ADD COLUMN content_en TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE prayers ADD COLUMN provenance_en TEXT NOT NULL DEFAULT ''")
+                db.execSQL("CREATE TABLE IF NOT EXISTS prayer_titles_en (prayer TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS translation_metadata (`key` TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL)")
+                val seed = File.createTempFile("agpeya-translation-", ".db", context.cacheDir)
+                try {
+                    context.assets.open("agpeya.db").use { input ->
+                        seed.outputStream().use { input.copyTo(it) }
+                    }
+                    SQLiteDatabase.openDatabase(seed.path, null, SQLiteDatabase.OPEN_READONLY).use { source ->
+                        source.rawQuery(
+                            "SELECT prayer_key, title_en, content_en, provenance_en FROM prayers WHERE title_en != ''",
+                            null,
+                        ).use { rows ->
+                            db.compileStatement(
+                                "UPDATE prayers SET title_en = ?, content_en = ?, provenance_en = ? WHERE prayer_key = ?",
+                            ).use { update ->
+                                while (rows.moveToNext()) {
+                                    update.bindString(1, rows.getString(1))
+                                    update.bindString(2, rows.getString(2))
+                                    update.bindString(3, rows.getString(3))
+                                    update.bindString(4, rows.getString(0))
+                                    check(update.executeUpdateDelete() == 1) {
+                                        "Cannot match bundled translation to installed prayer: ${rows.getString(0)}"
+                                    }
+                                }
+                            }
+                        }
+                        for ((table, key) in listOf("prayer_titles_en" to "prayer", "translation_metadata" to "key")) {
+                            source.rawQuery("SELECT `$key`, ${if (key == "prayer") "title" else "value"} FROM $table", null)
+                                .use { rows ->
+                                    while (rows.moveToNext()) {
+                                        db.execSQL(
+                                            "INSERT INTO $table VALUES (?, ?)",
+                                            arrayOf(rows.getString(0), rows.getString(1)),
+                                        )
+                                    }
+                                }
+                        }
+                    }
+                } finally {
+                    if (!seed.delete()) {
+                        android.util.Log.w("PrayerDatabase", "Unable to remove temporary translation seed")
+                    }
+                }
+            }
+        }
     }
 }
