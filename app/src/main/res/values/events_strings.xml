@@ -31,7 +31,7 @@
     <string name="events_prayer_time">%1$s — %2$s</string>
     <string name="events_last_sync">آخر مزامنة: %1$s</string>
     <string name="events_enable_device_reminders">تفعيل التنبيهات على هذا الجهاز</string>
-    <string name="events_share_template">%1$s\n%2$s (%3$s)\nفي تطبيق الأجبية، افتح لقاءات الصلاة ثم انضمام برمز:\n%4$s</string>
+    <string name="events_share_template">%1$s\n%2$s (%3$s)\nفي تطبيق أجبيتى، افتح لقاءات الصلاة ثم انضمام برمز:\n%4$s</string>
     <string name="events_share_chooser">مشاركة دعوة الصلاة</string>
     <string name="events_share_code">مشاركة رمز الدعوة</string>
     <string name="events_edit">تعديل اللقاء</string>

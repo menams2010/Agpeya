@@ -35,9 +35,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -60,7 +58,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.Typography
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -142,6 +139,7 @@ class MainActivity : ComponentActivity() {
         java.util.Locale.setDefault(resources.configuration.locales[0])
         setContent {
             val language by viewModel.appLanguage.collectAsState()
+            val appearance by viewModel.readerFontSettings.collectAsState()
             LaunchedEffect(language) {
                 if (resources.configuration.locales[0].language !=
                     com.mina.agpeya.data.contextForLanguage(this@MainActivity, language)
@@ -151,9 +149,7 @@ class MainActivity : ComponentActivity() {
                     recreate()
                 }
             }
-            val fontSettings by viewModel.readerFontSettings.collectAsState()
-            val typography = remember(fontSettings) { appTypography(Typography(), fontSettings) }
-            MaterialTheme(typography = typography) {
+            AgpeyaTheme(Color(appearance.color)) {
                 AgpeyaApp(
                     viewModel = viewModel,
                     initialPrayerKey = intent.getStringExtra(PrayerNotification.EXTRA_OPEN_PRAYER),
@@ -226,7 +222,7 @@ private fun AgpeyaApp(
         if (selectedTab == 1 && reading == null) viewModel.beginEditingSettings()
     }
     if (pendingNavigation != null) {
-        AlertDialog(
+        MessageDialog(
             onDismissRequest = { pendingNavigation = null },
             title = { Text(stringResource(R.string.ui_unsaved_changes)) },
             text = { Text(stringResource(R.string.ui_unsaved_prompt)) },
@@ -385,7 +381,7 @@ private fun AgpeyaApp(
                             }
                         }
                     },
-                    snackbarHost = { SnackbarHost(snackbars) },
+                    snackbarHost = { MessageTheme { SnackbarHost(snackbars) } },
                 ) { padding ->
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         ModalNavigationDrawer(
@@ -411,19 +407,14 @@ private fun AgpeyaApp(
                             painter = painterResource(readerFontSettings.background.image),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            alpha = if (reading != null) 1f else 0.3f,
-                            colorFilter = if (reading != null) {
-                                backgroundContrastFilter(readerFontSettings.backgroundContrast)
-                            } else null,
+                            colorFilter = backgroundContrastFilter(readerFontSettings.backgroundContrast),
                             modifier = Modifier.fillMaxSize(),
                         )
-                        if (reading != null) {
-                            Box(
-                                Modifier.fillMaxSize().background(
-                                    Color.Black.copy(alpha = readerFontSettings.backgroundTransparency),
-                                ),
-                            )
-                        }
+                        Box(
+                            Modifier.fillMaxSize().background(
+                                Color.Black.copy(alpha = readerFontSettings.backgroundTransparency),
+                            ),
+                        )
                         when {
                             reading != null -> ReadingScreen(
                                 reading!!,
@@ -438,6 +429,7 @@ private fun AgpeyaApp(
                                     settingsPrayer = prayerKey
                                     selectedTab = 1
                                 },
+                                fontSettings = readerFontSettings,
                                 modifier = Modifier,
                             )
                             selectedTab == 2 -> EventsScreen(
@@ -485,12 +477,12 @@ private fun AgpeyaApp(
                                             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
                                             putExtra(
                                                 RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
-                                                preference.soundUri?.let(Uri::parse)
-                                                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                                                preference.soundUri?.let(Uri::parse),
                                             )
                                         },
                                     )
                                 },
+                                onResetSound = { key -> viewModel.setSoundUri(key, null) },
                                 onPsalmModeChanged = viewModel::setPsalmMode,
                                 onPsalmCountChanged = viewModel::setPsalmCount,
                                 onSequentialGroupSelected = viewModel::setSequentialGroup,
@@ -542,6 +534,7 @@ private fun SettingsScreen(
     onTimeChanged: (String, String) -> Unit,
     onVolumeChanged: (String, Float) -> Unit,
     onPickSound: (PrayerPreference) -> Unit,
+    onResetSound: (String) -> Unit,
     onPsalmModeChanged: (String, PsalmMode) -> Unit,
     onPsalmCountChanged: (String, Int) -> Unit,
     onSequentialGroupSelected: (String, Int) -> Unit,
@@ -567,7 +560,7 @@ private fun SettingsScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Button(onClick = onSave, enabled = changed && !saving) {
+            AppButton(onClick = onSave, enabled = changed && !saving) {
                 Text(if (saving && !syncing) stringResource(R.string.ui_saving) else stringResource(R.string.ui_save))
             }
             OutlinedButton(onClick = onCancel, enabled = changed && !saving) { Text(stringResource(R.string.ui_cancel)) }
@@ -763,7 +756,7 @@ private fun SettingsScreen(
                                     Text(stringResource(R.string.ui_restore_from_drive))
                                 }
                                 if (confirmRestore) {
-                                    AlertDialog(
+                                    MessageDialog(
                                         onDismissRequest = { confirmRestore = false },
                                         title = { Text(stringResource(R.string.ui_restore_settings)) },
                                         text = { Text(stringResource(R.string.ui_restore_confirmation)) },
@@ -799,6 +792,7 @@ private fun SettingsScreen(
                     onAlarmEnabled = onAlarmEnabled,
                     onVolumeChanged = onVolumeChanged,
                     onPickSound = { onPickSound(preference) },
+                    onResetSound = { onResetSound(preference.key) },
                     onPsalmModeChanged = onPsalmModeChanged,
                     onPsalmCountChanged = onPsalmCountChanged,
                     onSequentialGroupSelected = onSequentialGroupSelected,
@@ -890,6 +884,10 @@ private fun ReaderFontSettingsCard(
                     Text(label)
                 }
             }
+            Text(
+                stringResource(R.string.ui_font_color_visibility_help),
+                style = MaterialTheme.typography.bodySmall,
+            )
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -903,6 +901,42 @@ private fun ReaderFontSettingsCard(
                             .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
                     )
                     Text(stringResource(R.string.ui_choose_color))
+                }
+            }
+            Text(stringResource(R.string.ui_font_color_presets), style = MaterialTheme.typography.bodySmall)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(
+                    listOf(
+                        R.string.ui_color_ivory to 0xFFFAF8F3.toInt(),
+                        R.string.ui_color_white to 0xFFFFFFFF.toInt(),
+                        R.string.ui_color_gold to 0xFFFFDF9B.toInt(),
+                        R.string.ui_color_ink to 0xFF172321.toInt(),
+                        R.string.ui_color_brown to 0xFF573C2A.toInt(),
+                        R.string.ui_color_blue to 0xFF243F68.toInt(),
+                    ),
+                    key = { it.first },
+                ) { (label, color) ->
+                    val selected = settings.color == color
+                    Column(
+                        Modifier.selectable(
+                            selected = selected,
+                            role = Role.RadioButton,
+                            onClick = { onColorChanged(color) },
+                        ).padding(4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box(
+                            Modifier.size(36.dp)
+                                .background(Color(color), CircleShape)
+                                .border(
+                                    if (selected) 3.dp else 1.dp,
+                                    MaterialTheme.colorScheme.onSurface,
+                                    CircleShape,
+                                ),
+                        )
+                        Text(stringResource(label), style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
             Row(
@@ -961,7 +995,8 @@ private fun ReaderAppearancePreview(settings: ReaderFontSettings) {
     val photo = painterResource(settings.background.image)
     val scrollState = key(settings.background) { rememberScrollState() }
     val color = Color(settings.color)
-    val previewStyle = remember(settings) { appTypography(Typography(), settings).bodyLarge }
+    val textShadow = readerTextShadow(color, settings.shadowColor)
+    val previewStyle = readerTextStyle(MaterialTheme.typography.bodyLarge, settings, textShadow)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.ui_preview_help),
@@ -989,10 +1024,7 @@ private fun ReaderAppearancePreview(settings: ReaderFontSettings) {
             Text(
                 stringResource(R.string.ui_preview_text),
                 modifier = Modifier.padding(16.dp),
-                style = previewStyle.copy(
-                    color = color,
-                    shadow = readerTextShadow(color, settings.shadowColor),
-                ),
+                style = previewStyle,
                 textAlign = TextAlign.Center,
             )
         }
@@ -1028,7 +1060,7 @@ private fun ReaderColorPickerDialog(
         )
     }
 
-    AlertDialog(
+    MessageDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -1276,6 +1308,7 @@ private fun PrayerSettingsCard(
     onAlarmEnabled: (String, Boolean) -> Unit,
     onVolumeChanged: (String, Float) -> Unit,
     onPickSound: () -> Unit,
+    onResetSound: () -> Unit,
     onPsalmModeChanged: (String, PsalmMode) -> Unit,
     onPsalmCountChanged: (String, Int) -> Unit,
     onSequentialGroupSelected: (String, Int) -> Unit,
@@ -1332,6 +1365,11 @@ private fun PrayerSettingsCard(
                 )
                 TextButton(onClick = onPickSound) {
                     Text(if (preference.soundUri == null) stringResource(R.string.ui_choose_default_alarm_sound) else stringResource(R.string.ui_change_alarm_sound))
+                }
+                if (preference.soundUri != null) {
+                    TextButton(onClick = onResetSound) {
+                        Text(stringResource(R.string.ui_reset_alarm_sound))
+                    }
                 }
                 HorizontalDivider()
                 Text(stringResource(R.string.ui_psalm_settings), style = MaterialTheme.typography.titleSmall)
