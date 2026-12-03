@@ -27,7 +27,7 @@
     <string name="events_prayer_time">%1$s — %2$s</string>
     <string name="events_last_sync">Last synced: %1$s</string>
     <string name="events_enable_device_reminders">Enable reminders on this device</string>
-    <string name="events_share_template">%1$s\n%2$s (%3$s)\nIn the Agpeya app, open Prayer gatherings and choose Join with code:\n%4$s</string>
+    <string name="events_share_template">%1$s\n%2$s (%3$s)\nIn the Agpeyaty app, open Prayer gatherings and choose Join with code:\n%4$s</string>
     <string name="events_share_chooser">Share prayer invitation</string>
     <string name="events_share_code">Share invitation code</string>
     <string name="events_edit">Edit gathering</string>

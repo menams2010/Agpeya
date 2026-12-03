@@ -1,7 +1,9 @@
 package com.mina.agpeya
 
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -12,37 +14,29 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AppTypographyTest {
-    private fun styles(typography: Typography): List<TextStyle> = listOf(
-        typography.displayLarge, typography.displayMedium, typography.displaySmall,
-        typography.headlineLarge, typography.headlineMedium, typography.headlineSmall,
-        typography.titleLarge, typography.titleMedium, typography.titleSmall,
-        typography.bodyLarge, typography.bodyMedium, typography.bodySmall,
-        typography.labelLarge, typography.labelMedium, typography.labelSmall,
-    )
-
     @Test
-    fun allTextStylesUseTheSelectedFontAndScale() {
-        val base = Typography()
+    fun prayerTextUsesSelectedAppearanceWithoutChangingLineHeight() {
+        val base = Typography().bodyLarge
         val settings = ReaderFontSettings(
             scale = 1.6f,
             family = ReaderFontFamily.MONOSPACE,
             style = ReaderFontStyle.BOLD_ITALIC,
+            color = 0xFF345678.toInt(),
         )
-        val result = appTypography(base, settings)
+        val shadow = Shadow(Color.Red, Offset(0f, 2f), 4f)
+        val result = readerTextStyle(base, settings, shadow)
 
-        styles(base).zip(styles(result)).forEach { (original, adjusted) ->
-            assertEquals(original.fontSize * settings.scale, adjusted.fontSize)
-            assertEquals(original.lineHeight * settings.scale, adjusted.lineHeight)
-            assertEquals(FontFamily.Monospace, adjusted.fontFamily)
-            assertEquals(FontWeight.Bold, adjusted.fontWeight)
-            assertEquals(FontStyle.Italic, adjusted.fontStyle)
-            assertEquals(original.color, adjusted.color)
-            assertEquals(original.shadow, adjusted.shadow)
-        }
+        assertEquals(base.fontSize * settings.scale, result.fontSize)
+        assertEquals(base.lineHeight, result.lineHeight)
+        assertEquals(FontFamily.Monospace, result.fontFamily)
+        assertEquals(FontWeight.Bold, result.fontWeight)
+        assertEquals(FontStyle.Italic, result.fontStyle)
+        assertEquals(Color(settings.color), result.color)
+        assertEquals(shadow, result.shadow)
     }
 
     @Test
-    fun eachFamilyAndStyleIsMappedCorrectly() {
+    fun eachFamilyAndStyleIsMappedCorrectlyAndHeadingsStayBold() {
         val families = mapOf(
             ReaderFontFamily.DEFAULT to FontFamily.Default,
             ReaderFontFamily.SERIF to FontFamily.Serif,
@@ -56,10 +50,14 @@ class AppTypographyTest {
         )
         for ((family, expectedFamily) in families) {
             for ((style, expectedStyle) in styles) {
-                val result = appTypography(Typography(), ReaderFontSettings(family = family, style = style))
-                assertEquals(expectedFamily, result.bodyLarge.fontFamily)
-                assertEquals(expectedStyle.first, result.bodyLarge.fontWeight)
-                assertEquals(expectedStyle.second, result.bodyLarge.fontStyle)
+                val settings = ReaderFontSettings(family = family, style = style)
+                val result = readerTextStyle(Typography().bodyLarge, settings, Shadow())
+                val heading = readerTextStyle(Typography().titleMedium, settings, Shadow(), heading = true)
+                assertEquals(expectedFamily, result.fontFamily)
+                assertEquals(expectedStyle.first, result.fontWeight)
+                assertEquals(expectedStyle.second, result.fontStyle)
+                assertEquals(FontWeight.Bold, heading.fontWeight)
+                assertEquals(expectedStyle.second, heading.fontStyle)
             }
         }
     }

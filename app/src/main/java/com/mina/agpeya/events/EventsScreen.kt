@@ -12,14 +12,13 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,6 +51,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mina.agpeya.data.PrayerCatalog
 import com.mina.agpeya.R
+import com.mina.agpeya.MessageDialog
+import com.mina.agpeya.AppButton
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.TimeZone
@@ -100,6 +101,7 @@ fun EventsScreen(viewModel: EventsViewModel, onOpenPrayer: (String) -> Unit) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -109,10 +111,7 @@ fun EventsScreen(viewModel: EventsViewModel, onOpenPrayer: (String) -> Unit) {
             Text(stringResource(R.string.events_quota_info))
         }
         if (!viewModel.configured) item {
-            Text(
-                stringResource(R.string.events_setup_info),
-                color = MaterialTheme.colorScheme.error,
-            )
+            Text(stringResource(R.string.events_setup_info))
         }
         if (!notificationsAllowed) item {
             Text(stringResource(R.string.events_notifications_disabled))
@@ -139,7 +138,7 @@ fun EventsScreen(viewModel: EventsViewModel, onOpenPrayer: (String) -> Unit) {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
+                AppButton(
                     enabled = viewModel.configured && !busy,
                     onClick = { editingId = null; editing = true },
                 ) { Text(stringResource(R.string.events_create)) }
@@ -223,7 +222,7 @@ fun EventsScreen(viewModel: EventsViewModel, onOpenPrayer: (String) -> Unit) {
         }
     }
 
-    if (joining) AlertDialog(
+    if (joining) MessageDialog(
         onDismissRequest = { if (!busy) joining = false },
         title = { Text(stringResource(R.string.events_join_title)) },
         text = {
@@ -232,6 +231,7 @@ fun EventsScreen(viewModel: EventsViewModel, onOpenPrayer: (String) -> Unit) {
                 OutlinedTextField(
                     value = code, onValueChange = { code = it }, singleLine = true,
                     enabled = !busy, label = { Text(stringResource(R.string.events_invitation_code)) },
+                    textStyle = MaterialTheme.typography.bodyLarge,
                 )
             }
         },
@@ -245,7 +245,7 @@ fun EventsScreen(viewModel: EventsViewModel, onOpenPrayer: (String) -> Unit) {
         },
     )
     val cancelling = events.firstOrNull { it.event.id == cancelId }
-    if (cancelling != null) AlertDialog(
+    if (cancelling != null) MessageDialog(
         onDismissRequest = { cancelId = null },
         title = { Text(stringResource(R.string.events_cancel_title)) },
         text = { Text(stringResource(R.string.events_cancel_info)) },
@@ -257,7 +257,7 @@ fun EventsScreen(viewModel: EventsViewModel, onOpenPrayer: (String) -> Unit) {
         dismissButton = { TextButton(onClick = { cancelId = null }) { Text(stringResource(R.string.events_back)) } },
     )
     val removing = events.firstOrNull { it.event.id == removeId }
-    if (removing != null) AlertDialog(
+    if (removing != null) MessageDialog(
         onDismissRequest = { removeId = null },
         title = { Text(stringResource(R.string.events_remove_title)) },
         text = { Text(stringResource(R.string.events_remove_info)) },
@@ -308,6 +308,7 @@ private fun EventEditor(
             OutlinedTextField(
                 value = title, onValueChange = { title = it }, enabled = !busy,
                 label = { Text(stringResource(R.string.events_event_title)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                textStyle = MaterialTheme.typography.bodyLarge,
             )
             Text(stringResource(R.string.events_timezone_info, TimeZone.getDefault().id))
             OutlinedButton(enabled = !busy, onClick = {
@@ -349,6 +350,7 @@ private fun EventEditor(
                         }
                     },
                     enabled = !busy,
+                    textStyle = MaterialTheme.typography.bodyLarge,
                     label = { Text(stringResource(R.string.events_offset_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
@@ -376,9 +378,9 @@ private fun EventEditor(
                 Switch(checked = prayerAlerts, enabled = !busy, onCheckedChange = { prayerAlerts = it })
                 Text(stringResource(R.string.events_prayer_reminders_on))
             }
-            error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+            error?.let { Text(stringResource(it)) }
             if (busy) CircularProgressIndicator()
-            Button(enabled = !busy, onClick = {
+            AppButton(enabled = !busy, onClick = {
                 try {
                     val prayers = catalog.mapIndexedNotNull { index, prayer ->
                         if (prayer.key !in keys.split(",")) null

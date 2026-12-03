@@ -1,7 +1,7 @@
 <resources>
     <string name="prayer_prime">First Hour (Prime)</string>
     <string name="prayer_terce">Third Hour (Terce)</string>
-    <string name="prayer_sext">Sixth Hour (Sext)</string>
+    <string name="prayer_sext">Sixth Hour</string>
     <string name="prayer_none">Ninth Hour (None)</string>
     <string name="prayer_vespers">Eleventh Hour (Vespers)</string>
     <string name="prayer_compline">Twelfth Hour (Compline)</string>

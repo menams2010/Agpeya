@@ -82,8 +82,10 @@ internal fun readerTextShadow(color: Color, shadowColor: Int? = null): Shadow = 
 internal fun HomeScreen(
     onOpenPrayer: (String) -> Unit,
     onPrayerSettings: (String) -> Unit,
+    fontSettings: ReaderFontSettings,
     modifier: Modifier = Modifier,
 ) {
+    val headingShadow = readerTextShadow(Color(fontSettings.color))
     LazyVerticalGrid(
         columns = GridCells.Adaptive(150.dp),
         modifier = modifier.fillMaxSize(),
@@ -95,9 +97,12 @@ internal fun HomeScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(R.string.ui_daily_prayers),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineSmall.copy(shadow = headingShadow),
                 )
-                Text(stringResource(R.string.ui_prayers_drawer_help))
+                Text(
+                    stringResource(R.string.ui_prayers_drawer_help),
+                    style = MaterialTheme.typography.bodyMedium.copy(shadow = headingShadow),
+                )
             }
         }
         items(PrayerCatalog.canonicalPrayers, key = PrayerSpec::key) { prayer ->
@@ -137,12 +142,16 @@ internal fun HomeScreen(
 
 @DrawableRes
 private fun prayerImage(prayerKey: String): Int = when (prayerKey) {
-    "Prime" -> R.drawable.prayer_resurrection
-    "Terce" -> R.drawable.prayer_pentecost
-    "Sext" -> R.drawable.prayer_crucifixion
-    "None" -> R.drawable.prayer_ninth_hour
-    "Vespers" -> R.drawable.prayer_descent
-    "Compline" -> R.drawable.prayer_entombment
+    "Prime" -> R.drawable.prayer_prime_art
+    "Terce" -> R.drawable.prayer_terce_art
+    "Sext" -> R.drawable.prayer_sext_art
+    "None" -> R.drawable.prayer_ninth_art
+    "Vespers" -> R.drawable.prayer_vespers_art
+    "Compline" -> R.drawable.prayer_compline_art
+    "Midnight_1" -> R.drawable.prayer_midnight_2_art
+    "Midnight_2" -> R.drawable.prayer_midnight_1_art
+    "Midnight_3" -> R.drawable.prayer_midnight_3_art
+    "Viel" -> R.drawable.prayer_veil_art
     else -> R.drawable.prayer_midnight_icon
 }
 
@@ -219,7 +228,7 @@ internal fun ReadingScreen(
                 reading.sections,
                 drawerState,
                 paged,
-                Color(fontSettings.color),
+                fontSettings,
                 readerTextShadow(Color(fontSettings.color), fontSettings.shadowColor),
                 modifier,
             )
@@ -232,7 +241,7 @@ private fun PrayerReader(
     sections: List<PrayerSection>,
     drawerState: DrawerState,
     paged: Boolean,
-    fontColor: Color,
+    fontSettings: ReaderFontSettings,
     textShadow: Shadow,
     modifier: Modifier,
 ) {
@@ -295,7 +304,7 @@ private fun PrayerReader(
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                         PrayerSectionCard(
                             sections[page],
-                            fontColor,
+                            fontSettings,
                             textShadow,
                         )
                     }
@@ -326,7 +335,7 @@ private fun PrayerReader(
                     items(sections, key = PrayerSection::id) {
                         PrayerSectionCard(
                             it,
-                            fontColor,
+                            fontSettings,
                             textShadow,
                         )
                     }
@@ -339,7 +348,7 @@ private fun PrayerReader(
 @Composable
 private fun PrayerSectionCard(
     section: PrayerSection,
-    fontColor: Color,
+    fontSettings: ReaderFontSettings,
     textShadow: Shadow,
 ) {
     Card(
@@ -349,17 +358,11 @@ private fun PrayerSectionCard(
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 section.displayTitle,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    color = fontColor,
-                    shadow = textShadow,
-                ),
+                style = readerTextStyle(MaterialTheme.typography.titleMedium, fontSettings, textShadow, heading = true),
             )
             Text(
                 section.content.replace("\\n", "\n"),
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    color = fontColor,
-                    shadow = textShadow,
-                ),
+                style = readerTextStyle(MaterialTheme.typography.bodyLarge, fontSettings, textShadow),
                 textAlign = TextAlign.Start,
             )
         }
