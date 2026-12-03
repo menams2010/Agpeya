@@ -1,5 +1,8 @@
 package com.mina.agpeya.data
 
+import android.content.Context
+import com.mina.agpeya.R
+
 data class PrayerSpec(
     val key: String,
     val title: String,
@@ -41,4 +44,28 @@ object PrayerCatalog {
 
     fun isCanonical(key: String): Boolean =
         canonicalPrayers.any { it.key == key }
+
+    fun titleFor(key: String, context: Context): String = when (key) {
+        "Prime" -> R.string.prayer_prime
+        "Terce" -> R.string.prayer_terce
+        "Sext" -> R.string.prayer_sext
+        "None" -> R.string.prayer_none
+        "Vespers" -> R.string.prayer_vespers
+        "Compline" -> R.string.prayer_compline
+        "Midnight_1" -> R.string.prayer_midnight_1
+        "Midnight_2" -> R.string.prayer_midnight_2
+        "Midnight_3" -> R.string.prayer_midnight_3
+        "Viel" -> R.string.prayer_veil
+        "contrition" -> R.string.prayer_contrition
+        "before_confession" -> R.string.prayer_before_confession
+        "after_confession" -> R.string.prayer_after_confession
+        "before_communion" -> R.string.prayer_before_communion
+        "after_communion" -> R.string.prayer_after_communion
+        "before_eating" -> R.string.prayer_before_eating
+        "after_eating" -> R.string.prayer_after_eating
+        "consultation" -> R.string.prayer_consultation
+        "yearly" -> R.string.prayer_yearly
+        "before_exam" -> R.string.prayer_before_exam
+        else -> null
+    }?.let(context::getString) ?: key
 }

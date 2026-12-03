@@ -1,6 +1,7 @@
 package com.mina.agpeya
 
 import com.mina.agpeya.data.PrayerCatalog
+import com.mina.agpeya.data.PrayerLanguage
 import com.mina.agpeya.data.PrayerPreference
 import com.mina.agpeya.data.PsalmMode
 import com.mina.agpeya.data.ReaderBackground
@@ -29,6 +30,7 @@ class SettingsBackupTest {
             backgroundContrast = 1.7f,
         ),
         pagedReading = true,
+        prayerLanguage = PrayerLanguage.ENGLISH,
     )
 
     @Test
@@ -39,6 +41,7 @@ class SettingsBackupTest {
             prayers = original.prayers.map { it.copy(soundUri = "content://other-device/tone") },
             font = ReaderFontSettings(),
             pagedReading = false,
+            prayerLanguage = PrayerLanguage.ARABIC,
         )
         val restored = SettingsBackup.decode(encoded, local)
         assertEquals(original.copy(prayers = local.prayers), restored)
@@ -61,6 +64,18 @@ class SettingsBackupTest {
     fun unsupportedVersionDoesNotChangeLocalSettings() {
         reject { it.put("version", 2) }
         assertEquals(ReaderBackground.CHURCH, original.font.background)
+    }
+
+    @Test
+    fun legacyBackupsDefaultToArabic() {
+        val json = JSONObject(SettingsBackup.encode(original))
+        json.remove("prayerLanguage")
+        assertEquals(PrayerLanguage.ARABIC, SettingsBackup.decode(json.toString(), original).prayerLanguage)
+    }
+
+    @Test
+    fun rejectsUnknownPrayerLanguage() {
+        reject { it.put("prayerLanguage", "UNKNOWN") }
     }
 
     @Test

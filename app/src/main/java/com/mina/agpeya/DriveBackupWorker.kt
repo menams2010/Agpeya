@@ -27,6 +27,7 @@ import com.mina.agpeya.data.DriveSettingsBackup
 import com.mina.agpeya.data.DriveHttpException
 import com.mina.agpeya.data.PrayerSettingsRepository
 import com.mina.agpeya.data.SettingsBackup
+import com.mina.agpeya.data.BackupStatus
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
@@ -49,7 +50,7 @@ class DriveBackupWorker(context: Context, parameters: WorkerParameters) :
             val snapshot = repository.backupSnapshot()
             account = snapshot.account ?: return Result.success()
             if (snapshot.revision == snapshot.uploadedRevision) return Result.success()
-            repository.recordBackupStatus(account, "جارٍ نسخ الإعدادات إلى Google Drive...")
+            repository.recordBackupStatus(account, BackupStatus.UPLOADING)
             val authorization = withContext(Dispatchers.IO) {
                 Tasks.await(
                     Identity.getAuthorizationClient(applicationContext).authorize(
@@ -63,12 +64,12 @@ class DriveBackupWorker(context: Context, parameters: WorkerParameters) :
             }
             val token = authorization.accessToken
             if (authorization.hasResolution() || token.isNullOrBlank()) {
-                repository.recordBackupStatus(account, "يلزم إعادة ربط حساب Google. افتح الإعدادات واختر الحساب مجدداً.")
+                repository.recordBackupStatus(account, BackupStatus.RECONNECT)
                 return Result.failure()
             }
             if (repository.backupSnapshot().account != account) return Result.success()
             DriveSettingsBackup().upload(token, SettingsBackup.encode(snapshot.settings))
-            repository.recordBackupStatus(account, "تم نسخ آخر إعدادات محفوظة إلى Google Drive.", snapshot.revision)
+            repository.recordBackupStatus(account, BackupStatus.COMPLETE, snapshot.revision)
             return Result.success()
         } catch (error: CancellationException) {
             throw error
@@ -83,9 +84,9 @@ class DriveBackupWorker(context: Context, parameters: WorkerParameters) :
                 ))
             account?.let {
                 repository.recordBackupStatus(it, if (retry) {
-                    "تعذر النسخ الآن. ستتم إعادة المحاولة تلقائياً."
+                    BackupStatus.RETRY
                 } else {
-                    "تعذر النسخ التلقائي. تحقق من حساب Google أو أعد ربطه من الإعدادات."
+                    BackupStatus.FAILED
                 })
             }
             return if (retry) {
