@@ -7,6 +7,8 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import com.mina.agpeya.data.PrayerCatalog
 import com.mina.agpeya.data.PrayerSettingsRepository
+import com.mina.agpeya.data.localizedContext
+import com.mina.agpeya.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,12 +54,13 @@ object PrayerNotification {
     const val NOTIFICATION_ID = 7001
 
     fun show(context: Context, prayerKey: String) {
+        val strings = localizedContext(context)
         val manager = context.getSystemService(android.app.NotificationManager::class.java)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
                 android.app.NotificationChannel(
                     CHANNEL_ID,
-                    "تنبيهات الصلوات",
+                    strings.getString(R.string.core_channel_prayers),
                     android.app.NotificationManager.IMPORTANCE_LOW,
                 ).apply {
                     setSound(null, null)
@@ -69,6 +72,7 @@ object PrayerNotification {
     }
 
     fun build(context: Context, prayerKey: String): android.app.Notification {
+        val strings = localizedContext(context)
         val openIntent = android.app.PendingIntent.getActivity(
             context,
             prayerKey.hashCode(),
@@ -84,14 +88,14 @@ object PrayerNotification {
         )
         return androidx.core.app.NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(PrayerCatalog.titleFor(prayerKey))
-            .setContentText("حان موعد الصلاة")
+            .setContentTitle(PrayerCatalog.titleFor(prayerKey, strings))
+            .setContentText(strings.getString(R.string.core_prayer_due))
             .setContentIntent(openIntent)
             .setCategory(androidx.core.app.NotificationCompat.CATEGORY_ALARM)
             .setPriority(androidx.core.app.NotificationCompat.PRIORITY_LOW)
             .setSilent(true)
             .setOngoing(true)
-            .addAction(android.R.drawable.ic_media_pause, "إيقاف الصوت", stopIntent)
+            .addAction(android.R.drawable.ic_media_pause, strings.getString(R.string.core_stop_audio), stopIntent)
             .build()
     }
 

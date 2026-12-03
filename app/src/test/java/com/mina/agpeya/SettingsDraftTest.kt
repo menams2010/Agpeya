@@ -4,11 +4,23 @@ import com.mina.agpeya.data.PrayerPreference
 import com.mina.agpeya.data.PsalmMode
 import com.mina.agpeya.data.ReaderFontSettings
 import com.mina.agpeya.data.ReaderBackground
+import com.mina.agpeya.data.PrayerLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class SettingsDraftTest {
+    @Test
+    fun prayerLanguageDefaultsToArabicAndChangesOnlyInEditedDraft() {
+        val saved = SettingsDraft(emptyList(), ReaderFontSettings())
+        val edited = saved.copy(prayerLanguage = PrayerLanguage.ENGLISH)
+
+        assertEquals(PrayerLanguage.ARABIC, saved.prayerLanguage)
+        assertEquals(PrayerLanguage.ENGLISH, edited.prayerLanguage)
+        assertNotEquals(saved, edited)
+        assertEquals(saved, edited.copy(prayerLanguage = saved.prayerLanguage))
+    }
+
     @Test
     fun backgroundSelectionIsPartOfDraftWithoutChangingOtherAppearanceSettings() {
         val saved = SettingsDraft(emptyList(), ReaderFontSettings())

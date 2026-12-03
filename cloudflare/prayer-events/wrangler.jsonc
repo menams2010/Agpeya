@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agpeya-prayer-events",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-13",
+  "workers_dev": true,
+  "vars": {
+    "FIREBASE_PROJECT_ID": "agpeya1988",
+    "DAILY_REQUEST_LIMIT": "10000",
+    "DAILY_WRITE_LIMIT": "500",
+    "MAX_EVENTS": "10000",
+    "MAX_DATABASE_BYTES": "134217728"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "EVENTS",
+        "class_name": "GlobalEvents"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["GlobalEvents"]
+    }
+  ]
+}
