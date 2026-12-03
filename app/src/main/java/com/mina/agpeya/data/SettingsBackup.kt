@@ -12,6 +12,7 @@ object SettingsBackup {
         return JSONObject()
             .put("version", 1)
             .put("pagedReading", settings.pagedReading)
+            .put("prayerLanguage", settings.prayerLanguage.name)
             .put("font", JSONObject()
                 .put("scale", font.scale)
                 .put("family", font.family.name)
@@ -90,6 +91,9 @@ object SettingsBackup {
                 backgroundContrast = contrast,
             ),
             pagedReading = root.getBoolean("pagedReading"),
+            prayerLanguage = if (root.has("prayerLanguage")) {
+                PrayerLanguage.valueOf(root.getString("prayerLanguage"))
+            } else PrayerLanguage.ARABIC,
         )
     }
 }
