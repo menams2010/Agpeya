@@ -25,6 +25,11 @@ class BootReceiver : BroadcastReceiver() {
                 )
             } catch (error: Exception) {
                 Log.e(TAG, "Unable to restore prayer reminders after reboot", error)
+            }
+            try {
+                com.mina.agpeya.events.EventAlerts.restore(context)
+            } catch (error: Exception) {
+                Log.e(TAG, "Unable to restore event reminders after reboot", error)
             } finally {
                 pendingResult.finish()
             }

@@ -40,6 +40,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -51,16 +52,16 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.mina.agpeya.data.PrayerCatalog
-import com.mina.agpeya.data.ReaderFontFamily
-import com.mina.agpeya.data.ReaderFontStyle
+import com.mina.agpeya.data.PrayerLanguage
 import com.mina.agpeya.data.ReaderFontSettings
 import com.mina.agpeya.data.PrayerSection
 import com.mina.agpeya.data.PrayerSpec
@@ -93,11 +94,10 @@ internal fun HomeScreen(
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "صلوات السواعي اليومية",
+                    stringResource(R.string.ui_daily_prayers),
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
                 )
-                Text("جميع الصلوات متاحة أيضاً من القائمة الجانبية على اليسار.")
+                Text(stringResource(R.string.ui_prayers_drawer_help))
             }
         }
         items(PrayerCatalog.canonicalPrayers, key = PrayerSpec::key) { prayer ->
@@ -115,19 +115,18 @@ internal fun HomeScreen(
                             modifier = Modifier.size(144.dp),
                         )
                         Text(
-                            prayer.title,
+                            PrayerCatalog.titleFor(prayer.key, LocalContext.current),
                             style = MaterialTheme.typography.titleMedium,
                             textAlign = TextAlign.Center,
                         )
                     }
-                    // End is the physical left in this RTL screen.
                     IconButton(
                         onClick = { onPrayerSettings(prayer.key) },
                         modifier = Modifier.align(Alignment.TopEnd),
                     ) {
                         Icon(
                             painterResource(R.drawable.ic_settings),
-                            contentDescription = "إعدادات ${prayer.title}",
+                            contentDescription = stringResource(R.string.ui_prayer_settings_description, PrayerCatalog.titleFor(prayer.key, LocalContext.current)),
                         )
                     }
                 }
@@ -166,14 +165,14 @@ internal fun PrayerNavigationDrawer(
         LazyColumn(contentPadding = PaddingValues(12.dp)) {
             item {
                 Text(
-                    "الصلوات",
+                    stringResource(R.string.ui_prayers),
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(16.dp),
                 )
             }
             items(PrayerCatalog.canonicalPrayers, key = PrayerSpec::key) { prayer ->
                 NavigationDrawerItem(
-                    label = { Text(prayer.title) },
+                    label = { Text(PrayerCatalog.titleFor(prayer.key, LocalContext.current)) },
                     selected = selectedPrayerKey == prayer.key,
                     onClick = { onOpenPrayer(prayer.key) },
                 )
@@ -182,11 +181,11 @@ internal fun PrayerNavigationDrawer(
             if (additional.isNotEmpty()) {
                 item {
                     HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                    Text("صلوات أخرى", modifier = Modifier.padding(16.dp))
+                    Text(stringResource(R.string.ui_other_prayers), modifier = Modifier.padding(16.dp))
                 }
                 items(additional, key = { it }) { prayerKey ->
                     NavigationDrawerItem(
-                        label = { Text(PrayerCatalog.titleFor(prayerKey)) },
+                        label = { Text(PrayerCatalog.titleFor(prayerKey, LocalContext.current)) },
                         selected = selectedPrayerKey == prayerKey,
                         onClick = { onOpenPrayer(prayerKey) },
                     )
@@ -204,38 +203,27 @@ internal fun ReadingScreen(
     fontSettings: ReaderFontSettings,
     modifier: Modifier = Modifier,
 ) {
-    val fontFamily = when (fontSettings.family) {
-        ReaderFontFamily.DEFAULT -> FontFamily.Default
-        ReaderFontFamily.SERIF -> FontFamily.Serif
-        ReaderFontFamily.MONOSPACE -> FontFamily.Monospace
-    }
-    val fontWeight = when (fontSettings.style) {
-        ReaderFontStyle.REGULAR, ReaderFontStyle.ITALIC -> FontWeight.Normal
-        ReaderFontStyle.BOLD, ReaderFontStyle.BOLD_ITALIC -> FontWeight.Bold
-    }
-    val fontStyle = when (fontSettings.style) {
-        ReaderFontStyle.REGULAR, ReaderFontStyle.BOLD -> FontStyle.Normal
-        ReaderFontStyle.ITALIC, ReaderFontStyle.BOLD_ITALIC -> FontStyle.Italic
-    }
     if (reading.sections.isEmpty()) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("لا يوجد نص لهذه الصلاة في قاعدة البيانات")
+            Text(stringResource(R.string.ui_no_prayer_text))
         }
         return
     }
     key(reading.prayer.key) {
-        PrayerReader(
-            reading.sections,
-            drawerState,
-            paged,
-            fontFamily,
-            fontWeight,
-            fontStyle,
-            fontSettings.scale,
-            Color(fontSettings.color),
-            readerTextShadow(Color(fontSettings.color), fontSettings.shadowColor),
-            modifier,
-        )
+        CompositionLocalProvider(
+            LocalLayoutDirection provides if (reading.language == PrayerLanguage.ENGLISH) {
+                LayoutDirection.Ltr
+            } else LayoutDirection.Rtl,
+        ) {
+            PrayerReader(
+                reading.sections,
+                drawerState,
+                paged,
+                Color(fontSettings.color),
+                readerTextShadow(Color(fontSettings.color), fontSettings.shadowColor),
+                modifier,
+            )
+        }
     }
 }
 
@@ -244,10 +232,6 @@ private fun PrayerReader(
     sections: List<PrayerSection>,
     drawerState: DrawerState,
     paged: Boolean,
-    fontFamily: FontFamily,
-    fontWeight: FontWeight,
-    fontStyle: FontStyle,
-    fontScale: Float,
     fontColor: Color,
     textShadow: Shadow,
     modifier: Modifier,
@@ -266,7 +250,7 @@ private fun PrayerReader(
                 LazyColumn(contentPadding = PaddingValues(12.dp)) {
                     item {
                         Text(
-                            "أجزاء الصلاة",
+                            stringResource(R.string.ui_prayer_sections),
                             style = MaterialTheme.typography.titleLarge,
                             modifier = Modifier.padding(16.dp),
                         )
@@ -282,7 +266,7 @@ private fun PrayerReader(
                             }
                         }
                         NavigationDrawerItem(
-                            label = { Text(section.title) },
+                            label = { Text(section.displayTitle) },
                             selected = selected,
                             onClick = {
                                 scope.launch {
@@ -311,10 +295,6 @@ private fun PrayerReader(
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                         PrayerSectionCard(
                             sections[page],
-                            fontFamily,
-                            fontWeight,
-                            fontStyle,
-                            fontScale,
                             fontColor,
                             textShadow,
                         )
@@ -329,12 +309,12 @@ private fun PrayerReader(
                     TextButton(
                         onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
                         enabled = pagerState.currentPage > 0,
-                    ) { Text("السابق") }
-                    Text("${pagerState.currentPage + 1} / ${sections.size}")
+                    ) { Text(stringResource(R.string.ui_previous)) }
+                    Text(stringResource(R.string.ui_page_number, pagerState.currentPage + 1, sections.size))
                     TextButton(
                         onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
                         enabled = pagerState.currentPage < sections.lastIndex,
-                    ) { Text("التالي") }
+                    ) { Text(stringResource(R.string.ui_next)) }
                 }
             } else {
                 LazyColumn(
@@ -346,10 +326,6 @@ private fun PrayerReader(
                     items(sections, key = PrayerSection::id) {
                         PrayerSectionCard(
                             it,
-                            fontFamily,
-                            fontWeight,
-                            fontStyle,
-                            fontScale,
                             fontColor,
                             textShadow,
                         )
@@ -363,10 +339,6 @@ private fun PrayerReader(
 @Composable
 private fun PrayerSectionCard(
     section: PrayerSection,
-    fontFamily: FontFamily,
-    fontWeight: FontWeight,
-    fontStyle: FontStyle,
-    fontScale: Float,
     fontColor: Color,
     textShadow: Shadow,
 ) {
@@ -376,13 +348,9 @@ private fun PrayerSectionCard(
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                section.title,
+                section.displayTitle,
                 style = MaterialTheme.typography.titleMedium.copy(
                     color = fontColor,
-                    fontFamily = fontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontStyle = fontStyle,
-                    fontSize = MaterialTheme.typography.titleMedium.fontSize * fontScale,
                     shadow = textShadow,
                 ),
             )
@@ -390,10 +358,6 @@ private fun PrayerSectionCard(
                 section.content.replace("\\n", "\n"),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     color = fontColor,
-                    fontFamily = fontFamily,
-                    fontWeight = fontWeight,
-                    fontStyle = fontStyle,
-                    fontSize = MaterialTheme.typography.bodyLarge.fontSize * fontScale,
                     shadow = textShadow,
                 ),
                 textAlign = TextAlign.Start,

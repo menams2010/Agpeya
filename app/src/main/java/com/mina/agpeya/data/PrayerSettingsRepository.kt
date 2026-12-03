@@ -72,14 +72,16 @@ class PrayerSettingsRepository(context: Context) {
     private val statusKey = stringPreferencesKey("drive_backup_status")
 
     val backupAccount = dataStore.data.map { it[accountKey] }
-    val backupStatus = dataStore.data.map { it[statusKey] }
+    val backupStatus = dataStore.data.map { preferences ->
+        preferences[statusKey]?.let { BackupStatus.message(appContext, it, readLanguage(preferences)) }
+    }
 
     suspend fun connectBackup(account: String) {
         require(account.isNotBlank()) { "Missing Google account" }
         dataStore.edit {
             it[accountKey] = account
             it[revisionKey] = (it[revisionKey] ?: 0) + 1
-            it[statusKey] = "بانتظار نسخ الإعدادات تلقائياً."
+            it[statusKey] = BackupStatus.WAITING.name
         }
         scheduleBackup()
     }
@@ -99,17 +101,18 @@ class PrayerSettingsRepository(context: Context) {
             preferences[revisionKey] ?: 0,
             preferences[uploadedRevisionKey] ?: -1,
             SettingsDraft(readPrayers(preferences), readFont(preferences),
-                preferences[booleanPreferencesKey("paged_reading")] ?: false),
+                preferences[booleanPreferencesKey("paged_reading")] ?: false,
+                readLanguage(preferences)),
         )
     }
 
-    suspend fun recordBackupStatus(account: String, message: String, revision: Int? = null) {
+    suspend fun recordBackupStatus(account: String, status: BackupStatus, revision: Int? = null) {
         dataStore.edit {
             if (it[accountKey] == account) {
                 if (revision != null) it[uploadedRevisionKey] = revision
                 it[statusKey] = if (revision != null && it[revisionKey] != revision) {
-                    "بانتظار نسخ التغييرات الجديدة."
-                } else message
+                    BackupStatus.NEW_CHANGES.name
+                } else status.name
             }
         }
     }
@@ -118,13 +121,15 @@ class PrayerSettingsRepository(context: Context) {
         prayers: List<PrayerPreference>,
         font: ReaderFontSettings,
         pagedReading: Boolean,
+        prayerLanguage: PrayerLanguage = PrayerLanguage.ARABIC,
     ) {
         dataStore.edit { preferences ->
             if (preferences[accountKey] != null) {
                 preferences[revisionKey] = (preferences[revisionKey] ?: 0) + 1
-                preferences[statusKey] = "بانتظار اتصال الإنترنت لنسخ الإعدادات."
+                preferences[statusKey] = BackupStatus.WAITING_NETWORK.name
             }
             preferences[booleanPreferencesKey("paged_reading")] = pagedReading
+            preferences[stringPreferencesKey("prayer_language")] = prayerLanguage.name
             prayers.forEach { prayer ->
                 val id = prayer.key
                 preferences[booleanPreferencesKey("${id}_enabled")] = prayer.enabled
@@ -152,6 +157,7 @@ class PrayerSettingsRepository(context: Context) {
             preferences[floatPreferencesKey("reader_background_contrast")] =
                 font.backgroundContrast.coerceIn(0.5f, 2f)
         }
+        cacheAppLanguage(appContext, prayerLanguage)
         if (dataStore.data.first()[accountKey] != null) scheduleBackup()
     }
 
@@ -163,7 +169,7 @@ class PrayerSettingsRepository(context: Context) {
         } catch (error: Exception) {
             android.util.Log.e("PrayerSettingsRepository", "Unable to queue automatic backup", error)
             dataStore.edit {
-                it[statusKey] = "تم حفظ الإعدادات محلياً، لكن تعذر بدء النسخ التلقائي. أعد فتح التطبيق للمحاولة."
+                it[statusKey] = BackupStatus.QUEUE_FAILED.name
             }
         }
     }
@@ -198,6 +204,12 @@ class PrayerSettingsRepository(context: Context) {
     val pagedReading: Flow<Boolean> = dataStore.data.map {
         it[booleanPreferencesKey("paged_reading")] ?: false
     }.distinctUntilChanged()
+
+    val prayerLanguage: Flow<PrayerLanguage> = dataStore.data.map(::readLanguage).distinctUntilChanged()
+
+    private fun readLanguage(preferences: Preferences): PrayerLanguage =
+        preferences[stringPreferencesKey("prayer_language")]?.let(PrayerLanguage::valueOf)
+            ?: PrayerLanguage.ARABIC
 
     val readerFontSettings: Flow<ReaderFontSettings> = dataStore.data.map(::readFont).distinctUntilChanged()
 

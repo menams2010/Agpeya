@@ -19,6 +19,10 @@ val releaseSigningValues = listOf(
     "keyPassword",
 ).map { releaseSigningProperties.getProperty(it)?.takeIf(String::isNotBlank) }
 val hasReleaseSigning = releaseSigningValues.all { it != null }
+val eventFirebaseProperties = Properties().apply {
+    val config = rootProject.file("firebase-events.properties")
+    if (config.isFile) config.inputStream().use { load(it) }
+}
 
 android {
     namespace = "com.mina.agpeya"
@@ -30,14 +34,33 @@ android {
         applicationId = "com.mina.agpeya"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        listOf("project_id", "application_id", "api_key", "backend_url").forEach { key ->
+            val value = eventFirebaseProperties.getProperty(key, "")
+            if (key == "backend_url") {
+                require(value.isBlank() || value.matches(Regex("https://[A-Za-z0-9.-]+(:[0-9]+)?/?"))) {
+                    "Firebase Events backend_url must be an HTTPS origin without a path, query, or fragment"
+                }
+                resValue("string", "events_backend_url", value)
+            } else {
+                require(value.matches(Regex("[A-Za-z0-9_:.-]*"))) { "Invalid Firebase $key" }
+                resValue("string", "events_firebase_$key", value)
+            }
+        }
     }
 
     buildFeatures {
         compose = true
+        resValues = true
+    }
+
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     buildTypes {
@@ -123,6 +146,9 @@ dependencies {
     //noinspection AndroidLintLoginCredentials,AndroidLintUseTomlInstead
     implementation(libs.play.services.auth)
     implementation(libs.androidx.work)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.kotlinx.coroutines.play.services)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

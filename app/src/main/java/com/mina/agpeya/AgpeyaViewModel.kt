@@ -19,6 +19,10 @@ import com.mina.agpeya.data.SettingsBackup
 import com.mina.agpeya.data.PrayerDatabase
 import com.mina.agpeya.data.PrayerPreference
 import com.mina.agpeya.data.PrayerSection
+import com.mina.agpeya.data.PrayerLanguage
+import com.mina.agpeya.data.PrayerTextRepository
+import com.mina.agpeya.data.contextForLanguage
+import com.mina.agpeya.data.savedAppLanguage
 import com.mina.agpeya.data.PrayerSettingsRepository
 import com.mina.agpeya.data.ReaderFontFamily
 import com.mina.agpeya.data.ReaderBackground
@@ -43,11 +47,18 @@ enum class SettingsSyncAction { CONNECT, BACKUP, RESTORE }
 data class PrayerReading(
     val prayer: PrayerSpec,
     val sections: List<PrayerSection>,
+    val language: PrayerLanguage = PrayerLanguage.ARABIC,
 )
 
 class AgpeyaViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = PrayerDatabase.get(application).prayerDao()
     private val repository = PrayerSettingsRepository(application)
+    private val texts = PrayerTextRepository(dao)
+    private val _availableLanguages = MutableStateFlow(setOf(PrayerLanguage.ARABIC))
+    val availableLanguages = _availableLanguages.asStateFlow()
+    val appLanguage = repository.prayerLanguage.stateIn(
+        viewModelScope, SharingStarted.Eagerly, savedAppLanguage(application),
+    )
 
     val settings: StateFlow<List<PrayerPreference>> =
         repository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -98,7 +109,7 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
     fun requestSettingsSync(action: SettingsSyncAction) {
         if (_syncAction.value != null || _savingSettings.value) return
         if (_settingsChanged.value || savedDraft == null) {
-            _syncMessage.value = "احفظ التغييرات أو ألغها قبل المزامنة."
+            _syncMessage.value = text(R.string.core_sync_save_first)
             return
         }
         _syncAction.value = action
@@ -170,16 +181,14 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
         _syncConsent.value = null
         _syncAction.value = null
         if (error == null) {
-            _syncMessage.value = "تم إلغاء المزامنة."
+            _syncMessage.value = text(R.string.core_sync_cancelled)
         } else {
             val message = if (error is ApiException &&
                 error.statusCode == CommonStatusCodes.DEVELOPER_ERROR
             ) {
-                "خدمة النسخ الاحتياطي غير متاحة لهذه النسخة من التطبيق. تواصل مع دعم التطبيق."
+                text(R.string.core_backup_unavailable)
             } else {
-                "لم يكتمل منح التطبيق صلاحية الوصول إلى Google Drive. " +
-                    "حاول مرة أخرى وتأكد من الموافقة على الوصول. " +
-                    "إذا استمرت المشكلة، تواصل مع دعم التطبيق."
+                text(R.string.core_drive_access_failed)
             }
             reportError(
                 "Unable to authorize Google Drive. Check the Android OAuth client and Drive API setup",
@@ -200,14 +209,18 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
                 when (action) {
                     SettingsSyncAction.CONNECT -> {
                         repository.connectBackup(checkNotNull(selectedDriveAccount))
-                        _syncMessage.value = "تم تفعيل النسخ التلقائي بعد الحفظ إلى حساب Google المختار."
+                        _syncMessage.value = text(R.string.core_backup_connected)
                     }
                     SettingsSyncAction.BACKUP -> {
                         drive.upload(token, SettingsBackup.encode(baseline))
-                        _syncMessage.value = "تم حفظ نسخة الإعدادات في Google Drive."
+                        _syncMessage.value = text(R.string.core_backup_uploaded)
                     }
                     SettingsSyncAction.RESTORE -> {
                         val restored = SettingsBackup.decode(drive.download(token), baseline)
+                        require(restored.prayerLanguage == PrayerLanguage.ARABIC ||
+                            restored.prayerLanguage in texts.availableLanguages()) {
+                            "Backup prayer language is unavailable in this app version"
+                        }
                         val psalms = _psalmsByPrayer.value
                         require(restored.prayers.all { prayer ->
                             val keys = psalms[prayer.key]?.map { it.key }?.toSet().orEmpty()
@@ -215,7 +228,7 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
                         }) { "Backup contains psalms unavailable on this device" }
                         _settingsDraft.value = restored
                         _settingsChanged.value = restored != baseline
-                        _syncMessage.value = "تم تحميل النسخة. اضغط حفظ لتطبيقها أو إلغاء للاحتفاظ بالإعدادات الحالية."
+                        _syncMessage.value = text(R.string.core_backup_loaded)
                     }
                 }
             } catch (error: CancellationException) {
@@ -225,11 +238,9 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
                     "Unable to sync settings with Google Drive",
                     error,
                     if (action == SettingsSyncAction.RESTORE) {
-                        "تعذرت استعادة الإعدادات. تأكد من وجود نسخة محفوظة في حساب Google نفسه، " +
-                            "وتحقق من اتصال الإنترنت ثم حاول مرة أخرى. لم تتغير إعداداتك."
+                        text(R.string.core_restore_failed)
                     } else {
-                        "تعذر نسخ الإعدادات إلى Google Drive. تحقق من اتصال الإنترنت وحاول مرة أخرى. " +
-                            "إذا استمرت المشكلة، تواصل مع دعم التطبيق."
+                        text(R.string.core_upload_failed)
                     },
                 )
             } finally {
@@ -248,9 +259,9 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             try {
                 repository.disconnectBackup()
-                _syncMessage.value = "تم إيقاف النسخ التلقائي. النسخة الموجودة في Google Drive لم تُحذف."
+                _syncMessage.value = text(R.string.core_backup_disconnected)
             } catch (error: Exception) {
-                reportError("Unable to disconnect automatic backup", error, "تعذر إيقاف النسخ التلقائي. حاول مرة أخرى.")
+                reportError("Unable to disconnect automatic backup", error, text(R.string.core_disconnect_failed))
             }
         }
     }
@@ -261,6 +272,7 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
                 repository.settings.first(),
                 repository.readerFontSettings.first(),
                 repository.pagedReading.first(),
+                repository.prayerLanguage.first(),
             )
             savedDraft = draft
             _settingsDraft.value = draft
@@ -288,7 +300,23 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
         _savingSettings.value = true
         viewModelScope.launch {
             try {
-                repository.saveSettings(draft.prayers, draft.font, draft.pagedReading)
+                require(draft.prayerLanguage == PrayerLanguage.ARABIC ||
+                    draft.prayerLanguage in texts.availableLanguages()) {
+                    "Prayer language is unavailable in this app version"
+                }
+                val currentReading = _reading.value
+                val translatedReading = currentReading?.let { reading ->
+                    val ids = reading.sections.map { it.id }.toSet()
+                    val canonical = dao.getSections(reading.prayer.key).filter { it.id in ids }
+                    val (title, translated) = texts.translate(reading.prayer.key, canonical, draft.prayerLanguage)
+                    reading.copy(
+                        prayer = reading.prayer.copy(title = title),
+                        sections = translated,
+                        language = draft.prayerLanguage,
+                    )
+                }
+                repository.saveSettings(draft.prayers, draft.font, draft.pagedReading, draft.prayerLanguage)
+                if (_reading.value === currentReading) _reading.value = translatedReading
                 savedDraft = draft
                 _settingsChanged.value = false
             } catch (error: Exception) {
@@ -310,15 +338,29 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 if (repository.backupAccount.first() != null) DriveBackupWorker.schedule(getApplication())
             } catch (error: Exception) {
-                reportError("Unable to resume automatic backup", error, "تعذر بدء النسخ التلقائي. افتح إعدادات المزامنة.")
+                reportError("Unable to resume automatic backup", error, text(R.string.core_resume_backup_failed))
+            }
+        }
+        viewModelScope.launch {
+            try {
+                _availableLanguages.value = texts.availableLanguages()
+            } catch (error: Exception) {
+                reportError(
+                    "Unable to load prayer translations",
+                    error,
+                    text(R.string.core_translation_failed),
+                )
             }
         }
         viewModelScope.launch {
             try {
                 _groups.value = dao.getPrayerGroups()
-                _psalmsByPrayer.value = PrayerCatalog.canonicalPrayers.associate { prayer ->
-                    prayer.key to dao.getSections(prayer.key).filter {
-                        PsalmSelector.isSelectablePsalm(it)
+                repository.prayerLanguage.collect { language ->
+                    _psalmsByPrayer.value = PrayerCatalog.canonicalPrayers.associate { prayer ->
+                        val psalms = dao.getSections(prayer.key).filter {
+                            PsalmSelector.isSelectablePsalm(it)
+                        }
+                        prayer.key to texts.translate(prayer.key, psalms, language).second
                     }
                 }
             } catch (error: Exception) {
@@ -342,10 +384,12 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
                 val spec = PrayerCatalog.canonicalPrayers.firstOrNull { it.key == prayerKey }
                     ?: PrayerSpec(prayerKey, PrayerCatalog.titleFor(prayerKey), "00:00", false)
                 val sections = dao.getSections(prayerKey)
+                val language = repository.prayerLanguage.first()
                 val currentSettings = settings.value.ifEmpty { repository.settings.first() }
                 val preference = currentSettings.firstOrNull { it.key == prayerKey }
                 if (preference == null) {
-                    _reading.value = PrayerReading(spec, sections)
+                    val (title, translated) = texts.translate(prayerKey, sections, language)
+                    _reading.value = PrayerReading(spec.copy(title = title), translated, language)
                 } else {
                     val today = Calendar.getInstance().let { calendar ->
                         calendar.get(Calendar.YEAR) * 1000L + calendar.get(Calendar.DAY_OF_YEAR)
@@ -355,10 +399,11 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
                         preference = preference,
                         dailySeed = today,
                     )
+                    val (title, translated) = texts.translate(prayerKey, selection.sections, language)
                     if (preference.psalmMode == PsalmMode.SEQUENTIAL) {
                         repository.setSequentialOffset(prayerKey, selection.nextSequentialOffset)
                     }
-                    _reading.value = PrayerReading(spec, selection.sections)
+                    _reading.value = PrayerReading(spec.copy(title = title), translated, language)
                 }
             } catch (error: Exception) {
                 reportError("Unable to open prayer text", error)
@@ -372,6 +417,14 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setPagedReading(paged: Boolean) = editDraft {
         it.copy(pagedReading = paged)
+    }
+
+    fun setPrayerLanguage(language: PrayerLanguage) {
+        if (language !in _availableLanguages.value) {
+            _error.value = text(R.string.core_language_unavailable)
+            return
+        }
+        editDraft { it.copy(prayerLanguage = language) }
     }
 
     fun setReaderFontScale(scale: Float) = editDraft {
@@ -476,9 +529,19 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun reportError(message: String, error: Exception, userMessage: String? = null) {
+        if (error is CancellationException) throw error
         Log.e(TAG, message, error)
-        _error.value = userMessage ?: "$message: ${error.localizedMessage ?: error.javaClass.simpleName}"
+        val resource = when (message) {
+            "Unable to load the prayer database" -> R.string.core_database_failed
+            "Unable to open prayer text" -> R.string.core_open_failed
+            "Unable to schedule prayer reminders", "Unable to refresh prayer reminders" -> R.string.core_schedule_failed
+            else -> R.string.core_save_failed
+        }
+        _error.value = userMessage ?: text(resource)
     }
+
+    private fun text(@androidx.annotation.StringRes resource: Int): String =
+        contextForLanguage(getApplication(), appLanguage.value).getString(resource)
 
     companion object {
         private const val TAG = "AgpeyaViewModel"
