@@ -1,6 +1,6 @@
 # Google Play publishing pack
 
-This pack is a publisher-facing draft for Agpeya. Verify every declaration
+This pack is a publisher-facing draft for Agpeyaty. Verify every declaration
 against the final release build and the publisher's actual policies before
 submitting it. Do not publish while any item in **Release blockers** is open.
 
@@ -8,9 +8,9 @@ submitting it. Do not publish while any item in **Release blockers** is open.
 
 | Field | Draft value |
 |---|---|
-| App name | Agpeya - الأجبية |
+| App name | Agpeyaty - أجبيتى |
 | Package name | `com.mina.agpeya` |
-| Version | `2.0` (`versionCode` 3) |
+| Version | Generated from first-parent Git history; see `scripts/Get-ProductVersion.ps1`. Android `versionCode` is the first-parent commit count, so keep release history linear to avoid duplicate codes across branches. |
 | Minimum Android version | Android 7.0 (API 24) |
 | Target API | 37 |
 | Category suggestion | Books & Reference |
@@ -44,7 +44,7 @@ which is separate from native symbols.
 
 ### English
 
-**App name (16/30):** Agpeya - الأجبية
+**App name (17/30):** Agpeyaty - أجبيتى
 
 **Short description (80/80):**
 
@@ -52,13 +52,15 @@ Read Arabic Coptic Orthodox prayers, personalize your reader, and set reminders.
 
 **Full description:**
 
-Read the Coptic Orthodox Book of Hours (Agpeya) in Arabic.
+Read Coptic Orthodox prayers in Arabic.
 
 Browse the daily prayers and additional prayers in a focused reader. Choose
 scrolling or page-by-page reading, adjust text size, font, color and background,
 and personalize the reading experience to suit you.
-Text size, font family, and style also apply throughout the app; text color and
-shadow are specific to the reader.
+Font color applies across the app; text size, font family, style, and shadow
+apply to prayer text.
+The selected background image, contrast, and transparency apply across screens;
+dialogs and pop-up messages retain their default appearance.
 
 Set optional reminders for prayer times, choose which psalms to include, and
 select a reminder sound and volume. Notifications and alarm scheduling depend
@@ -74,19 +76,20 @@ The app's prayer text and interface are in Arabic.
 
 ### Arabic
 
-**اسم التطبيق:** Agpeya - الأجبية
+**اسم التطبيق:** Agpeyaty - أجبيتى
 
 **الوصف المختصر:**
 
-اقرأ صلوات الأجبية بالعربية، وخصّص القراءة، واضبط تذكيرات الصلاة.
+اقرأ صلوات أجبيتى بالعربية، وخصّص القراءة، واضبط تذكيرات الصلاة.
 
 **الوصف الكامل:**
 
-اقرأ صلوات الأجبية القبطية الأرثوذكسية باللغة العربية.
+اقرأ صلوات أجبيتى القبطية الأرثوذكسية باللغة العربية.
 
 تصفّح صلوات السواعي اليومية وصلوات أخرى في قارئ مخصص. اختر القراءة بالتمرير
 أو صفحة بصفحة، وغيّر حجم الخط ونوعه ولونه والخلفية لتناسب تفضيلاتك.
-ينطبق حجم الخط ونوعه ونمطه على التطبيق كله، بينما يخص اللون والظل نص القراءة.
+تنطبق إعدادات الخط على نص الصلاة، والخلفية على شاشات التطبيق، بينما تحتفظ
+مربعات الحوار والرسائل المنبثقة بمظهرها الافتراضي.
 
 اضبط تذكيرات اختيارية لمواعيد الصلاة، واختر المزامير التي تريد تضمينها ونغمة
 التذكير ومستوى صوتها. يعتمد عمل الإشعارات والمنبهات على الأذونات والإعدادات

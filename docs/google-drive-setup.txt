@@ -82,6 +82,8 @@ Using backup and restore
   stable names; the images and prayer database are not uploaded.
 - Custom ringtone URIs are device-specific and are never uploaded. Restore keeps
   each device's current ringtone selections.
+- Prayer reminders use the bundled app alarm sound by default. A prayer's sound
+  can be changed to a device ringtone or reset to the app default in Settings.
 - Restore validates the downloaded backup, loads it into the settings draft, and
   leaves saved settings unchanged until Save is pressed. Cancel discards it.
 - Alarm scheduling follows the existing settings-save flow. Android notification
