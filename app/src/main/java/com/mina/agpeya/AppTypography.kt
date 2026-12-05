@@ -36,6 +36,7 @@ internal fun readerTextStyle(
         fontWeight = if (heading) FontWeight.Bold else weight,
         fontStyle = fontStyle,
         fontSize = base.fontSize * settings.scale,
+        lineHeight = if (base.lineHeight.isSp) base.lineHeight * settings.scale else base.lineHeight,
         color = Color(settings.color),
         shadow = shadow,
     )

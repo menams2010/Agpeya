@@ -15,7 +15,7 @@ import org.junit.Test
 
 class AppTypographyTest {
     @Test
-    fun prayerTextUsesSelectedAppearanceWithoutChangingLineHeight() {
+    fun prayerTextUsesSelectedAppearanceAndScalesLineHeight() {
         val base = Typography().bodyLarge
         val settings = ReaderFontSettings(
             scale = 1.6f,
@@ -27,7 +27,7 @@ class AppTypographyTest {
         val result = readerTextStyle(base, settings, shadow)
 
         assertEquals(base.fontSize * settings.scale, result.fontSize)
-        assertEquals(base.lineHeight, result.lineHeight)
+        assertEquals(base.lineHeight * settings.scale, result.lineHeight)
         assertEquals(FontFamily.Monospace, result.fontFamily)
         assertEquals(FontWeight.Bold, result.fontWeight)
         assertEquals(FontStyle.Italic, result.fontStyle)
