@@ -9,15 +9,17 @@ device; no participant names, roster, or counts are uploaded.
 
 ## Deploy the shared quota backend
 
-The app must not connect directly to Firestore. Shared event reads and writes go
+The app must not use Firestore for events. Shared event reads and writes go
 through one Cloudflare Worker and one SQLite-backed Durable Object. The Durable
 Object keeps project-wide counters and event data in one strongly consistent
 database, so accounts cannot bypass the limits by using more installations.
+(Firestore only serves read-only prayer content; see
+[prayer-content-sync.md](prayer-content-sync.md).)
 
 1. Keep the Firebase project on **Spark** with billing disabled. Register
    `com.mina.agpeya` and enable **Authentication > Sign-in method > Anonymous**.
-   The Firebase project is used only for anonymous sign-in and signed ID tokens;
-   this app version does not use Firestore.
+   For events, the Firebase project is used only for anonymous sign-in and
+   signed ID tokens.
 2. Create a Cloudflare account on the **Workers Free** plan. Do not upgrade it
    to Workers Paid. Free-plan limits are hard ceilings rather than pay-as-you-go
    charges. Check [current Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)
@@ -110,8 +112,8 @@ part of this first version.
   to a paid plan if a strict no-charge guarantee is required. Review the
   [official pricing and quotas](https://developers.cloudflare.com/durable-objects/platform/pricing/)
   before launch.
-- Firebase is used only for anonymous authentication. This app makes no
-  Firestore document reads or writes, so the event feature does not consume
+- For events, Firebase is used only for anonymous authentication. Event code
+  makes no Firestore document reads or writes, so events do not consume
   Firestore quotas or need Firebase billing.
 - A separate per-device guard also limits an installation to 200 reads and 20
   writes per Pacific calendar day and throttles automatic/manual refresh.
