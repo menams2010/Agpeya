@@ -23,3 +23,7 @@ cloudflare/prayer-events/node_modules/
 cloudflare/prayer-events/.wrangler/
 cloudflare/prayer-events/coverage/
 cloudflare/prayer-events/worker-configuration.d.ts
+
+# Build outputs exported by Android Studio
+/app/release/
+/app/debug/
