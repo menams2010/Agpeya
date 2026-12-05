@@ -98,14 +98,17 @@ class DriveBackupWorker(context: Context, parameters: WorkerParameters) :
     companion object {
         private const val IMMEDIATE = "drive-settings-backup"
         private const val RECOVERY = "drive-settings-backup-recovery"
+        private const val RECOVERY_INTERVAL_HOURS = 6L
         private val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         suspend fun schedule(context: Context): Unit = withContext(Dispatchers.IO) {
             val manager = WorkManager.getInstance(context)
+            // Only a safety net for a lost immediate upload (every Save enqueues one), so it runs
+            // rarely. UPDATE moves installs that still hold the old 15-minute job to this interval.
             manager.enqueueUniquePeriodicWork(
-                RECOVERY, ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<DriveBackupWorker>(15, TimeUnit.MINUTES)
+                RECOVERY, ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<DriveBackupWorker>(RECOVERY_INTERVAL_HOURS, TimeUnit.HOURS)
                     .setInputData(workDataOf("recovery" to true))
                     .setConstraints(constraints).build(),
             ).await()

@@ -1,5 +1,8 @@
 package com.mina.agpeya
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -78,6 +81,7 @@ import com.mina.agpeya.data.PrayerLanguage
 import com.mina.agpeya.data.ReaderFontSettings
 import com.mina.agpeya.data.PrayerSection
 import com.mina.agpeya.data.PrayerSpec
+import com.mina.agpeya.data.homePrayers
 import kotlinx.coroutines.launch
 
 @Composable
@@ -137,7 +141,7 @@ internal fun HomeScreen(
                 )
             }
         }
-        items(PrayerCatalog.canonicalPrayers, key = PrayerSpec::key) { prayer ->
+        items(fontSettings.homePrayers, key = PrayerSpec::key) { prayer ->
             PrayerHourCard(
                 prayer = prayer,
                 onClick = { onOpenPrayer(prayer.key) },
@@ -399,10 +403,25 @@ private fun PrayerReader(
                                 .padding(horizontal = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            TextButton(onClick = { goTo(currentIndex - 1) }, enabled = currentIndex > 0) { Text("‹") }
-                            TextButton(onClick = openSections) { Text("☰") }
+                            val previousLabel = stringResource(R.string.ui_previous)
+                            val nextLabel = stringResource(R.string.ui_next)
+                            TextButton(
+                                onClick = { goTo(currentIndex - 1) },
+                                enabled = currentIndex > 0,
+                                modifier = Modifier.semantics { contentDescription = previousLabel },
+                            ) { Text("‹", Modifier.clearAndSetSemantics {}) }
+                            IconButton(onClick = openSections) {
+                                Icon(
+                                    painterResource(R.drawable.ic_menu),
+                                    contentDescription = stringResource(R.string.ui_prayer_sections),
+                                )
+                            }
                             Text(stringResource(R.string.ui_page_number, currentIndex + 1, sections.size))
-                            TextButton(onClick = { goTo(currentIndex + 1) }, enabled = currentIndex < sections.lastIndex) { Text("›") }
+                            TextButton(
+                                onClick = { goTo(currentIndex + 1) },
+                                enabled = currentIndex < sections.lastIndex,
+                                modifier = Modifier.semantics { contentDescription = nextLabel },
+                            ) { Text("›", Modifier.clearAndSetSemantics {}) }
                         }
                     }
                 }

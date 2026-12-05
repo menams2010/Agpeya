@@ -144,7 +144,6 @@ android {
             }
             optimization {
                 enable = true
-                packageScope = setOf("com.mina.agpeya.**")
             }
         }
     }

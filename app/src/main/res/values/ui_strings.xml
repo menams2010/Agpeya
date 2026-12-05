@@ -20,7 +20,7 @@
     <string name="ui_app_preferences_help">اختر لغة التطبيق وأسلوب القراءة.</string>
     <string name="ui_theme_appearance">المظهر والألوان</string>
     <string name="ui_theme_appearance_help">خصص ألوان التطبيق وخطوط القراءة والخلفيات في مكان واحد.</string>
-    <string name="ui_backup_section">التذكيرات والنسخ الاحتياطي</string>
+    <string name="ui_backup_section">النسخ الاحتياطي والمزامنة</string>
     <string name="ui_backup_section_help">إدارة دقة التذكيرات والنسخ السحابي.</string>
     <string name="ui_prayer_schedule_settings">تذكيرات الصلاة</string>
     <string name="ui_prayer_schedule_help">اضبط المواعيد والأصوات واختيارات المزامير لكل صلاة.</string>
@@ -65,7 +65,6 @@
     <string name="ui_background_number">الخلفية %1$d</string>
     <string name="ui_background_index">%1$d</string>
     <string name="ui_color_hex">#%1$08X</string>
-    <string name="ui_selected">مختارة</string>
     <string name="ui_background_transparency">شفافية الخلفية</string>
     <string name="ui_percentage">%1$d٪</string>
     <string name="ui_background_transparency_help">٠٪: صورة واضحة — ١٠٠٪: لون التغطية المختار</string>
@@ -129,14 +128,13 @@
     <string name="ui_transparency">الشفافية</string>
     <string name="ui_brightness">السطوع</string>
     <string name="ui_alarm_accuracy">دقة التنبيهات</string>
+    <string name="ui_notifications_disabled">التنبيهات غير مسموحة. فعّلها من إعدادات التطبيق لتظهر تذكيرات الصلاة وزر إيقاف الصوت.</string>
     <string name="ui_exact_alarms_allowed">التنبيهات الدقيقة مسموح بها.</string>
     <string name="ui_exact_alarms_prompt">فعّل التنبيهات الدقيقة للحصول على مواعيد أكثر دقة.</string>
     <string name="ui_open_exact_alarm_settings">فتح إعدادات التنبيه الدقيق</string>
     <string name="ui_alarm_time">موعد التنبيه: %1$s</string>
     <string name="ui_alarm_volume">مستوى صوت التنبيه: %1$d٪</string>
-    <string name="ui_choose_default_alarm_sound">اختيار صوت التنبيه (صوت التطبيق الافتراضي)</string>
     <string name="ui_change_alarm_sound">تغيير صوت التنبيه</string>
-    <string name="ui_reset_alarm_sound">استخدام صوت التطبيق الافتراضي</string>
     <string name="ui_psalm_settings">إعدادات المزامير</string>
     <string name="ui_apply_to_all">تطبيق على الكل</string>
     <string name="ui_psalm_random">عشوائي</string>
@@ -204,6 +202,28 @@
     <string name="ui_preview_reading">القراءة</string>
     <string name="ui_preview_section_one">المقدمة</string>
     <string name="ui_preview_section_two">المزمور</string>
+    <string name="ui_home_prayers">الصلوات في الشاشة الرئيسية</string>
+    <string name="ui_home_prayers_help">اختر الساعات التي تظهر في الشاشة الرئيسية. تبقى كل الصلوات في القائمة الجانبية وتعمل تنبيهاتها.</string>
+    <string name="ui_content_sync">نصوص الصلوات</string>
+    <string name="ui_content_sync_help">يتحقق التطبيق تلقائيًا من وجود نصوص صلوات محدثة، وتُطبق التحديثات عند فتح التطبيق مرة أخرى.</string>
+    <string name="ui_content_last_sync">آخر مزامنة: %1$s</string>
+    <string name="ui_content_never_synced">آخر مزامنة: لم تتم بعد</string>
+    <string name="ui_content_version">إصدار قاعدة البيانات: %1$d</string>
+    <string name="ui_content_pending_version">الإصدار %1$d جاهز وسيُطبق عند فتح التطبيق مرة أخرى.</string>
+    <string name="ui_content_syncing">جارٍ التحقق من التحديثات…</string>
+    <string name="ui_content_sync_now">مزامنة الآن</string>
+    <string name="ui_content_sync_once_daily">يمكن المزامنة يدويًا مرة واحدة في اليوم.</string>
+    <string name="ui_content_sync_unavailable">المزامنة غير متاحة في هذا الإصدار.</string>
+    <string name="ui_content_sync_updated">تم تنزيل نصوص جديدة، وستُطبق عند فتح التطبيق مرة أخرى.</string>
+    <string name="ui_content_sync_up_to_date">نصوص الصلوات محدثة.</string>
+    <string name="ui_content_sync_failed">تعذر التحقق من التحديثات. حاول لاحقًا.</string>
+    <string name="ui_app_alarm_sound">صوت التطبيق الافتراضي</string>
+    <string name="ui_picked_alarm_sound">اختيار صوت من الهاتف</string>
+    <string name="ui_picked_alarm_sound_unknown">صوت مختار</string>
+    <string name="ui_about">عن التطبيق</string>
+    <string name="ui_about_help">الإصدار وبيانات التواصل مع المطور.</string>
+    <string name="ui_about_version">الإصدار %1$s</string>
+    <string name="ui_about_developer">المطور</string>
     <string-array name="ui_daily_verses">
         <item>«سبع مرات في النهار سبحتك على أحكام عدلك.» (مز 119: 164)</item>
         <item>«هذا هو اليوم الذي صنعه الرب. نبتهج ونفرح فيه.» (مز 118: 24)</item>

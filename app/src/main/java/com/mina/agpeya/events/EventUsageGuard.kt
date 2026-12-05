@@ -4,13 +4,18 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.mina.agpeya.R
 import com.mina.agpeya.data.AgpeyaRemoteConfig
 import java.util.Calendar
 import java.util.TimeZone
 
-private val Context.eventUsageDataStore by preferencesDataStore(name = "prayer_event_usage")
+private val Context.eventUsageDataStore by preferencesDataStore(
+    name = "prayer_event_usage",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 internal data class EventUsage(
     val day: Long = 0,

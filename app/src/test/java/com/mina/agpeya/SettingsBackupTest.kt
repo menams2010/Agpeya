@@ -154,6 +154,31 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun backupsFromBeforeTheVeilHourKeepTheLocalVeilSettings() {
+        val json = JSONObject(SettingsBackup.encode(original))
+        val prayers = json.getJSONArray("prayers")
+        val veil = (0 until prayers.length()).first { prayers.getJSONObject(it).getString("key") == "Viel" }
+        prayers.remove(veil)
+        val local = original.updatePrayer("Viel") { it.copy(time = "22:30", enabled = false) }
+
+        val restored = SettingsBackup.decode(json.toString(), local)
+
+        assertEquals(local.prayers.first { it.key == "Viel" }, restored.prayers.first { it.key == "Viel" })
+        assertEquals(original.prayers.first { it.key == "Prime" }, restored.prayers.first { it.key == "Prime" })
+    }
+
+    @Test
+    fun hiddenHomePrayersRoundTripAndOldBackupsShowEveryHour() {
+        val configured = original.copy(font = original.font.copy(hiddenPrayers = setOf("Viel", "Midnight_2")))
+        assertEquals(configured.font.hiddenPrayers,
+            SettingsBackup.decode(SettingsBackup.encode(configured), original).font.hiddenPrayers)
+
+        val legacy = JSONObject(SettingsBackup.encode(configured))
+        legacy.getJSONObject("font").remove("hiddenPrayers")
+        assertTrue(SettingsBackup.decode(legacy.toString(), original).font.hiddenPrayers.isEmpty())
+    }
+
+    @Test
     fun rejectsMissingDuplicateAndUnknownPrayers() {
         reject { it.getJSONArray("prayers").remove(0) }
         reject {

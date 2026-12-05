@@ -5,6 +5,8 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
+        <!-- Imported fonts can be up to 16 MB and would push backups past the 25 MB quota. -->
+        <exclude domain="file" path="fonts/" />
         <exclude domain="file" path="datastore/prayer_events.preferences_pb" />
         <exclude domain="file" path="datastore/prayer_event_usage.preferences_pb" />
         <exclude domain="database" path="agpeya-pending.db" />

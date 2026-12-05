@@ -8,6 +8,8 @@ data class PrayerSpec(
     val title: String,
     val defaultTime: String,
     val hasReminder: Boolean = true,
+    /** Whether prayer gatherings may include this hour; older app versions only know the original nine. */
+    val inGatherings: Boolean = true,
 )
 
 object PrayerCatalog {
@@ -21,10 +23,10 @@ object PrayerCatalog {
         PrayerSpec("Midnight_1", "صلاة نصف الليل - الخدمة الأولى", "00:00"),
         PrayerSpec("Midnight_2", "صلاة نصف الليل - الخدمة الثانية", "00:30"),
         PrayerSpec("Midnight_3", "صلاة نصف الليل - الخدمة الثالثة", "01:00"),
+        PrayerSpec("Viel", "صلاة الستار", "22:00", inGatherings = false),
     )
 
     private val additionalTitles = mapOf(
-        "Viel" to "صلوات متنوعة",
         "contrition" to "صلاة التوبة",
         "before_confession" to "قبل الاعتراف",
         "after_confession" to "بعد الاعتراف",
@@ -44,6 +46,14 @@ object PrayerCatalog {
 
     fun isCanonical(key: String): Boolean =
         canonicalPrayers.any { it.key == key }
+
+    /** The hours a prayer gathering can include. */
+    val gatheringPrayers: List<PrayerSpec> get() = canonicalPrayers.filter { it.inGatherings }
+
+    fun isGatheringPrayer(key: String): Boolean = gatheringPrayers.any { it.key == key }
+
+    /** Hours added after settings backups were introduced; a backup without them keeps the local values. */
+    val addedAfterBackupV1: Set<String> = setOf("Viel")
 
     fun titleFor(key: String, context: Context): String = when (key) {
         "Prime" -> R.string.prayer_prime
