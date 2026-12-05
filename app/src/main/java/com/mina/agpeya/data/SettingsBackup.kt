@@ -18,8 +18,17 @@ object SettingsBackup {
                 .put("family", font.family.name)
                 .put("style", font.style.name)
                 .put("color", font.color)
+                .put("accentColor", font.accentColor)
+                .put("uiTextColor", font.uiTextColor ?: JSONObject.NULL)
+                .put("surfaceColor", font.surfaceColor ?: JSONObject.NULL)
+                .put("cardColor", font.cardColor ?: JSONObject.NULL)
+                .put("overlayColor", font.overlayColor)
+                .put("usesImportedFont", font.importedFont != null)
+                .put("shadowEnabled", font.shadowEnabled)
                 .put("shadowColor", font.shadowColor ?: JSONObject.NULL)
                 .put("background", font.background.name)
+                .put("layoutStyle", font.layoutStyle.name)
+                .put("themeMode", font.themeMode.name)
                 .put("backgroundTransparency", font.backgroundTransparency)
                 .put("backgroundContrast", font.backgroundContrast))
             .put("prayers", JSONArray().apply {
@@ -85,11 +94,24 @@ object SettingsBackup {
                 family = ReaderFontFamily.valueOf(font.getString("family")),
                 style = ReaderFontStyle.valueOf(font.getString("style")),
                 color = font.getInt("color"),
+                accentColor = font.optInt("accentColor", DEFAULT_APP_ACCENT_COLOR),
+                uiTextColor = if (font.isNull("uiTextColor")) null else font.getInt("uiTextColor"),
+                surfaceColor = if (font.isNull("surfaceColor")) null else font.getInt("surfaceColor"),
+                cardColor = if (font.isNull("cardColor")) null else font.getInt("cardColor"),
+                overlayColor = font.optInt("overlayColor", 0xFF000000.toInt()),
+                importedFont = if (font.optBoolean("usesImportedFont", false)) local.font.importedFont else null,
+                shadowEnabled = font.optBoolean("shadowEnabled", true),
                 shadowColor = if (font.isNull("shadowColor")) null else font.getInt("shadowColor"),
                 background = ReaderBackground.valueOf(font.getString("background")),
+                layoutStyle = font.optString("layoutStyle").let { stored ->
+                    AppLayoutStyle.entries.firstOrNull { it.name == stored }
+                } ?: AppLayoutStyle.GRID,
                 backgroundTransparency = transparency,
                 backgroundContrast = contrast,
-            ),
+            ).let { restoredFont ->
+                val stored = font.optString("themeMode").let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
+                restoredFont.copy(themeMode = stored ?: legacyThemeMode(restoredFont))
+            },
             pagedReading = root.getBoolean("pagedReading"),
             prayerLanguage = if (root.has("prayerLanguage")) {
                 PrayerLanguage.valueOf(root.getString("prayerLanguage"))
