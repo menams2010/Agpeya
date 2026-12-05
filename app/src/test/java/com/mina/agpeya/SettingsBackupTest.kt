@@ -1,5 +1,6 @@
 package com.mina.agpeya
 
+import com.mina.agpeya.data.AppLayoutStyle
 import com.mina.agpeya.data.PrayerCatalog
 import com.mina.agpeya.data.PrayerLanguage
 import com.mina.agpeya.data.PrayerPreference
@@ -24,6 +25,7 @@ class SettingsBackupTest {
             family = ReaderFontFamily.MONOSPACE,
             style = ReaderFontStyle.BOLD_ITALIC,
             color = 0xFFAABBCC.toInt(),
+            accentColor = 0xFF235E91.toInt(),
             shadowColor = 0xFF112233.toInt(),
             background = ReaderBackground.CHURCH,
             backgroundTransparency = 0.3f,
@@ -32,6 +34,37 @@ class SettingsBackupTest {
         pagedReading = true,
         prayerLanguage = PrayerLanguage.ENGLISH,
     )
+
+    @Test
+    fun customColorsRoundTripAndImportedFontRemainsDeviceLocal() {
+        val configured = original.copy(font = original.font.copy(
+            uiTextColor = 0xFF123456.toInt(),
+            surfaceColor = 0xFF223344.toInt(),
+            cardColor = 0xFF556677.toInt(),
+            overlayColor = 0xFF987654.toInt(),
+            importedFont = "first-device.font",
+        ))
+        val encoded = SettingsBackup.encode(configured)
+        assertFalse(encoded.contains("first-device.font"))
+        val local = original.copy(font = original.font.copy(importedFont = "second-device.font"))
+        val restored = SettingsBackup.decode(encoded, local)
+        assertEquals(configured.font.copy(importedFont = "second-device.font"), restored.font)
+        assertNull(SettingsBackup.decode(encoded, original).font.importedFont)
+    }
+
+    @Test
+    fun oldBackupsUseAutomaticInterfaceColors() {
+        val json = JSONObject(SettingsBackup.encode(original))
+        val font = json.getJSONObject("font")
+        listOf("uiTextColor", "surfaceColor", "cardColor", "overlayColor", "usesImportedFont")
+            .forEach(font::remove)
+        val restored = SettingsBackup.decode(json.toString(), original).font
+        assertNull(restored.uiTextColor)
+        assertNull(restored.surfaceColor)
+        assertNull(restored.cardColor)
+        assertEquals(0xFF000000.toInt(), restored.overlayColor)
+        assertNull(restored.importedFont)
+    }
 
     @Test
     fun roundTripPreservesAllPortableSettingsAndLocalRingtones() {
@@ -54,6 +87,8 @@ class SettingsBackupTest {
             val settings = original.copy(font = original.font.copy(background = background, shadowColor = null))
             assertEquals(settings, SettingsBackup.decode(SettingsBackup.encode(settings), settings))
         }
+        val noShadow = original.copy(font = original.font.copy(shadowEnabled = false))
+        assertEquals(noShadow, SettingsBackup.decode(SettingsBackup.encode(noShadow), noShadow))
         for (mode in PsalmMode.entries) {
             val settings = original.copy(prayers = original.prayers.map { it.copy(psalmMode = mode) })
             assertEquals(settings, SettingsBackup.decode(SettingsBackup.encode(settings), settings))
@@ -71,6 +106,46 @@ class SettingsBackupTest {
         val json = JSONObject(SettingsBackup.encode(original))
         json.remove("prayerLanguage")
         assertEquals(PrayerLanguage.ARABIC, SettingsBackup.decode(json.toString(), original).prayerLanguage)
+    }
+
+    @Test
+    fun legacyBackupsDefaultToTheCurrentAccentColor() {
+        val json = JSONObject(SettingsBackup.encode(original))
+        json.getJSONObject("font").remove("accentColor")
+        assertEquals(
+            ReaderFontSettings().accentColor,
+            SettingsBackup.decode(json.toString(), original).font.accentColor,
+        )
+    }
+
+    @Test
+    fun layoutStyleRoundTripsAndLegacyBackupsUseGrid() {
+        for (style in AppLayoutStyle.entries) {
+            val settings = original.copy(font = original.font.copy(layoutStyle = style))
+            assertEquals(settings, SettingsBackup.decode(SettingsBackup.encode(settings), settings))
+        }
+        val json = JSONObject(SettingsBackup.encode(original.copy(font = original.font.copy(layoutStyle = AppLayoutStyle.MINIMAL))))
+        json.getJSONObject("font").remove("layoutStyle")
+        assertEquals(AppLayoutStyle.GRID, SettingsBackup.decode(json.toString(), original).font.layoutStyle)
+    }
+
+    @Test
+    fun themeModeRoundTripsAndLegacyBackupsKeepTheirLook() {
+        for (mode in com.mina.agpeya.data.ThemeMode.entries) {
+            val settings = original.copy(font = original.font.copy(themeMode = mode))
+            assertEquals(settings, SettingsBackup.decode(SettingsBackup.encode(settings), settings))
+        }
+        val light = original.copy(font = original.font.copy(surfaceColor = 0xFFFFFFFF.toInt()))
+        val json = JSONObject(SettingsBackup.encode(light))
+        json.getJSONObject("font").remove("themeMode")
+        assertEquals(com.mina.agpeya.data.ThemeMode.LIGHT, SettingsBackup.decode(json.toString(), original).font.themeMode)
+    }
+
+    @Test
+    fun legacyBackupsKeepTextShadowEnabled() {
+        val json = JSONObject(SettingsBackup.encode(original))
+        json.getJSONObject("font").remove("shadowEnabled")
+        assertEquals(true, SettingsBackup.decode(json.toString(), original).font.shadowEnabled)
     }
 
     @Test
