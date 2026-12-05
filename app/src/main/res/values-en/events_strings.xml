@@ -18,6 +18,7 @@
     <string name="events_status_host">You are the organizer</string>
     <string name="events_status_joined">You are a participant</string>
     <string name="events_no_start_reminder">No reminder for the start</string>
+    <string name="events_start_reminder_at_start">Gathering reminder: at the start</string>
     <plurals name="events_start_reminder_before">
         <item quantity="one">Gathering reminder: %1$d minute before the start</item>
         <item quantity="other">Gathering reminder: %1$d minutes before the start</item>

@@ -199,6 +199,7 @@ fun EventsScreen(
                     }, fontSettings, onCard = true)
                     EventReadingText(
                         if (event.eventReminderMinutes < 0) stringResource(R.string.events_no_start_reminder)
+                        else if (event.eventReminderMinutes == 0) stringResource(R.string.events_start_reminder_at_start)
                         else pluralStringResource(R.plurals.events_start_reminder_before, event.eventReminderMinutes, event.eventReminderMinutes),
                         fontSettings, onCard = true,
                     )
