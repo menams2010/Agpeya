@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 
 enum class SettingsSyncAction { CONNECT, BACKUP, RESTORE }
 
@@ -286,6 +287,7 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
         if (!_savingSettings.value && _syncAction.value == null) {
             _settingsDraft.value = savedDraft
             _settingsChanged.value = false
+            cleanUpImportedFonts()
         }
     }
 
@@ -294,6 +296,23 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
             _settingsDraft.value = null
             savedDraft = null
             _settingsChanged.value = false
+            cleanUpImportedFonts()
+        }
+    }
+
+    private fun cleanUpImportedFonts() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val keep = setOfNotNull(
+                    repository.readerFontSettings.first().importedFont,
+                    savedDraft?.font?.importedFont,
+                    _settingsDraft.value?.font?.importedFont,
+                )
+                pruneImportedFonts(getApplication(), keep)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                Log.w("AgpeyaViewModel", "Unable to clean up imported fonts", error)
+            }
         }
     }
 
@@ -322,6 +341,7 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
                 if (_reading.value === currentReading) _reading.value = translatedReading
                 savedDraft = draft
                 _settingsChanged.value = false
+                cleanUpImportedFonts()
             } catch (error: Exception) {
                 reportError("Unable to save prayer settings", error)
             } finally {

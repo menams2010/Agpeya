@@ -70,6 +70,13 @@ private fun validateFont(file: File) {
     }
 }
 
+/** Deletes imported font files that are no longer referenced by [keep]. */
+internal fun pruneImportedFonts(context: Context, keep: Set<String>) {
+    File(context.filesDir, "fonts").listFiles()?.forEach { file ->
+        if (file.name !in keep && !file.delete()) Log.w("ImportedFont", "Unable to remove unused font")
+    }
+}
+
 internal fun loadImportedFont(context: Context, name: String?): FontFamily? {
     if (name == null) return null
     return try {
