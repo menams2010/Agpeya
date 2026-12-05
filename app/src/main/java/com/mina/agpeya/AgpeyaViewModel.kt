@@ -173,10 +173,14 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
         _syncConsent.value = null
         if (_syncAction.value == null) return
         try {
-            checkNotNull(data) { "Google authorization ended without a result; access was not granted" }
+            if (data == null) {
+                settingsSyncAuthorizationFailed(null)
+                return
+            }
             handleDriveAuthorization(driveAuthorization.getAuthorizationResultFromIntent(data))
         } catch (error: Exception) {
-            settingsSyncAuthorizationFailed(error)
+            val cancelled = error is ApiException && error.statusCode == CommonStatusCodes.CANCELED
+            settingsSyncAuthorizationFailed(if (cancelled) null else error)
         }
     }
 
