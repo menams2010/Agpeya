@@ -26,15 +26,23 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     ?: return@launch
                 if (!preference.enabled) return@launch
 
-                PrayerNotification.show(context, prayerKey)
-                ContextCompat.startForegroundService(
-                    context,
-                    Intent(context, PrayerAudioService::class.java)
-                        .putExtra(PrayerAudioService.EXTRA_PRAYER_KEY, prayerKey)
-                        .putExtra(PrayerAudioService.EXTRA_VOLUME, preference.volume)
-                        .putExtra(PrayerAudioService.EXTRA_SOUND_URI, preference.soundUri),
-                )
+                // Schedule tomorrow first so a failure below can't stop future reminders.
                 PrayerAlarmScheduler.scheduleNext(context, preference)
+                PrayerNotification.show(context, prayerKey)
+                try {
+                    ContextCompat.startForegroundService(
+                        context,
+                        Intent(context, PrayerAudioService::class.java)
+                            .putExtra(PrayerAudioService.EXTRA_PRAYER_KEY, prayerKey)
+                            .putExtra(PrayerAudioService.EXTRA_VOLUME, preference.volume)
+                            .putExtra(PrayerAudioService.EXTRA_SOUND_URI, preference.soundUri),
+                    )
+                } catch (error: Exception) {
+                    // Background service starts can be refused (e.g. inexact alarms on Android 12+);
+                    // keep the reminder visible but let the user dismiss it.
+                    Log.w(TAG, "Unable to start prayer audio for $prayerKey", error)
+                    PrayerNotification.show(context, prayerKey, ongoing = false)
+                }
             } catch (error: Exception) {
                 Log.e(TAG, "Unable to deliver prayer reminder for $prayerKey", error)
             } finally {
@@ -53,7 +61,7 @@ object PrayerNotification {
     const val CHANNEL_ID = "prayer_reminders"
     const val NOTIFICATION_ID = 7001
 
-    fun show(context: Context, prayerKey: String) {
+    fun show(context: Context, prayerKey: String, ongoing: Boolean = true) {
         val strings = localizedContext(context)
         val manager = context.getSystemService(android.app.NotificationManager::class.java)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -68,10 +76,10 @@ object PrayerNotification {
                 },
             )
         }
-        manager.notify(NOTIFICATION_ID, build(context, prayerKey))
+        manager.notify(NOTIFICATION_ID, build(context, prayerKey, ongoing))
     }
 
-    fun build(context: Context, prayerKey: String): android.app.Notification {
+    fun build(context: Context, prayerKey: String, ongoing: Boolean = true): android.app.Notification {
         val strings = localizedContext(context)
         val openIntent = android.app.PendingIntent.getActivity(
             context,
@@ -86,7 +94,7 @@ object PrayerNotification {
             Intent(context, StopPrayerAudioReceiver::class.java),
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
         )
-        return androidx.core.app.NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = androidx.core.app.NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(PrayerCatalog.titleFor(prayerKey, strings))
             .setContentText(strings.getString(R.string.core_prayer_due))
@@ -94,9 +102,12 @@ object PrayerNotification {
             .setCategory(androidx.core.app.NotificationCompat.CATEGORY_ALARM)
             .setPriority(androidx.core.app.NotificationCompat.PRIORITY_LOW)
             .setSilent(true)
-            .setOngoing(true)
-            .addAction(android.R.drawable.ic_media_pause, strings.getString(R.string.core_stop_audio), stopIntent)
-            .build()
+            .setOngoing(ongoing)
+            .setAutoCancel(!ongoing)
+        if (ongoing) {
+            builder.addAction(android.R.drawable.ic_media_pause, strings.getString(R.string.core_stop_audio), stopIntent)
+        }
+        return builder.build()
     }
 
     const val EXTRA_OPEN_PRAYER = "open_prayer"
