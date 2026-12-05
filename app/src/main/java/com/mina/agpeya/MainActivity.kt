@@ -2549,6 +2549,14 @@ private fun PsalmSettings(
     }
 }
 
+/** A metallic ring: light and dark greys swept around the circle read as polished silver. */
+private val SilverFrame = Brush.sweepGradient(
+    listOf(
+        Color(0xFFF5F5F5), Color(0xFF9E9E9E), Color(0xFFE0E0E0), Color(0xFF757575),
+        Color(0xFFFAFAFA), Color(0xFFA8A8A8), Color(0xFFF5F5F5),
+    ),
+)
+
 /** The app version and how to reach its developer. */
 @Composable
 private fun AboutDeveloperCard() {
@@ -2571,10 +2579,31 @@ private fun AboutDeveloperCard() {
             version?.let { Text(stringResource(R.string.ui_about_version, it), style = MaterialTheme.typography.bodySmall) }
             HorizontalDivider()
             Text(stringResource(R.string.ui_about_developer), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.developer_name), style = MaterialTheme.typography.bodyLarge)
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.developer_photo),
+                    contentDescription = stringResource(R.string.developer_name),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .padding(vertical = 8.dp)
+                        .size(120.dp)
+                        .border(4.dp, SilverFrame, CircleShape)
+                        .padding(4.dp)
+                        .clip(CircleShape),
+                )
+                Text(
+                    stringResource(R.string.developer_name),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                )
+            }
             // Email and phone are written left-to-right even in the Arabic layout.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Column {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     TextButton(onClick = { open(Intent(Intent.ACTION_SENDTO, "mailto:$email".toUri())) }) {
                         Text(email)
                     }
