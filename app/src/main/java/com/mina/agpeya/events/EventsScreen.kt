@@ -9,13 +9,17 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,6 +27,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +44,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -53,12 +60,21 @@ import com.mina.agpeya.data.PrayerCatalog
 import com.mina.agpeya.R
 import com.mina.agpeya.MessageDialog
 import com.mina.agpeya.AppButton
+import com.mina.agpeya.LayoutSpacing
+import com.mina.agpeya.data.ReaderFontSettings
+import com.mina.agpeya.readableHeadingSurface
+import com.mina.agpeya.readerTextShadow
+import com.mina.agpeya.readerTextStyle
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.TimeZone
 
 @Composable
-fun EventsScreen(viewModel: EventsViewModel, onOpenPrayer: (String) -> Unit) {
+fun EventsScreen(
+    viewModel: EventsViewModel,
+    onOpenPrayer: (String) -> Unit,
+    fontSettings: ReaderFontSettings,
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -93,6 +109,7 @@ fun EventsScreen(viewModel: EventsViewModel, onOpenPrayer: (String) -> Unit) {
         EventEditor(
             previous = previous,
             busy = busy,
+            fontSettings = fontSettings,
             onCancel = { editing = false },
             onSave = { draft -> viewModel.save(draft, previous) { editing = false } },
         )
@@ -105,16 +122,16 @@ fun EventsScreen(viewModel: EventsViewModel, onOpenPrayer: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text(stringResource(R.string.events_title), style = MaterialTheme.typography.headlineSmall)
-            Text(stringResource(R.string.events_intro))
-            Text(stringResource(R.string.events_sync_info))
-            Text(stringResource(R.string.events_quota_info))
+            EventReadingText(stringResource(R.string.events_title), fontSettings, heading = true)
+            EventReadingText(stringResource(R.string.events_intro), fontSettings)
+            EventReadingText(stringResource(R.string.events_sync_info), fontSettings)
+            EventReadingText(stringResource(R.string.events_quota_info), fontSettings)
         }
         if (!viewModel.configured) item {
-            Text(stringResource(R.string.events_setup_info))
+            EventReadingText(stringResource(R.string.events_setup_info), fontSettings)
         }
-        if (!notificationsAllowed) item {
-            Text(stringResource(R.string.events_notifications_disabled))
+        if (!notificationsAllowed) item { EventActionCard {
+            EventReadingText(stringResource(R.string.events_notifications_disabled), fontSettings, onCard = true)
             OutlinedButton(onClick = {
                 context.startActivity(
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -126,60 +143,73 @@ fun EventsScreen(viewModel: EventsViewModel, onOpenPrayer: (String) -> Unit) {
                     },
                 )
             }) { Text(stringResource(R.string.events_notification_settings)) }
-        }
-        if (!exactAllowed) item {
-            Text(stringResource(R.string.events_exact_alarm_warning))
+        } }
+        if (!exactAllowed) item { EventActionCard {
+            EventReadingText(stringResource(R.string.events_exact_alarm_warning), fontSettings, onCard = true)
             OutlinedButton(onClick = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
                         .setData(Uri.fromParts("package", context.packageName, null)))
                 }
             }) { Text(stringResource(R.string.events_allow_exact_alarms)) }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        } }
+        item { EventActionCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
                 AppButton(
                     enabled = viewModel.configured && !busy,
                     onClick = { editingId = null; editing = true },
-                ) { Text(stringResource(R.string.events_create)) }
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                ) { Text("+  " + stringResource(R.string.events_create), maxLines = 1) }
                 OutlinedButton(
                     enabled = viewModel.configured && !busy,
                     onClick = { joining = true },
-                ) { Text(stringResource(R.string.events_join_by_code)) }
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                ) { Text("#  " + stringResource(R.string.events_join_by_code), maxLines = 1) }
             }
-            TextButton(
-                enabled = viewModel.configured && !busy,
-                onClick = { viewModel.refresh(force = true) },
-            ) { Text(stringResource(R.string.events_refresh)) }
-            if (busy) CircularProgressIndicator()
-        }
-        if (events.isEmpty()) item { Text(stringResource(R.string.events_empty)) }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (busy) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    TextButton(
+                        enabled = viewModel.configured,
+                        onClick = { viewModel.refresh(force = true) },
+                    ) { Text("↻  " + stringResource(R.string.events_refresh)) }
+                }
+            }
+        } }
+        if (events.isEmpty()) item { EventReadingText(stringResource(R.string.events_empty), fontSettings) }
         items(events, key = { it.event.id }) { joined ->
             val event = joined.event
             val host = uid == event.hostId
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(event.title, style = MaterialTheme.typography.titleLarge)
-                    Text(formatEventTime(event.startsAt, context))
-                    Text(TimeZone.getDefault().id)
-                    Text(when {
+                    EventReadingText(event.title, fontSettings, heading = true, onCard = true)
+                    EventReadingText(formatEventTime(event.startsAt, context), fontSettings, onCard = true)
+                    EventReadingText(TimeZone.getDefault().id, fontSettings, onCard = true)
+                    EventReadingText(when {
                         event.cancelled -> stringResource(R.string.events_status_cancelled)
                         event.endsAt < System.currentTimeMillis() -> stringResource(R.string.events_status_ended)
                         host -> stringResource(R.string.events_status_host)
                         else -> stringResource(R.string.events_status_joined)
-                    })
-                    Text(
+                    }, fontSettings, onCard = true)
+                    EventReadingText(
                         if (event.eventReminderMinutes < 0) stringResource(R.string.events_no_start_reminder)
                         else pluralStringResource(R.plurals.events_start_reminder_before, event.eventReminderMinutes, event.eventReminderMinutes),
+                        fontSettings, onCard = true,
                     )
-                    Text(stringResource(if (event.prayerReminders) R.string.events_prayer_reminders_on else R.string.events_prayer_reminders_off))
+                    EventReadingText(stringResource(if (event.prayerReminders) R.string.events_prayer_reminders_on else R.string.events_prayer_reminders_off), fontSettings, onCard = true)
                     event.prayers.forEach { prayer ->
                         TextButton(onClick = { onOpenPrayer(prayer.key) }) {
                             Text(stringResource(R.string.events_prayer_time, PrayerCatalog.titleFor(prayer.key, context),
                                 formatEventTime(event.startsAt + prayer.offsetMinutes * 60_000L, context)))
                         }
                     }
-                    Text(stringResource(R.string.events_last_sync, formatEventTime(joined.syncedAt, context)))
+                    EventReadingText(stringResource(R.string.events_last_sync, formatEventTime(joined.syncedAt, context)), fontSettings, onCard = true)
                     if (!event.cancelled && event.endsAt > System.currentTimeMillis()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Switch(
@@ -218,7 +248,7 @@ fun EventsScreen(viewModel: EventsViewModel, onOpenPrayer: (String) -> Unit) {
             }
         }
         item {
-            Text(stringResource(R.string.events_identity_info))
+            EventReadingText(stringResource(R.string.events_identity_info), fontSettings)
         }
     }
 
@@ -271,9 +301,49 @@ fun EventsScreen(viewModel: EventsViewModel, onOpenPrayer: (String) -> Unit) {
 }
 
 @Composable
+private fun EventActionCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(LayoutSpacing.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun EventReadingText(
+    text: String,
+    fontSettings: ReaderFontSettings,
+    heading: Boolean = false,
+    onCard: Boolean = false,
+) {
+    val color = Color(fontSettings.color)
+    val shadow = readerTextShadow(color, fontSettings.shadowColor, fontSettings.shadowEnabled)
+    val modifier = if (onCard) {
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+            .background(readableHeadingSurface(color, MaterialTheme.colorScheme.surfaceContainerLow))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    } else {
+        Modifier
+    }
+    Text(
+        text,
+        modifier = modifier,
+        style = readerTextStyle(
+            if (heading) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+            fontSettings,
+            shadow,
+            heading = heading,
+        ),
+    )
+}
+
+@Composable
 private fun EventEditor(
     previous: PrayerEvent?,
     busy: Boolean,
+    fontSettings: ReaderFontSettings,
     onCancel: () -> Unit,
     onSave: (EventDraft) -> Unit,
 ) {
@@ -303,14 +373,14 @@ private fun EventEditor(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item {
-            Text(stringResource(if (previous == null) R.string.events_create_title else R.string.events_edit), style = MaterialTheme.typography.headlineSmall)
+        item { EventActionCard {
+            EventReadingText(stringResource(if (previous == null) R.string.events_create_title else R.string.events_edit), fontSettings, heading = true, onCard = true)
             OutlinedTextField(
                 value = title, onValueChange = { title = it }, enabled = !busy,
                 label = { Text(stringResource(R.string.events_event_title)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 textStyle = MaterialTheme.typography.bodyLarge,
             )
-            Text(stringResource(R.string.events_timezone_info, TimeZone.getDefault().id))
+            EventReadingText(stringResource(R.string.events_timezone_info, TimeZone.getDefault().id), fontSettings, onCard = true)
             OutlinedButton(enabled = !busy, onClick = {
                 val calendar = Calendar.getInstance().apply { timeInMillis = startsAt }
                 DatePickerDialog(context, { _, year, month, day ->
@@ -328,19 +398,19 @@ private fun EventEditor(
                     startsAt = calendar.timeInMillis
                 }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), true).show()
             }) { Text(stringResource(R.string.events_time, DateFormat.getTimeInstance(DateFormat.SHORT, locale).format(java.util.Date(startsAt)))) }
-            Text(stringResource(R.string.events_prayer_selection_info))
-        }
+            EventReadingText(stringResource(R.string.events_prayer_selection_info), fontSettings, onCard = true)
+        } }
         items(catalog, key = { it.key }) { prayer ->
             val selected = prayer.key in keys.split(",")
             val index = catalog.indexOf(prayer)
-            Column {
+            EventActionCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = selected, enabled = !busy, onCheckedChange = { checked ->
                         val selection = keys.split(",").filter(String::isNotBlank).toMutableSet()
                         if (checked) selection.add(prayer.key) else selection.remove(prayer.key)
                         keys = catalog.filter { it.key in selection }.joinToString(",") { it.key }
                     })
-                    Text(PrayerCatalog.titleFor(prayer.key, context))
+                    EventReadingText(PrayerCatalog.titleFor(prayer.key, context), fontSettings, onCard = true)
                 }
                 if (selected) OutlinedTextField(
                     value = offsets.split(",")[index],
@@ -357,8 +427,8 @@ private fun EventEditor(
                 )
             }
         }
-        item {
-            Text(stringResource(R.string.events_start_reminder))
+        item { EventActionCard {
+            EventReadingText(stringResource(R.string.events_start_reminder), fontSettings, onCard = true)
             PrayerEvent.REMINDER_OPTIONS.chunked(3).forEach { choices ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     choices.forEach { minutes ->
@@ -376,9 +446,9 @@ private fun EventEditor(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = prayerAlerts, enabled = !busy, onCheckedChange = { prayerAlerts = it })
-                Text(stringResource(R.string.events_prayer_reminders_on))
+                EventReadingText(stringResource(R.string.events_prayer_reminders_on), fontSettings, onCard = true)
             }
-            error?.let { Text(stringResource(it)) }
+            error?.let { EventReadingText(stringResource(it), fontSettings, onCard = true) }
             if (busy) CircularProgressIndicator()
             AppButton(enabled = !busy, onClick = {
                 try {
@@ -398,7 +468,7 @@ private fun EventEditor(
                 }
             }) { Text(stringResource(R.string.events_save)) }
             TextButton(enabled = !busy, onClick = onCancel) { Text(stringResource(R.string.events_back)) }
-        }
+        } }
     }
 }
 
