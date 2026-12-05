@@ -307,7 +307,9 @@ class PrayerSettingsRepository(context: Context) {
         ).let { font ->
             val stored = preferences[stringPreferencesKey("app_theme_mode")]
                 ?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
-            font.copy(themeMode = stored ?: legacyThemeMode(font))
+            // Only installs that saved settings before theme modes existed keep their derived look.
+            val savedBefore = preferences[stringPreferencesKey("reader_background")] != null
+            font.copy(themeMode = stored ?: if (savedBefore) legacyThemeMode(font) else ThemeMode.AUTO)
         }
 
     val lastSystemDark: Flow<Boolean?> = dataStore.data.map { it[booleanPreferencesKey("last_system_dark")] }
