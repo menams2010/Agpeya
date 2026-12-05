@@ -13,6 +13,9 @@ import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.mina.agpeya.data.AppLayoutStyle
+import com.mina.agpeya.data.ThemeMode
+import com.mina.agpeya.data.hasDarkColors
 import com.mina.agpeya.data.PrayerCatalog
 import com.mina.agpeya.data.DriveSettingsBackup
 import com.mina.agpeya.data.SettingsBackup
@@ -432,7 +435,29 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setReaderFontFamily(family: ReaderFontFamily) = editDraft {
-        it.copy(font = it.font.copy(family = family))
+        it.copy(font = it.font.copy(family = family, importedFont = null))
+    }
+
+    fun setImportedFont(name: String) = editDraft {
+        it.copy(font = it.font.copy(importedFont = name))
+    }
+
+    fun setUiTextColor(color: Int?) = editDraft { it.copy(font = it.font.copy(uiTextColor = color)) }
+    fun setSurfaceColor(color: Int?) = editDraft { it.copy(font = it.font.copy(surfaceColor = color)) }
+    fun setCardColor(color: Int?) = editDraft { it.copy(font = it.font.copy(cardColor = color)) }
+    fun setOverlayColor(color: Int) = editDraft { it.copy(font = it.font.copy(overlayColor = color)) }
+
+    internal fun setSuggestedInterfaceTheme(theme: SuggestedInterfaceTheme) = editDraft {
+        it.copy(font = it.font.copy(
+            accentColor = theme.accent,
+            uiTextColor = theme.text,
+            surfaceColor = theme.surface,
+            cardColor = theme.card,
+        ))
+    }
+
+    internal fun setSuggestedReadingStyle(style: SuggestedReadingStyle) = editDraft {
+        it.copy(font = applyReadingSuggestion(it.font, style))
     }
 
     fun setReaderFontStyle(style: ReaderFontStyle) = editDraft {
@@ -443,8 +468,16 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
         it.copy(font = it.font.copy(color = color))
     }
 
+    fun setAppAccentColor(color: Int) = editDraft {
+        it.copy(font = it.font.copy(accentColor = color or (0xFF shl 24)))
+    }
+
     fun setReaderShadowColor(color: Int?) = editDraft {
         it.copy(font = it.font.copy(shadowColor = color))
+    }
+
+    fun setReaderShadowEnabled(enabled: Boolean) = editDraft {
+        it.copy(font = it.font.copy(shadowEnabled = enabled))
     }
 
     fun setBackgroundTransparency(transparency: Float) = editDraft {
@@ -453,6 +486,45 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setBackgroundContrast(contrast: Float) = editDraft {
         it.copy(font = it.font.copy(backgroundContrast = contrast.coerceIn(0.5f, 2f)))
+    }
+
+    fun setLayoutStyle(style: AppLayoutStyle, systemDark: Boolean) = editDraft {
+        if (it.font.layoutStyle == style) it
+        else it.copy(font = applyLayoutPalette(it.font, style, resolveDark(it.font.themeMode, systemDark)))
+    }
+
+    fun setThemeMode(mode: ThemeMode, systemDark: Boolean) = editDraft {
+        val font = it.font.copy(themeMode = mode)
+        val dark = resolveDark(mode, systemDark)
+        it.copy(font = if (font.hasDarkColors == dark) font else applyLayoutPalette(font, font.layoutStyle, dark))
+    }
+
+    /** In Auto mode, switches the saved (and edited) colors when the phone's dark mode changes. */
+    fun syncAutoTheme(systemDark: Boolean) {
+        fun synced(font: ReaderFontSettings): ReaderFontSettings =
+            if (font.themeMode != ThemeMode.AUTO || font.hasDarkColors == systemDark) font
+            else applyLayoutPalette(font, font.layoutStyle, systemDark)
+        viewModelScope.launch {
+            try {
+                val saved = repository.readerFontSettings.first()
+                val updated = synced(saved)
+                if (updated != saved) {
+                    repository.saveSettings(
+                        repository.settings.first(),
+                        updated,
+                        repository.pagedReading.first(),
+                        repository.prayerLanguage.first(),
+                    )
+                }
+                if (!_savingSettings.value && _syncAction.value == null) {
+                    savedDraft = savedDraft?.let { draft -> draft.copy(font = synced(draft.font)) }
+                    _settingsDraft.value = _settingsDraft.value?.let { draft -> draft.copy(font = synced(draft.font)) }
+                    _settingsChanged.value = _settingsDraft.value != null && _settingsDraft.value != savedDraft
+                }
+            } catch (error: Exception) {
+                reportError("Unable to switch light/dark colors", error)
+            }
+        }
     }
 
     fun setBackground(background: ReaderBackground) = editDraft {
