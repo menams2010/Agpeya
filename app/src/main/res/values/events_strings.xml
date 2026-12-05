@@ -18,6 +18,7 @@
     <string name="events_status_host">أنت منظم اللقاء</string>
     <string name="events_status_joined">أنت مشترك</string>
     <string name="events_no_start_reminder">بدون تذكير لبداية اللقاء</string>
+    <string name="events_start_reminder_at_start">تذكير اللقاء: عند البداية</string>
     <plurals name="events_start_reminder_before">
         <item quantity="zero">تذكير اللقاء: عند البداية</item>
         <item quantity="one">تذكير اللقاء: قبل البداية بدقيقة</item>
