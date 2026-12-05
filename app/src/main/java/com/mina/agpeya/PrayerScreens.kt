@@ -2,6 +2,18 @@ package com.mina.agpeya
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.layout.ContentScale
+import com.mina.agpeya.data.AppLayoutStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +64,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -68,7 +81,13 @@ import com.mina.agpeya.data.PrayerSpec
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun readerTextShadow(color: Color, shadowColor: Int? = null): Shadow = with(LocalDensity.current) {
+internal fun readerTextShadow(
+    color: Color,
+    shadowColor: Int? = null,
+    enabled: Boolean = true,
+): Shadow? = if (!enabled) {
+    null
+} else with(LocalDensity.current) {
     Shadow(
         color = if (shadowColor != null) Color(shadowColor)
         else if (color.luminance() > 0.5f) Color.Black.copy(alpha = 0.9f)
@@ -85,55 +104,84 @@ internal fun HomeScreen(
     fontSettings: ReaderFontSettings,
     modifier: Modifier = Modifier,
 ) {
-    val headingShadow = readerTextShadow(Color(fontSettings.color))
+    val headingColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 1f)
+    val headingSurface = readableHeadingSurface(headingColor, MaterialTheme.colorScheme.surface)
+    val headingShadow = readerTextShadow(headingColor, enabled = fontSettings.shadowEnabled)
     LazyVerticalGrid(
         columns = GridCells.Adaptive(150.dp),
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(
+            start = LayoutSpacing.Screen,
+            end = LayoutSpacing.Screen,
+            top = LayoutSpacing.Screen,
+            bottom = LayoutSpacing.Bottom,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
+        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                    .background(headingSurface).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(
                     stringResource(R.string.ui_daily_prayers),
+                    color = headingColor,
                     style = MaterialTheme.typography.headlineSmall.copy(shadow = headingShadow),
                 )
                 Text(
                     stringResource(R.string.ui_prayers_drawer_help),
+                    color = headingColor,
                     style = MaterialTheme.typography.bodyMedium.copy(shadow = headingShadow),
                 )
             }
         }
         items(PrayerCatalog.canonicalPrayers, key = PrayerSpec::key) { prayer ->
-            Card(onClick = { onOpenPrayer(prayer.key) }) {
-                Box(Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 20.dp)
-                            .padding(horizontal = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Image(
-                            painterResource(prayerImage(prayer.key)),
-                            contentDescription = null,
-                            modifier = Modifier.size(144.dp),
-                        )
-                        Text(
-                            PrayerCatalog.titleFor(prayer.key, LocalContext.current),
-                            style = MaterialTheme.typography.titleMedium,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    IconButton(
-                        onClick = { onPrayerSettings(prayer.key) },
-                        modifier = Modifier.align(Alignment.TopEnd),
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_settings),
-                            contentDescription = stringResource(R.string.ui_prayer_settings_description, PrayerCatalog.titleFor(prayer.key, LocalContext.current)),
-                        )
-                    }
+            PrayerHourCard(
+                prayer = prayer,
+                onClick = { onOpenPrayer(prayer.key) },
+                onSettings = { onPrayerSettings(prayer.key) },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun PrayerHourCard(
+    prayer: PrayerSpec,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onSettings: (() -> Unit)? = null,
+) {
+    Card(onClick = onClick, modifier = modifier) {
+        Box(Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 20.dp)
+                    .padding(horizontal = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Image(
+                    painterResource(prayerImage(prayer.key)),
+                    contentDescription = null,
+                    modifier = Modifier.size(144.dp),
+                )
+                Text(
+                    PrayerCatalog.titleFor(prayer.key, LocalContext.current),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            if (onSettings != null) {
+                IconButton(
+                    onClick = onSettings,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_settings),
+                        contentDescription = stringResource(R.string.ui_prayer_settings_description, PrayerCatalog.titleFor(prayer.key, LocalContext.current)),
+                    )
                 }
             }
         }
@@ -141,7 +189,7 @@ internal fun HomeScreen(
 }
 
 @DrawableRes
-private fun prayerImage(prayerKey: String): Int = when (prayerKey) {
+internal fun prayerImage(prayerKey: String): Int = when (prayerKey) {
     "Prime" -> R.drawable.prayer_prime_art
     "Terce" -> R.drawable.prayer_terce_art
     "Sext" -> R.drawable.prayer_sext_art
@@ -225,11 +273,16 @@ internal fun ReadingScreen(
             } else LayoutDirection.Rtl,
         ) {
             PrayerReader(
+                reading.prayer.key,
                 reading.sections,
                 drawerState,
                 paged,
                 fontSettings,
-                readerTextShadow(Color(fontSettings.color), fontSettings.shadowColor),
+                readerTextShadow(
+                    Color(fontSettings.color),
+                    fontSettings.shadowColor,
+                    fontSettings.shadowEnabled,
+                ),
                 modifier,
             )
         }
@@ -238,16 +291,28 @@ internal fun ReadingScreen(
 
 @Composable
 private fun PrayerReader(
+    prayerKey: String,
     sections: List<PrayerSection>,
     drawerState: DrawerState,
     paged: Boolean,
     fontSettings: ReaderFontSettings,
-    textShadow: Shadow,
+    textShadow: Shadow?,
     modifier: Modifier,
 ) {
+    val layout = fontSettings.layoutStyle
     val listState = rememberLazyListState()
     val pagerState = rememberPagerState(pageCount = { sections.size })
     val scope = rememberCoroutineScope()
+    val currentIndex by remember(paged, pagerState, listState) {
+        derivedStateOf { if (paged) pagerState.currentPage else listState.firstVisibleItemIndex }
+    }
+    fun goTo(index: Int) {
+        val target = index.coerceIn(0, sections.lastIndex)
+        scope.launch {
+            if (paged) pagerState.animateScrollToPage(target) else listState.animateScrollToItem(target)
+        }
+    }
+    val openSections: () -> Unit = { scope.launch { drawerState.open() } }
     ModalNavigationDrawer(
         drawerState = drawerState,
         modifier = modifier.fillMaxSize(),
@@ -265,18 +330,9 @@ private fun PrayerReader(
                         )
                     }
                     itemsIndexed(sections, key = { _, section -> section.id }) { index, section ->
-                        val selected by remember(index, paged, pagerState, listState) {
-                            derivedStateOf {
-                                index == if (paged) {
-                                    pagerState.currentPage
-                                } else {
-                                    listState.firstVisibleItemIndex
-                                }
-                            }
-                        }
                         NavigationDrawerItem(
                             label = { Text(section.displayTitle) },
-                            selected = selected,
+                            selected = index == currentIndex,
                             onClick = {
                                 scope.launch {
                                     if (paged) {
@@ -294,53 +350,161 @@ private fun PrayerReader(
         },
     ) {
         Column(Modifier.fillMaxSize()) {
-            if (paged) {
-                HorizontalPager(
-                    state = pagerState,
-                    key = { sections[it].id },
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    verticalAlignment = Alignment.Top,
-                ) { page ->
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                        PrayerSectionCard(
-                            sections[page],
-                            fontSettings,
-                            textShadow,
-                        )
+            when (layout) {
+                AppLayoutStyle.TODAY -> LinearProgressIndicator(
+                    progress = { (currentIndex + 1f) / sections.size },
+                    modifier = Modifier.fillMaxWidth().height(6.dp),
+                    trackColor = MaterialTheme.colorScheme.surface,
+                )
+                AppLayoutStyle.DASHBOARD -> SectionChips(prayerKey, sections, currentIndex, ::goTo)
+                else -> Unit
+            }
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                if (layout == AppLayoutStyle.DAY_CLOCK) {
+                    ReadingProgressRail(currentIndex, sections.size, ::goTo)
+                }
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    val floatingSpace = if (layout == AppLayoutStyle.IMMERSIVE) 84.dp else 8.dp
+                    if (paged) {
+                        HorizontalPager(
+                            state = pagerState,
+                            key = { sections[it].id },
+                            modifier = Modifier.fillMaxSize(),
+                            verticalAlignment = Alignment.Top,
+                        ) { page ->
+                            Column(
+                                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                                    .padding(top = LayoutSpacing.Section, bottom = floatingSpace + LayoutSpacing.Section),
+                            ) {
+                                PrayerSectionCard(sections[page], fontSettings, textShadow, page, sections.size)
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = LayoutSpacing.Section, bottom = floatingSpace + LayoutSpacing.Section),
+                            verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
+                        ) {
+                            itemsIndexed(sections, key = { _, section -> section.id }) { index, section ->
+                                PrayerSectionCard(section, fontSettings, textShadow, index, sections.size)
+                            }
+                        }
                     }
-                }
-                Row(
-                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(
-                        onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
-                        enabled = pagerState.currentPage > 0,
-                    ) { Text(stringResource(R.string.ui_previous)) }
-                    Text(stringResource(R.string.ui_page_number, pagerState.currentPage + 1, sections.size))
-                    TextButton(
-                        onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
-                        enabled = pagerState.currentPage < sections.lastIndex,
-                    ) { Text(stringResource(R.string.ui_next)) }
-                }
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(sections, key = PrayerSection::id) {
-                        PrayerSectionCard(
-                            it,
-                            fontSettings,
-                            textShadow,
-                        )
+                    if (layout == AppLayoutStyle.IMMERSIVE) {
+                        Row(
+                            Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp)
+                                .clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface)
+                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50))
+                                .padding(horizontal = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(onClick = { goTo(currentIndex - 1) }, enabled = currentIndex > 0) { Text("‹") }
+                            TextButton(onClick = openSections) { Text("☰") }
+                            Text(stringResource(R.string.ui_page_number, currentIndex + 1, sections.size))
+                            TextButton(onClick = { goTo(currentIndex + 1) }, enabled = currentIndex < sections.lastIndex) { Text("›") }
+                        }
                     }
                 }
             }
+            when (layout) {
+                AppLayoutStyle.GRID -> if (paged) ReaderNavRow(currentIndex, sections.size, ::goTo)
+                AppLayoutStyle.IMMERSIVE -> Unit
+                AppLayoutStyle.TODAY, AppLayoutStyle.DAY_CLOCK, AppLayoutStyle.DASHBOARD, AppLayoutStyle.GOLD_NIGHT ->
+                    ReaderNavRow(currentIndex, sections.size, ::goTo, openSections)
+                AppLayoutStyle.PRAYER_BOOK -> ReaderNavRow(
+                    currentIndex,
+                    sections.size,
+                    ::goTo,
+                    pageLabel = "— ${currentIndex + 1} —",
+                )
+                AppLayoutStyle.MINIMAL -> ReaderNavRow(currentIndex, sections.size, ::goTo, compact = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReaderNavRow(
+    currentIndex: Int,
+    count: Int,
+    goTo: (Int) -> Unit,
+    onSections: (() -> Unit)? = null,
+    pageLabel: String? = null,
+    compact: Boolean = false,
+) {
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = { goTo(currentIndex - 1) }, enabled = currentIndex > 0) {
+            Text(if (compact) "‹" else stringResource(R.string.ui_previous))
+        }
+        if (onSections != null) {
+            TextButton(onClick = onSections) { Text("☰ " + stringResource(R.string.ui_prayer_sections)) }
+        }
+        Text(pageLabel ?: stringResource(R.string.ui_page_number, currentIndex + 1, count))
+        TextButton(onClick = { goTo(currentIndex + 1) }, enabled = currentIndex < count - 1) {
+            Text(if (compact) "›" else stringResource(R.string.ui_next))
+        }
+    }
+}
+
+@Composable
+private fun SectionChips(
+    prayerKey: String,
+    sections: List<PrayerSection>,
+    currentIndex: Int,
+    goTo: (Int) -> Unit,
+) {
+    val chipsState = rememberLazyListState()
+    LaunchedEffect(currentIndex) { chipsState.animateScrollToItem(currentIndex) }
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+        Image(
+            painterResource(prayerImage(prayerKey)),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxWidth().height(96.dp).padding(top = 8.dp),
+        )
+        LazyRow(
+            state = chipsState,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            itemsIndexed(sections, key = { _, section -> section.id }) { index, section ->
+                FilterChip(
+                    selected = index == currentIndex,
+                    onClick = { goTo(index) },
+                    label = { Text(section.title, maxLines = 1) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadingProgressRail(currentIndex: Int, count: Int, goTo: (Int) -> Unit) {
+    Column(
+        Modifier.fillMaxHeight().width(34.dp).padding(vertical = 12.dp, horizontal = 6.dp)
+            .clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        val shown = count.coerceAtMost(24)
+        repeat(shown) { slot ->
+            val index = if (shown == count) slot else slot * (count - 1) / (shown - 1).coerceAtLeast(1)
+            val reached = index <= currentIndex
+            Box(
+                Modifier.size(if (index == currentIndex) 14.dp else 9.dp).clip(CircleShape)
+                    .background(
+                        if (reached) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                    )
+                    .clickable { goTo(index) },
+            )
         }
     }
 }
@@ -349,22 +513,59 @@ private fun PrayerReader(
 private fun PrayerSectionCard(
     section: PrayerSection,
     fontSettings: ReaderFontSettings,
-    textShadow: Shadow,
+    textShadow: Shadow?,
+    index: Int,
+    count: Int,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val layout = fontSettings.layoutStyle
+    val readerColor = Color(fontSettings.color)
+    val content: @Composable () -> Unit = {
+        Column(
+            Modifier.padding(if (layout == AppLayoutStyle.MINIMAL) LayoutSpacing.Item else LayoutSpacing.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+        ) {
             Text(
                 section.displayTitle,
                 style = readerTextStyle(MaterialTheme.typography.titleMedium, fontSettings, textShadow, heading = true),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = if (layout == AppLayoutStyle.PRAYER_BOOK) TextAlign.Center else TextAlign.Start,
             )
+            if (layout == AppLayoutStyle.PRAYER_BOOK) {
+                HorizontalDivider(color = readerColor.copy(alpha = 0.6f))
+            }
             Text(
                 section.content.replace("\\n", "\n"),
                 style = readerTextStyle(MaterialTheme.typography.bodyLarge, fontSettings, textShadow),
                 textAlign = TextAlign.Start,
             )
+            if (layout == AppLayoutStyle.PRAYER_BOOK) {
+                Text(
+                    "— ${index + 1} / $count —",
+                    style = readerTextStyle(MaterialTheme.typography.labelLarge, fontSettings, textShadow),
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
+    }
+    when (layout) {
+        AppLayoutStyle.PRAYER_BOOK -> Box(
+            Modifier.fillMaxWidth().padding(horizontal = LayoutSpacing.Screen)
+                .border(2.dp, readerColor, MaterialTheme.shapes.small)
+                .padding(4.dp)
+                .border(1.dp, readerColor.copy(alpha = 0.7f), MaterialTheme.shapes.small),
+        ) { content() }
+        AppLayoutStyle.IMMERSIVE -> Card(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = LayoutSpacing.Screen),
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = CardDefaults.cardColors(
+                containerColor = Color(fontSettings.overlayColor).copy(alpha = 0.45f),
+            ),
+        ) { content() }
+        AppLayoutStyle.MINIMAL -> Box(Modifier.fillMaxWidth().padding(horizontal = LayoutSpacing.Screen)) { content() }
+        else -> Card(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = LayoutSpacing.Screen),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        ) { content() }
     }
 }
