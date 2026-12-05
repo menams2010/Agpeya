@@ -310,6 +310,12 @@ class PrayerSettingsRepository(context: Context) {
             font.copy(themeMode = stored ?: legacyThemeMode(font))
         }
 
+    val lastSystemDark: Flow<Boolean?> = dataStore.data.map { it[booleanPreferencesKey("last_system_dark")] }
+
+    suspend fun recordSystemDark(dark: Boolean) {
+        dataStore.edit { it[booleanPreferencesKey("last_system_dark")] = dark }
+    }
+
     suspend fun setSequentialOffset(prayerKey: String, offset: Int) {
         dataStore.edit {
             it[intPreferencesKey("${prayerKey}_sequential_offset")] = offset.coerceAtLeast(0)
