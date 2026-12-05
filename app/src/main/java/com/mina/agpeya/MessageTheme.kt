@@ -4,16 +4,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.TextStyle
 
 @Composable
 internal fun MessageTheme(content: @Composable () -> Unit) {
-    val colors = lightColorScheme()
-    MaterialTheme(colorScheme = colors, typography = Typography()) {
+    val colors = MaterialTheme.colorScheme
+    MaterialTheme(colorScheme = colors, typography = MaterialTheme.typography) {
         CompositionLocalProvider(
             LocalContentColor provides colors.onSurface,
             LocalTextStyle provides TextStyle.Default,

@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class MessageThemeTest {
     @Test
-    fun appThemeAppliesSelectedColorButMessagesKeepDefaults() {
+    fun appThemeAppliesSelectedColorToMessages() {
         val result = AtomicReference<List<Any>>()
         val composed = CountDownLatch(1)
         val selected = Color(0xFF345678)
@@ -46,12 +46,12 @@ class MessageThemeTest {
             val values = result.get()
             assertEquals(selected, values[0])
             assertEquals(selected, values[1])
-            assertEquals(lightColorScheme().onSurface, values[2])
+            assertEquals(selected, values[2])
         }
     }
 
     @Test
-    fun messageThemeDoesNotInheritCustomizedAppearance() {
+    fun messageThemeInheritsCustomizedAppearance() {
         val result = AtomicReference<List<Any>>()
         val composed = CountDownLatch(1)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -87,9 +87,10 @@ class MessageThemeTest {
             }
             assertTrue("Message theme was not composed", composed.await(10, TimeUnit.SECONDS))
             val values = result.get()
-            assertEquals(lightColorScheme(), values[0])
-            assertEquals(Typography(), values[1])
-            assertEquals(lightColorScheme().onSurface, values[2])
+            assertEquals(darkColorScheme().surface, (values[0] as androidx.compose.material3.ColorScheme).surface)
+            assertEquals(darkColorScheme().primary, (values[0] as androidx.compose.material3.ColorScheme).primary)
+            assertEquals(Color.White, (values[1] as Typography).bodyLarge.color)
+            assertEquals(darkColorScheme().onSurface, values[2])
             assertEquals(TextStyle.Default, values[3])
         }
     }

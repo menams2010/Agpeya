@@ -13,10 +13,12 @@ import com.mina.agpeya.data.ReaderFontStyle
 internal fun readerTextStyle(
     base: TextStyle,
     settings: ReaderFontSettings,
-    shadow: Shadow,
+    shadow: Shadow?,
     heading: Boolean = false,
 ): TextStyle {
-    val family = when (settings.family) {
+    val family = if (settings.importedFont != null && base.fontFamily != null) {
+        base.fontFamily
+    } else when (settings.family) {
         ReaderFontFamily.DEFAULT -> FontFamily.Default
         ReaderFontFamily.SERIF -> FontFamily.Serif
         ReaderFontFamily.MONOSPACE -> FontFamily.Monospace
