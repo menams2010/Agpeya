@@ -661,7 +661,13 @@ private fun DayClockHome(
                     drawCircle(ring, style = Stroke(width = 4.dp.toPx()))
                 }
                 Column(
-                    Modifier.align(Alignment.Center).fillMaxWidth(0.5f),
+                    Modifier.align(Alignment.Center).fillMaxWidth(0.5f)
+                        .clip(RoundedCornerShape(24.dp))
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.ui_start_prayer),
+                        ) { onOpenPrayer(schedule.currentKey) }
+                        .padding(LayoutSpacing.Text),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text),
                 ) {
