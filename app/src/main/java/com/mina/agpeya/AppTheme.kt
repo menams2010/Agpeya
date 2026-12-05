@@ -180,6 +180,11 @@ internal fun AgpeyaTheme(
     }
 }
 
+/** Dim enough to read as unavailable, still legible on the photo backgrounds. */
+internal const val DISABLED_CONTENT_ALPHA = 0.5f
+/** The border a disabled outlined button draws (Material's own value), so both kinds match. */
+internal const val DISABLED_BORDER_ALPHA = 0.12f
+
 @Composable
 internal fun AppButton(
     onClick: () -> Unit,
@@ -191,12 +196,18 @@ internal fun AppButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            1.dp,
+            if (enabled) MaterialTheme.colorScheme.outlineVariant
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_BORDER_ALPHA),
+        ),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            // No fill when disabled: a filled button reads as tappable, so it must look like the
+            // disabled outlined buttons beside it.
+            disabledContainerColor = Color.Transparent,
+            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA),
         ),
         content = content,
     )

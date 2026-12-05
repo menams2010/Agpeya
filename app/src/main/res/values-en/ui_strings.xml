@@ -20,7 +20,7 @@
     <string name="ui_app_preferences_help">Choose app language and reading style.</string>
     <string name="ui_theme_appearance">Theme and appearance</string>
     <string name="ui_theme_appearance_help">Set app colors, reading fonts, and backgrounds in one place.</string>
-    <string name="ui_backup_section">Reminders and backup</string>
+    <string name="ui_backup_section">Backup and sync</string>
     <string name="ui_backup_section_help">Manage reminder accuracy and cloud backups.</string>
     <string name="ui_prayer_schedule_settings">Prayer reminders</string>
     <string name="ui_prayer_schedule_help">Set times, sounds, and psalm choices for each prayer.</string>
@@ -65,7 +65,6 @@
     <string name="ui_background_number">Background %1$d</string>
     <string name="ui_background_index">%1$d</string>
     <string name="ui_color_hex">#%1$08X</string>
-    <string name="ui_selected">Selected</string>
     <string name="ui_background_transparency">Background transparency</string>
     <string name="ui_percentage">%1$d%%</string>
     <string name="ui_background_transparency_help" formatted="false">0%: clear image - 100%: selected overlay color</string>
@@ -129,14 +128,13 @@
     <string name="ui_transparency">Transparency</string>
     <string name="ui_brightness">Brightness</string>
     <string name="ui_alarm_accuracy">Alarm accuracy</string>
+    <string name="ui_notifications_disabled">Notifications are disabled. Enable them in app settings to see prayer reminders and the button that stops the sound.</string>
     <string name="ui_exact_alarms_allowed">Exact alarms are allowed.</string>
     <string name="ui_exact_alarms_prompt">Enable exact alarms for more accurate reminders.</string>
     <string name="ui_open_exact_alarm_settings">Open exact alarm settings</string>
     <string name="ui_alarm_time">Alarm time: %1$s</string>
     <string name="ui_alarm_volume">Alarm volume: %1$d%%</string>
-    <string name="ui_choose_default_alarm_sound">Choose alarm sound (app default)</string>
     <string name="ui_change_alarm_sound">Change alarm sound</string>
-    <string name="ui_reset_alarm_sound">Use app default sound</string>
     <string name="ui_psalm_settings">Psalm settings</string>
     <string name="ui_apply_to_all">Apply to all</string>
     <string name="ui_psalm_random">Random</string>
@@ -204,6 +202,28 @@
     <string name="ui_preview_reading">Reading</string>
     <string name="ui_preview_section_one">Introduction</string>
     <string name="ui_preview_section_two">Psalm</string>
+    <string name="ui_home_prayers">Hours on the home screen</string>
+    <string name="ui_home_prayers_help">Choose which hours appear on the home screen. Every prayer stays in the side menu and keeps its reminder.</string>
+    <string name="ui_content_sync">Prayer texts</string>
+    <string name="ui_content_sync_help">The app checks for updated prayer texts automatically. Updates apply the next time you open the app.</string>
+    <string name="ui_content_last_sync">Last sync: %1$s</string>
+    <string name="ui_content_never_synced">Last sync: not yet</string>
+    <string name="ui_content_version">Database version: %1$d</string>
+    <string name="ui_content_pending_version">Version %1$d is ready and applies the next time you open the app.</string>
+    <string name="ui_content_syncing">Checking for updates…</string>
+    <string name="ui_content_sync_now">Sync now</string>
+    <string name="ui_content_sync_once_daily">You can sync manually once a day.</string>
+    <string name="ui_content_sync_unavailable">Sync is not available in this version.</string>
+    <string name="ui_content_sync_updated">New prayer texts were downloaded and apply the next time you open the app.</string>
+    <string name="ui_content_sync_up_to_date">Prayer texts are up to date.</string>
+    <string name="ui_content_sync_failed">Could not check for updates. Try again later.</string>
+    <string name="ui_app_alarm_sound">The app’s default sound</string>
+    <string name="ui_picked_alarm_sound">Pick a sound from the phone</string>
+    <string name="ui_picked_alarm_sound_unknown">Picked sound</string>
+    <string name="ui_about">About</string>
+    <string name="ui_about_help">Version and how to contact the developer.</string>
+    <string name="ui_about_version">Version %1$s</string>
+    <string name="ui_about_developer">Developer</string>
     <string-array name="ui_daily_verses">
         <item>“Seven times a day do I praise thee because of thy righteous judgments.” (Ps 119:164)</item>
         <item>“This is the day which the LORD hath made; we will rejoice and be glad in it.” (Ps 118:24)</item>

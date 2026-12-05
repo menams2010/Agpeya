@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -16,7 +18,10 @@ import androidx.datastore.preferences.core.Preferences
 import com.mina.agpeya.SettingsDraft
 import com.mina.agpeya.DriveBackupWorker
 
-private val Context.settingsDataStore by preferencesDataStore(name = "prayer_settings")
+private val Context.settingsDataStore by preferencesDataStore(
+    name = "prayer_settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 private const val DEFAULT_READER_FONT_COLOR: Int = 0xFFFAF8F3.toInt()
 internal const val DEFAULT_APP_ACCENT_COLOR: Int = 0xFF633CAF.toInt()
@@ -93,7 +98,14 @@ data class ReaderFontSettings(
     val importedFont: String? = null,
     val layoutStyle: AppLayoutStyle = AppLayoutStyle.GRID,
     val themeMode: ThemeMode = ThemeMode.AUTO,
+    /** Hours left off the home screen; they stay in the side menu and keep their reminders. */
+    val hiddenPrayers: Set<String> = emptySet(),
 )
+
+/** Hours shown on the home screen, in prayer order; never empty. */
+val ReaderFontSettings.homePrayers: List<PrayerSpec>
+    get() = PrayerCatalog.canonicalPrayers.filter { it.key !in hiddenPrayers }
+        .ifEmpty { PrayerCatalog.canonicalPrayers }
 
 data class PrayerPreference(
     val key: String,
@@ -209,6 +221,7 @@ class PrayerSettingsRepository(context: Context) {
             preferences[stringPreferencesKey("reader_background")] = font.background.name
             preferences[stringPreferencesKey("app_layout_style")] = font.layoutStyle.name
             preferences[stringPreferencesKey("app_theme_mode")] = font.themeMode.name
+            preferences[stringPreferencesKey("home_hidden_prayers")] = font.hiddenPrayers.sorted().joinToString("|")
             val shadowKey = intPreferencesKey("reader_shadow_color")
             if (font.shadowColor == null) preferences.remove(shadowKey)
             else preferences[shadowKey] = font.shadowColor
@@ -268,7 +281,8 @@ class PrayerSettingsRepository(context: Context) {
     val prayerLanguage: Flow<PrayerLanguage> = dataStore.data.map(::readLanguage).distinctUntilChanged()
 
     private fun readLanguage(preferences: Preferences): PrayerLanguage =
-        preferences[stringPreferencesKey("prayer_language")]?.let(PrayerLanguage::valueOf)
+        preferences[stringPreferencesKey("prayer_language")]
+            ?.let { stored -> PrayerLanguage.entries.firstOrNull { it.name == stored } }
             ?: PrayerLanguage.ARABIC
 
     val readerFontSettings: Flow<ReaderFontSettings> = dataStore.data.map(::readFont).distinctUntilChanged()
@@ -304,6 +318,8 @@ class PrayerSettingsRepository(context: Context) {
             backgroundContrast =
                 (preferences[floatPreferencesKey("reader_background_contrast")] ?: 1f)
                     .coerceIn(0.5f, 2f),
+            hiddenPrayers = preferences[stringPreferencesKey("home_hidden_prayers")]
+                ?.split('|')?.filter(PrayerCatalog::isCanonical)?.toSet().orEmpty(),
         ).let { font ->
             val stored = preferences[stringPreferencesKey("app_theme_mode")]
                 ?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }

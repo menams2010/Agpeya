@@ -38,6 +38,7 @@
     <string name="core_open_failed">تعذر فتح نص الصلاة. حاول مرة أخرى.</string>
     <string name="core_schedule_failed">تعذر تحديث تنبيهات الصلاة. تحقق من الصلاحيات وحاول مرة أخرى.</string>
     <string name="core_channel_prayers">تنبيهات الصلوات</string>
+    <string name="core_channel_prayer_sound">صوت تنبيه الصلوات</string>
     <string name="core_prayer_due">حان موعد الصلاة</string>
     <string name="core_stop_audio">إيقاف الصوت</string>
     <string name="backup_waiting">بانتظار نسخ الإعدادات تلقائياً.</string>

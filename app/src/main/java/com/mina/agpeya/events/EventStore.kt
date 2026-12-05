@@ -3,13 +3,18 @@ package com.mina.agpeya.events
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val Context.eventDataStore by preferencesDataStore(name = "prayer_events")
+private val Context.eventDataStore by preferencesDataStore(
+    name = "prayer_events",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 object EventCodec {
     fun encode(events: List<JoinedEvent>): String = JSONArray().apply {
@@ -77,7 +82,10 @@ class EventStore(context: Context) {
         joined.event.validate()
         store.edit { preferences ->
             val events = EventCodec.decode(preferences[key] ?: "[]")
-            preferences[key] = EventCodec.encode(events.filterNot { it.event.id == joined.event.id } + joined)
+            val cutoff = System.currentTimeMillis() - ENDED_RETENTION_MS
+            preferences[key] = EventCodec.encode(
+                events.filterNot { it.event.id == joined.event.id || it.event.endsAt < cutoff } + joined,
+            )
         }
     }
 
@@ -87,5 +95,10 @@ class EventStore(context: Context) {
                 EventCodec.decode(preferences[key] ?: "[]").filterNot { it.event.id == id },
             )
         }
+    }
+
+    private companion object {
+        /** Ended or cancelled events stay visible for a week, then are dropped on the next save. */
+        const val ENDED_RETENTION_MS = 7L * 24 * 60 * 60 * 1000
     }
 }

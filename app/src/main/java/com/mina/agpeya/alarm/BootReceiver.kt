@@ -1,5 +1,7 @@
 package com.mina.agpeya.alarm
 
+import android.annotation.SuppressLint
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,9 +15,9 @@ import kotlinx.coroutines.launch
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
-            intent.action != Intent.ACTION_MY_PACKAGE_REPLACED
-        ) return
+        // Alarms are absolute times: re-arm them whenever the wall clock, the zone, or exact-alarm
+        // access changes, not only after a reboot or update.
+        if (intent.action !in RESCHEDULE_ACTIONS) return
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
@@ -24,12 +26,12 @@ class BootReceiver : BroadcastReceiver() {
                     PrayerSettingsRepository(context).settings.first(),
                 )
             } catch (error: Exception) {
-                Log.e(TAG, "Unable to restore prayer reminders after reboot", error)
+                Log.e(TAG, "Unable to restore prayer reminders after ${intent.action}", error)
             }
             try {
                 com.mina.agpeya.events.EventAlerts.restore(context)
             } catch (error: Exception) {
-                Log.e(TAG, "Unable to restore event reminders after reboot", error)
+                Log.e(TAG, "Unable to restore event reminders after ${intent.action}", error)
             } finally {
                 pendingResult.finish()
             }
@@ -38,5 +40,14 @@ class BootReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "BootReceiver"
+        // The exact-alarm action is an inlined string, so it is safe below API 31 (it is never sent there).
+        @SuppressLint("InlinedApi")
+        private val RESCHEDULE_ACTIONS = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
+        )
     }
 }

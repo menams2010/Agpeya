@@ -1,7 +1,10 @@
 package com.mina.agpeya
 
+import androidx.compose.ui.platform.LocalConfiguration
+import com.mina.agpeya.data.PrayerContentSync
 import android.Manifest
 import android.app.TimePickerDialog
+import android.content.Context
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
@@ -9,10 +12,15 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.IntentCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -41,6 +49,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -97,6 +106,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
@@ -115,7 +126,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mina.agpeya.alarm.PrayerNotification
 import com.mina.agpeya.data.AppLayoutStyle
 import com.mina.agpeya.data.ThemeMode
@@ -204,6 +219,7 @@ private fun AgpeyaApp(
     fontUnavailable: Boolean,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val alarmSoundTitle = stringResource(R.string.ui_choose_alarm_sound)
     val view = LocalView.current
     val settingsDraft by viewModel.settingsDraft.collectAsState()
@@ -212,6 +228,8 @@ private fun AgpeyaApp(
     val syncMessage by viewModel.syncMessage.collectAsState()
     val backupAccount by viewModel.backupAccount.collectAsState()
     val backupStatus by viewModel.backupStatus.collectAsState()
+    val contentStatus by viewModel.contentStatus.collectAsState()
+    val contentSyncing by viewModel.contentSyncing.collectAsState()
     val savingSettings = saving || syncAction != null
     DriveAuthorization(viewModel)
     val settingsChanged by viewModel.settingsChanged.collectAsState()
@@ -226,7 +244,7 @@ private fun AgpeyaApp(
     val error by viewModel.error.collectAsState()
     val snackbars = remember { SnackbarHostState() }
     LaunchedEffect(fontUnavailable) {
-        if (fontUnavailable) snackbars.showSnackbar(context.getString(R.string.ui_font_unavailable))
+        if (fontUnavailable) snackbars.showSnackbar(resources.getString(R.string.ui_font_unavailable))
     }
     val eventMessage by eventsViewModel.message.collectAsState()
     LaunchedEffect(eventMessage) {
@@ -250,6 +268,7 @@ private fun AgpeyaApp(
     val sectionsDrawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var pendingNavigation by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     fun navigate(action: () -> Unit) {
         if (savingSettings) return
         if (settingsChanged) {
@@ -320,7 +339,7 @@ private fun AgpeyaApp(
                     throw error
                 } catch (error: Exception) {
                     android.util.Log.e("ThemeStudio", "Unable to create a palette from the selected photo", error)
-                    snackbars.showSnackbar(context.getString(R.string.ui_theme_photo_error))
+                    snackbars.showSnackbar(resources.getString(R.string.ui_theme_photo_error))
                 }
             }
         }
@@ -335,17 +354,21 @@ private fun AgpeyaApp(
                     throw error
                 } catch (error: Exception) {
                     android.util.Log.e("ImportedFont", "Unable to import font", error)
-                    snackbars.showSnackbar(context.getString(R.string.ui_font_import_error))
+                    snackbars.showSnackbar(resources.getString(R.string.ui_font_import_error))
                 }
             }
         }
     }
 
     LaunchedEffect(Unit) {
+        // Ask once. After that the reminder settings show that notifications are off and link to them.
+        val permissions = context.getSharedPreferences(PERMISSION_PREFERENCES, Context.MODE_PRIVATE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !permissions.getBoolean(NOTIFICATIONS_REQUESTED, false) &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
+            permissions.edit { putBoolean(NOTIFICATIONS_REQUESTED, true) }
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
@@ -365,6 +388,15 @@ private fun AgpeyaApp(
         sectionsDrawerState.close()
     }
 
+    // The drawers sit between the top and bottom bars, so their own scrim never covers the bars.
+    val anyDrawerOpen = drawerState.targetValue == DrawerValue.Open ||
+        sectionsDrawerState.targetValue == DrawerValue.Open
+    fun closeDrawers() {
+        scope.launch {
+            drawerState.close()
+            sectionsDrawerState.close()
+        }
+    }
     BackHandler(enabled = drawerState.isOpen || sectionsDrawerState.isOpen || reading != null || selectedTab != 0) {
         if (drawerState.isOpen || sectionsDrawerState.isOpen) {
             scope.launch {
@@ -398,6 +430,7 @@ private fun AgpeyaApp(
                 Scaffold(
                     containerColor = Color.Transparent,
                     topBar = {
+                      DrawerDismissArea(anyDrawerOpen, ::closeDrawers) {
                         TopAppBar(
                             title = {
                                 Text(
@@ -425,12 +458,8 @@ private fun AgpeyaApp(
                                         )
                                     }
                                 } else if (selectedTab == 1) {
-                                    IconButton(onClick = {
-                                        navigate {
-                                            selectedTab = 0
-                                            settingsPrayer = null
-                                        }
-                                    }) {
+                                    // Goes through Back so an open settings section returns to the settings hub first.
+                                    IconButton(onClick = { backDispatcher?.onBackPressed() }) {
                                         Icon(
                                             painterResource(R.drawable.ic_arrow_back),
                                             contentDescription = stringResource(R.string.ui_back),
@@ -460,9 +489,10 @@ private fun AgpeyaApp(
                                 }
                             },
                         )
+                      }
                     },
                     bottomBar = {
-                        if (reading == null) {
+                        if (reading == null) DrawerDismissArea(anyDrawerOpen, ::closeDrawers) {
                             LayoutBottomBar(
                                 layout = (settingsDraft?.font ?: readerFontSettings).layoutStyle,
                                 selectedTab = selectedTab,
@@ -537,6 +567,7 @@ private fun AgpeyaApp(
                                 availableLanguages = viewModel.availableLanguages.collectAsState().value,
                                 onPrayerLanguageChanged = viewModel::setPrayerLanguage,
                                 onPagedReadingChanged = viewModel::setPagedReading,
+                                onHomePrayerToggled = viewModel::toggleHomePrayer,
                                 saving = savingSettings,
                                 changed = settingsChanged,
                                 onSave = viewModel::saveSettings,
@@ -572,7 +603,8 @@ private fun AgpeyaApp(
                                                 RingtoneManager.TYPE_ALARM or RingtoneManager.TYPE_RINGTONE,
                                             )
                                             putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, alarmSoundTitle)
-                                            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                                            // The app's own sound is the separate default option, so hide the phone's.
+                                            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false)
                                             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
                                             putExtra(
                                                 RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
@@ -591,6 +623,10 @@ private fun AgpeyaApp(
                                 syncing = syncAction != null,
                                 backupAccount = backupAccount,
                                 backupStatus = backupStatus,
+                                contentStatus = contentStatus,
+                                contentSyncing = contentSyncing,
+                                onRefreshContentStatus = viewModel::refreshContentStatus,
+                                onSyncContent = viewModel::syncContentNow,
                                 onConnectBackup = { viewModel.requestSettingsSync(SettingsSyncAction.CONNECT) },
                                 onDisconnectBackup = viewModel::disconnectDriveBackup,
                                 onBackup = { viewModel.requestSettingsSync(SettingsSyncAction.BACKUP) },
@@ -613,7 +649,7 @@ private fun AgpeyaApp(
 @Composable
 private fun SettingsCategoryRow(
     category: SettingsCategory,
-    showGlyph: Boolean,
+    showIcon: Boolean,
     onClick: () -> Unit,
 ) {
     Row(
@@ -621,12 +657,17 @@ private fun SettingsCategoryRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (showGlyph) {
+        if (showIcon) {
             Box(
                 Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(category.glyph, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Icon(
+                    painterResource(category.icon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(24.dp),
+                )
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -654,10 +695,11 @@ private fun SettingsCategoryCard(
                     .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    category.glyph,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    style = MaterialTheme.typography.titleLarge,
+                Icon(
+                    painterResource(category.icon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(28.dp),
                 )
             }
             Text(
@@ -675,24 +717,15 @@ private fun SettingsCategoryCard(
 }
 
 @Composable
-private fun SettingsSectionHeader(
-    title: String,
-    onBack: () -> Unit,
-) {
+private fun SettingsSectionHeader(title: String) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp)
             .clip(MaterialTheme.shapes.medium)
             .background(readableHeadingSurface(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.surface))
-            .padding(end = 16.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painterResource(R.drawable.ic_arrow_back),
-                contentDescription = stringResource(R.string.ui_back),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
         Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
     }
 }
@@ -701,7 +734,7 @@ private data class SettingsCategory(
     val id: String,
     val title: Int,
     val description: Int,
-    val glyph: String,
+    @DrawableRes val icon: Int,
 )
 
 @Composable
@@ -714,6 +747,7 @@ private fun SettingsScreen(
     availableLanguages: Set<PrayerLanguage>,
     onPrayerLanguageChanged: (PrayerLanguage) -> Unit,
     onPagedReadingChanged: (Boolean) -> Unit,
+    onHomePrayerToggled: (String) -> Unit,
     saving: Boolean,
     changed: Boolean,
     onSave: () -> Unit,
@@ -751,6 +785,10 @@ private fun SettingsScreen(
     syncing: Boolean,
     backupAccount: String?,
     backupStatus: String?,
+    contentStatus: PrayerContentSync.Status?,
+    contentSyncing: Boolean,
+    onRefreshContentStatus: () -> Unit,
+    onSyncContent: () -> Unit,
     onConnectBackup: () -> Unit,
     onDisconnectBackup: () -> Unit,
     onBackup: () -> Unit,
@@ -761,6 +799,7 @@ private fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var selectedSettingsSection by rememberSaveable(prayerKey) {
         mutableStateOf(if (prayerKey == null) null else "prayers")
     }
@@ -793,7 +832,7 @@ private fun SettingsScreen(
                 onClick = onCancel,
                 enabled = changed && !saving,
                 colors = ButtonDefaults.outlinedButtonColors(
-                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA),
                 ),
             ) { Text(stringResource(R.string.ui_cancel)) }
             Text(
@@ -824,10 +863,11 @@ private fun SettingsScreen(
         ) {
             if (selectedSettingsSection == null) {
                 val categories = listOf(
-                    SettingsCategory("theme", R.string.ui_theme_appearance, R.string.ui_theme_appearance_help, "◉"),
-                    SettingsCategory("preferences", R.string.ui_app_preferences, R.string.ui_app_preferences_help, "⚙"),
-                    SettingsCategory("prayers", R.string.ui_prayer_schedule_settings, R.string.ui_prayer_schedule_help, "◷"),
-                    SettingsCategory("backup", R.string.ui_backup_section, R.string.ui_backup_section_help, "↻"),
+                    SettingsCategory("theme", R.string.ui_theme_appearance, R.string.ui_theme_appearance_help, R.drawable.ic_palette),
+                    SettingsCategory("preferences", R.string.ui_app_preferences, R.string.ui_app_preferences_help, R.drawable.ic_settings_gear),
+                    SettingsCategory("prayers", R.string.ui_prayer_schedule_settings, R.string.ui_prayer_schedule_help, R.drawable.ic_alarm),
+                    SettingsCategory("backup", R.string.ui_backup_section, R.string.ui_backup_section_help, R.drawable.ic_cloud),
+                    SettingsCategory("about", R.string.ui_about, R.string.ui_about_help, R.drawable.ic_info),
                 )
                 val layoutStyle = readerFontSettings.layoutStyle
                 if (layoutStyle == AppLayoutStyle.DAY_CLOCK || layoutStyle == AppLayoutStyle.DASHBOARD) {
@@ -849,7 +889,7 @@ private fun SettingsScreen(
                             categories.forEachIndexed { index, category ->
                                 SettingsCategoryRow(
                                     category = category,
-                                    showGlyph = layoutStyle != AppLayoutStyle.MINIMAL,
+                                    showIcon = layoutStyle != AppLayoutStyle.MINIMAL,
                                     onClick = { selectedSettingsSection = category.id },
                                 )
                                 if (index < categories.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
@@ -858,13 +898,13 @@ private fun SettingsScreen(
                     }
                 } else items(categories.chunked(2)) { rowCategories ->
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
                     ) {
                         rowCategories.forEach { category ->
                             SettingsCategoryCard(
                                 category = category,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
                                 onClick = { selectedSettingsSection = category.id },
                             )
                         }
@@ -880,12 +920,15 @@ private fun SettingsScreen(
                             "theme" -> stringResource(R.string.ui_theme_appearance)
                             "preferences" -> stringResource(R.string.ui_app_preferences)
                             "backup" -> stringResource(R.string.ui_backup_section)
+                            "about" -> stringResource(R.string.ui_about)
                             else -> selectedPrayerKey?.let { PrayerCatalog.titleFor(it, context) }
                                 ?: stringResource(R.string.ui_prayer_schedule_settings)
                         },
-                        onBack = ::backFromSection,
                     )
                 }
+            }
+            if (selectedSettingsSection == "about") {
+                item { AboutDeveloperCard() }
             }
             if (selectedSettingsSection == "theme" ||
                 selectedSettingsSection == "preferences" ||
@@ -936,6 +979,32 @@ private fun SettingsScreen(
                                             Text(label)
                                         }
                                     }
+                                    HorizontalDivider()
+                                    Text(stringResource(R.string.ui_home_prayers), style = MaterialTheme.typography.titleMedium)
+                                    Text(stringResource(R.string.ui_home_prayers_help), style = MaterialTheme.typography.bodySmall)
+                                    val hidden = readerFontSettings.hiddenPrayers
+                                    PrayerCatalog.canonicalPrayers.forEach { prayer ->
+                                        val shown = prayer.key !in hidden
+                                        // The last shown hour stays on, so the home screen is never empty.
+                                        val canToggle = !saving && (!shown ||
+                                            PrayerCatalog.canonicalPrayers.count { it.key !in hidden } > 1)
+                                        Row(
+                                            Modifier.fillMaxWidth().toggleable(
+                                                value = shown,
+                                                enabled = canToggle,
+                                                role = Role.Checkbox,
+                                                onValueChange = { onHomePrayerToggled(prayer.key) },
+                                            ),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            androidx.compose.material3.Checkbox(
+                                                checked = shown,
+                                                onCheckedChange = null,
+                                                enabled = canToggle,
+                                            )
+                                            Text(PrayerCatalog.titleFor(prayer.key, context))
+                                        }
+                                    }
                                 }
                             }
                     }
@@ -944,7 +1013,7 @@ private fun SettingsScreen(
                                 produceState<List<Int>?>(initialValue = null) {
                                     try {
                                         value = withContext(Dispatchers.IO) {
-                                            extractBackgroundPalette(context.resources, readerFontSettings.background.image)
+                                            extractBackgroundPalette(resources, readerFontSettings.background.image)
                                         }
                                     } catch (error: CancellationException) {
                                         throw error
@@ -989,8 +1058,7 @@ private fun SettingsScreen(
                                                         ),
                                                 )
                                                 Text(
-                                                    if (selected) stringResource(R.string.ui_selected)
-                                                    else stringResource(R.string.ui_background_index, background.ordinal + 1),
+                                                    stringResource(R.string.ui_background_index, background.ordinal + 1),
                                                     style = MaterialTheme.typography.labelSmall,
                                                 )
                                             }
@@ -1098,6 +1166,7 @@ private fun SettingsScreen(
                     }
                     if (selectedSettingsSection == "backup") {
                             ReminderPermissionCard()
+                            ContentSyncCard(contentStatus, contentSyncing, onRefreshContentStatus, onSyncContent)
                             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                                 Column(
                                     Modifier.padding(18.dp),
@@ -2176,12 +2245,46 @@ private fun colorToHsv(color: Int): FloatArray =
 @Composable
 private fun ReminderPermissionCard() {
     val context = LocalContext.current
-    val alarmManager = context.getSystemService(android.app.AlarmManager::class.java)
-    val exactAlarmsAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-        alarmManager.canScheduleExactAlarms()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var notificationsAllowed by remember { mutableStateOf(true) }
+    var exactAlarmsAllowed by remember { mutableStateOf(true) }
+    // Re-read on resume: both are changed in system settings, which this screen sends people to.
+    DisposableEffect(lifecycle) {
+        fun updatePermissions() {
+            notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+            exactAlarmsAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                context.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()
+        }
+        updatePermissions()
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) updatePermissions()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.ui_alarm_accuracy), style = MaterialTheme.typography.titleMedium)
+            if (!notificationsAllowed) {
+                Text(stringResource(R.string.ui_notifications_disabled), style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(
+                    onClick = {
+                        context.startActivity(
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            } else {
+                                Intent(
+                                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    "package:${context.packageName}".toUri(),
+                                )
+                            },
+                        )
+                    },
+                ) {
+                    Text(stringResource(R.string.events_notification_settings))
+                }
+            }
             Text(
                 if (exactAlarmsAllowed) stringResource(R.string.ui_exact_alarms_allowed)
                 else stringResource(R.string.ui_exact_alarms_prompt),
@@ -2254,12 +2357,49 @@ private fun PrayerSettingsCard(
                     },
                     valueRange = 0f..1f,
                 )
-                TextButton(onClick = onPickSound) {
-                    Text(if (preference.soundUri == null) stringResource(R.string.ui_choose_default_alarm_sound) else stringResource(R.string.ui_change_alarm_sound))
+                Text(stringResource(R.string.ui_choose_alarm_sound), style = MaterialTheme.typography.titleSmall)
+                val soundContext = LocalContext.current
+                val pickedTitle = remember(preference.soundUri) {
+                    preference.soundUri?.let { uri ->
+                        runCatching { RingtoneManager.getRingtone(soundContext, uri.toUri())?.getTitle(soundContext) }
+                            .getOrNull()
+                    }
+                }
+                Column(Modifier.selectableGroup()) {
+                    Row(
+                        Modifier.fillMaxWidth().selectable(
+                            selected = preference.soundUri == null,
+                            role = Role.RadioButton,
+                            onClick = onResetSound,
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = preference.soundUri == null, onClick = null)
+                        Text(stringResource(R.string.ui_app_alarm_sound), Modifier.padding(start = 8.dp))
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().selectable(
+                            selected = preference.soundUri != null,
+                            role = Role.RadioButton,
+                            onClick = onPickSound,
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = preference.soundUri != null, onClick = null)
+                        Column(Modifier.padding(start = 8.dp)) {
+                            Text(stringResource(R.string.ui_picked_alarm_sound))
+                            if (preference.soundUri != null) {
+                                Text(
+                                    pickedTitle ?: stringResource(R.string.ui_picked_alarm_sound_unknown),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+                    }
                 }
                 if (preference.soundUri != null) {
-                    TextButton(onClick = onResetSound) {
-                        Text(stringResource(R.string.ui_reset_alarm_sound))
+                    TextButton(onClick = onPickSound) {
+                        Text(stringResource(R.string.ui_change_alarm_sound))
                     }
                 }
                 HorizontalDivider()
@@ -2406,5 +2546,118 @@ private fun PsalmSettings(
         }
     } else {
         Text(stringResource(R.string.ui_no_psalms))
+    }
+}
+
+/** The app version and how to reach its developer. */
+@Composable
+private fun AboutDeveloperCard() {
+    val context = LocalContext.current
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+    }
+    val email = stringResource(R.string.developer_email)
+    val phone = stringResource(R.string.developer_phone)
+    fun open(intent: Intent) {
+        try {
+            context.startActivity(intent)
+        } catch (error: android.content.ActivityNotFoundException) {
+            android.util.Log.w("About", "No app can handle ${intent.action}", error)
+        }
+    }
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
+            version?.let { Text(stringResource(R.string.ui_about_version, it), style = MaterialTheme.typography.bodySmall) }
+            HorizontalDivider()
+            Text(stringResource(R.string.ui_about_developer), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.developer_name), style = MaterialTheme.typography.bodyLarge)
+            // Email and phone are written left-to-right even in the Arabic layout.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Column {
+                    TextButton(onClick = { open(Intent(Intent.ACTION_SENDTO, "mailto:$email".toUri())) }) {
+                        Text(email)
+                    }
+                    TextButton(onClick = { open(Intent(Intent.ACTION_DIAL, ("tel:" + phone.filter { it.isDigit() || it == '+' }).toUri())) }) {
+                        Text(phone)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Prayer texts: when they were last checked, the installed version, and a once-a-day manual check. */
+@Composable
+private fun ContentSyncCard(
+    status: PrayerContentSync.Status?,
+    syncing: Boolean,
+    onRefresh: () -> Unit,
+    onSync: () -> Unit,
+) {
+    LaunchedEffect(Unit) { onRefresh() }
+    val locale = LocalConfiguration.current.locales[0]
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.ui_content_sync), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ui_content_sync_help), style = MaterialTheme.typography.bodySmall)
+            if (status != null) {
+                Text(
+                    status.lastCheckAt?.let {
+                        stringResource(
+                            R.string.ui_content_last_sync,
+                            java.text.DateFormat.getDateTimeInstance(
+                                java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, locale,
+                            ).format(java.util.Date(it)),
+                        )
+                    } ?: stringResource(R.string.ui_content_never_synced),
+                )
+                Text(stringResource(R.string.ui_content_version, status.installedVersion))
+                status.pendingVersion?.let {
+                    Text(stringResource(R.string.ui_content_pending_version, it), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (syncing) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Text(stringResource(R.string.ui_content_syncing))
+                }
+            }
+            val canSync = status?.available == true && status.canSyncToday && !syncing
+            OutlinedButton(onClick = onSync, enabled = canSync) {
+                Text(stringResource(R.string.ui_content_sync_now))
+            }
+            if (status != null && status.available && !status.canSyncToday && !syncing) {
+                Text(stringResource(R.string.ui_content_sync_once_daily), style = MaterialTheme.typography.bodySmall)
+            }
+            if (status != null && !status.available) {
+                Text(stringResource(R.string.ui_content_sync_unavailable), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+private const val PERMISSION_PREFERENCES = "permission_requests"
+private const val NOTIFICATIONS_REQUESTED = "notifications_requested"
+
+/**
+ * Lets a tap on a bar outside an open drawer close it, as a tap on the drawer's own scrim does,
+ * and dims the bar the same way so it reads as covered.
+ */
+@Composable
+private fun DrawerDismissArea(
+    drawerOpen: Boolean,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box {
+        content()
+        if (drawerOpen) {
+            Box(
+                Modifier.matchParentSize()
+                    .background(DrawerDefaults.scrimColor)
+                    .pointerInput(onDismiss) { detectTapGestures { onDismiss() } },
+            )
+        }
     }
 }

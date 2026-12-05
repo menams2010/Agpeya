@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Developer contact details shown in Settings, About. Only the name is translated (values-en). -->
+<resources>
+    <string name="developer_name">مينا موريس شاكر</string>
+    <string name="developer_email" translatable="false">menams2010@gmail.com</string>
+    <string name="developer_phone" translatable="false">+201220013253</string>
+</resources>

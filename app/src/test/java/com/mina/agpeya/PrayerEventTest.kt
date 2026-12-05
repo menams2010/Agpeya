@@ -41,7 +41,7 @@ class PrayerEventTest {
 
     @Test
     fun supportsAllNinePrayersAndOneDayOffsets() {
-        val prayers = com.mina.agpeya.data.PrayerCatalog.canonicalPrayers.mapIndexed { index, prayer ->
+        val prayers = com.mina.agpeya.data.PrayerCatalog.gatheringPrayers.mapIndexed { index, prayer ->
             EventPrayer(prayer.key, index * 180)
         }
         val full = event.copy(prayers = prayers, eventReminderMinutes = 60).validate()
@@ -119,7 +119,7 @@ class PrayerEventTest {
 
     @Test
     fun cloudMapRoundTripPreservesAllNinePrayersAndUsesChronologicalOrder() {
-        val full = event.copy(prayers = com.mina.agpeya.data.PrayerCatalog.canonicalPrayers.mapIndexed { i, p ->
+        val full = event.copy(prayers = com.mina.agpeya.data.PrayerCatalog.gatheringPrayers.mapIndexed { i, p ->
             EventPrayer(p.key, i * 180)
         })
         assertEquals(full, prayerEventFromCloudFields(full.id, full.toCloudFields()))

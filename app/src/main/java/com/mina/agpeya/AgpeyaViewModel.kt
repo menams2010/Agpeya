@@ -1,5 +1,7 @@
 package com.mina.agpeya
 
+import com.mina.agpeya.data.PrayerContentSync
+import androidx.work.WorkManager
 import android.app.Application
 import android.accounts.Account
 import android.app.PendingIntent
@@ -12,6 +14,7 @@ import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.mina.agpeya.data.AppLayoutStyle
 import com.mina.agpeya.data.ThemeMode
@@ -54,7 +57,10 @@ data class PrayerReading(
     val language: PrayerLanguage = PrayerLanguage.ARABIC,
 )
 
-class AgpeyaViewModel(application: Application) : AndroidViewModel(application) {
+class AgpeyaViewModel(
+    application: Application,
+    private val savedState: SavedStateHandle,
+) : AndroidViewModel(application) {
     private val dao = PrayerDatabase.get(application).prayerDao()
     private val repository = PrayerSettingsRepository(application)
     private val texts = PrayerTextRepository(dao)
@@ -109,6 +115,46 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
     val chooseDriveAccount = _chooseDriveAccount.asStateFlow()
     val backupAccount = repository.backupAccount.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val backupStatus = repository.backupStatus.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val _contentStatus = MutableStateFlow<PrayerContentSync.Status?>(null)
+    val contentStatus = _contentStatus.asStateFlow()
+    private val _contentSyncing = MutableStateFlow(false)
+    val contentSyncing = _contentSyncing.asStateFlow()
+
+    fun refreshContentStatus() {
+        viewModelScope.launch {
+            try {
+                _contentStatus.value = PrayerContentSync.status(getApplication())
+            } catch (error: Exception) {
+                Log.w(TAG, "Unable to read prayer content status", error)
+            }
+        }
+    }
+
+    /** Checks the content database for new prayer texts; once per day. */
+    fun syncContentNow() {
+        if (_contentSyncing.value) return
+        val id = PrayerContentSync.syncNow(getApplication()) ?: run {
+            _syncMessage.value = text(R.string.ui_content_sync_once_daily)
+            refreshContentStatus()
+            return
+        }
+        _contentSyncing.value = true
+        refreshContentStatus()
+        viewModelScope.launch {
+            try {
+                val info = WorkManager.getInstance(getApplication())
+                    .getWorkInfoByIdFlow(id).first { it?.state?.isFinished != false }
+                _syncMessage.value = text(when (info?.outputData?.getString(PrayerContentSync.RESULT_KEY)) {
+                    PrayerContentSync.RESULT_UPDATED -> R.string.ui_content_sync_updated
+                    PrayerContentSync.RESULT_UP_TO_DATE -> R.string.ui_content_sync_up_to_date
+                    else -> R.string.ui_content_sync_failed
+                })
+            } finally {
+                _contentSyncing.value = false
+                refreshContentStatus()
+            }
+        }
+    }
 
     fun requestSettingsSync(action: SettingsSyncAction) {
         if (_syncAction.value != null || _savingSettings.value) return
@@ -405,7 +451,11 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun openPrayer(prayerKey: String) {
+    /**
+     * Opens a prayer. With [restoring], reopens the prayer that was showing when Android ended the
+     * process, with the same psalms ([restoredOffset]) and without advancing the sequential position.
+     */
+    fun openPrayer(prayerKey: String, restoredOffset: Int? = null, restoring: Boolean = false) {
         viewModelScope.launch {
             try {
                 val spec = PrayerCatalog.canonicalPrayers.firstOrNull { it.key == prayerKey }
@@ -413,7 +463,12 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
                 val sections = dao.getSections(prayerKey)
                 val language = repository.prayerLanguage.first()
                 val currentSettings = settings.value.ifEmpty { repository.settings.first() }
-                val preference = currentSettings.firstOrNull { it.key == prayerKey }
+                val stored = currentSettings.firstOrNull { it.key == prayerKey }
+                val preference = if (restoring && restoredOffset != null) {
+                    stored?.copy(sequentialOffset = restoredOffset)
+                } else stored
+                savedState[OPEN_PRAYER_KEY] = prayerKey
+                savedState[OPEN_PRAYER_OFFSET] = preference?.sequentialOffset
                 if (preference == null) {
                     val (title, translated) = texts.translate(prayerKey, sections, language)
                     _reading.value = PrayerReading(spec.copy(title = title), translated, language)
@@ -427,7 +482,7 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
                         dailySeed = today,
                     )
                     val (title, translated) = texts.translate(prayerKey, selection.sections, language)
-                    if (preference.psalmMode == PsalmMode.SEQUENTIAL) {
+                    if (preference.psalmMode == PsalmMode.SEQUENTIAL && !restoring) {
                         repository.setSequentialOffset(prayerKey, selection.nextSequentialOffset)
                     }
                     _reading.value = PrayerReading(spec.copy(title = title), translated, language)
@@ -439,11 +494,21 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun closeReading() {
+        savedState.remove<String>(OPEN_PRAYER_KEY)
+        savedState.remove<Int>(OPEN_PRAYER_OFFSET)
         _reading.value = null
     }
 
     fun setPagedReading(paged: Boolean) = editDraft {
         it.copy(pagedReading = paged)
+    }
+
+    /** Shows or hides an hour on the home screen; the last shown hour cannot be hidden. */
+    fun toggleHomePrayer(prayerKey: String) = editDraft { draft ->
+        val hidden = draft.font.hiddenPrayers
+        val next = if (prayerKey in hidden) hidden - prayerKey else hidden + prayerKey
+        if (PrayerCatalog.canonicalPrayers.all { it.key in next }) draft
+        else draft.copy(font = draft.font.copy(hiddenPrayers = next))
     }
 
     fun setPrayerLanguage(language: PrayerLanguage) {
@@ -643,7 +708,16 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
     private fun text(@androidx.annotation.StringRes resource: Int): String =
         contextForLanguage(getApplication(), appLanguage.value).getString(resource)
 
+    // Last initializer, so every property above is ready before the restored prayer opens.
+    init {
+        savedState.get<String>(OPEN_PRAYER_KEY)?.let { key ->
+            openPrayer(key, savedState.get<Int>(OPEN_PRAYER_OFFSET), restoring = true)
+        }
+    }
+
     companion object {
+        private const val OPEN_PRAYER_KEY = "open_prayer"
+        private const val OPEN_PRAYER_OFFSET = "open_prayer_offset"
         private const val TAG = "AgpeyaViewModel"
     }
 }

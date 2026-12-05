@@ -27,8 +27,8 @@ class EventsViewModel(application: Application) : AndroidViewModel(application) 
     private val usage = EventUsageGuard(application)
     val configured = cloud.configured
     /** Gathering sharing switched off remotely; saved reminders keep working offline. */
-    val paused = configured && !cloud.enabled
-    val available = configured && !paused
+    val paused: Boolean get() = configured && !cloud.enabled
+    val available: Boolean get() = configured && !paused
     internal val limits: EventLimits get() = EventLimits.current(getApplication())
     private val _events = MutableStateFlow<List<JoinedEvent>>(emptyList())
     val events = _events.asStateFlow()
@@ -140,7 +140,7 @@ class EventsViewModel(application: Application) : AndroidViewModel(application) 
     fun save(draft: EventDraft, previous: PrayerEvent?, onSaved: () -> Unit) = action {
         if (draft.startsAt <= System.currentTimeMillis()) throw EventValidationException(R.string.events_future_start)
         val local = store.current()
-        if (previous == null && local.size >= MAX_EVENTS) throw EventValidationException(R.string.events_max_events)
+        if (previous == null && local.activeCount() >= MAX_EVENTS) throw EventValidationException(R.string.events_max_events)
         val uid = cloud.authenticate()
         _userId.value = uid
         if (previous != null && previous.hostId != uid) throw EventValidationException(R.string.events_host_edit_only)
@@ -162,7 +162,7 @@ class EventsViewModel(application: Application) : AndroidViewModel(application) 
         val id = PrayerEvent.invitationCode(code)
         val local = store.current()
         if (local.any { it.event.id == id }) throw EventValidationException(R.string.events_already_joined)
-        if (local.size >= MAX_EVENTS) throw EventValidationException(R.string.events_max_events)
+        if (local.activeCount() >= MAX_EVENTS) throw EventValidationException(R.string.events_max_events)
         _userId.value = cloud.authenticate()
         val event = cloud.fetch(id) ?: throw EventStateException(R.string.events_not_found)
         if (event.cancelled || event.endsAt <= System.currentTimeMillis())
@@ -192,5 +192,11 @@ class EventsViewModel(application: Application) : AndroidViewModel(application) 
 
     companion object {
         private const val MAX_EVENTS = 20
+
+        /** Ended and cancelled events do not count toward the limit. */
+        private fun List<JoinedEvent>.activeCount(): Int {
+            val now = System.currentTimeMillis()
+            return count { !it.event.cancelled && it.event.endsAt >= now }
+        }
     }
 }

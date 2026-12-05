@@ -26,7 +26,7 @@ data class PrayerEvent(
         if (startsAt !in 1..MAX_TIMESTAMP) throw EventValidationException(R.string.events_invalid_start)
         if (prayers.size !in 1..9 || prayers.map { it.key }.distinct().size != prayers.size)
             throw EventValidationException(R.string.events_invalid_prayer_selection)
-        if (!prayers.all { PrayerCatalog.isCanonical(it.key) && it.offsetMinutes in 0..1440 })
+        if (!prayers.all { PrayerCatalog.isGatheringPrayer(it.key) && it.offsetMinutes in 0..1440 })
             throw EventValidationException(R.string.events_invalid_prayer_offset)
         if (!prayers.zipWithNext().all { (a, b) -> a.offsetMinutes <= b.offsetMinutes })
             throw EventValidationException(R.string.events_invalid_prayer_order)

@@ -29,6 +29,7 @@ object SettingsBackup {
                 .put("background", font.background.name)
                 .put("layoutStyle", font.layoutStyle.name)
                 .put("themeMode", font.themeMode.name)
+                .put("hiddenPrayers", JSONArray(font.hiddenPrayers.sorted()))
                 .put("backgroundTransparency", font.backgroundTransparency)
                 .put("backgroundContrast", font.backgroundContrast))
             .put("prayers", JSONArray().apply {
@@ -83,18 +84,19 @@ object SettingsBackup {
                 sequentialOffset = offset,
             )
         }
-        require(restored.size == local.prayers.size &&
-            restored.map { it.key }.toSet() == local.prayers.map { it.key }.toSet()) {
+        val restoredKeys = restored.map { it.key }
+        val requiredKeys = local.prayers.map { it.key }.toSet() - PrayerCatalog.addedAfterBackupV1
+        require(restoredKeys.distinct().size == restoredKeys.size && restoredKeys.containsAll(requiredKeys)) {
             "Settings backup has missing or duplicate prayers"
         }
         return SettingsDraft(
-            prayers = local.prayers.map { prayer -> restored.first { it.key == prayer.key } },
+            prayers = local.prayers.map { prayer -> restored.firstOrNull { it.key == prayer.key } ?: prayer },
             font = ReaderFontSettings(
                 scale = scale,
                 family = ReaderFontFamily.valueOf(font.getString("family")),
                 style = ReaderFontStyle.valueOf(font.getString("style")),
                 color = font.getInt("color"),
-                accentColor = font.optInt("accentColor", DEFAULT_APP_ACCENT_COLOR),
+                accentColor = font.optInt("accentColor", DEFAULT_APP_ACCENT_COLOR) or (0xFF shl 24),
                 uiTextColor = if (font.isNull("uiTextColor")) null else font.getInt("uiTextColor"),
                 surfaceColor = if (font.isNull("surfaceColor")) null else font.getInt("surfaceColor"),
                 cardColor = if (font.isNull("cardColor")) null else font.getInt("cardColor"),
@@ -108,6 +110,10 @@ object SettingsBackup {
                 } ?: AppLayoutStyle.GRID,
                 backgroundTransparency = transparency,
                 backgroundContrast = contrast,
+                hiddenPrayers = font.optJSONArray("hiddenPrayers")?.let { hidden ->
+                    (0 until hidden.length()).map { hidden.getString(it) }
+                        .filter(PrayerCatalog::isCanonical).toSet()
+                }.orEmpty(),
             ).let { restoredFont ->
                 val stored = font.optString("themeMode").let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
                 restoredFont.copy(themeMode = stored ?: legacyThemeMode(restoredFont))

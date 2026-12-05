@@ -6,7 +6,9 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.net.Uri
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import android.os.Build
 import androidx.core.app.ServiceCompat
@@ -21,6 +23,13 @@ internal fun alarmSoundUri(context: Context, soundUri: String?): Uri =
 
 class PrayerAudioService : Service() {
     private var player: MediaPlayer? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var prayerKey: String? = null
+    private var timedOut = false
+    private val stopAfterLimit = Runnable {
+        timedOut = true
+        stopSelf()
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val prayerKey = intent?.getStringExtra(PrayerAlarmReceiver.EXTRA_PRAYER_KEY)
@@ -28,6 +37,8 @@ class PrayerAudioService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
+        this.prayerKey = prayerKey
+        timedOut = false
         val volume = intent.getFloatExtra(EXTRA_VOLUME, 0.7f).coerceIn(0f, 1f)
         val soundUri = intent.getStringExtra(EXTRA_SOUND_URI)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -46,14 +57,24 @@ class PrayerAudioService : Service() {
             )
         }
         startAudio(volume, soundUri)
+        // The sound loops, so it must never outlive the reminder: stop on our own if nobody does.
+        handler.removeCallbacks(stopAfterLimit)
+        handler.postDelayed(stopAfterLimit, MAX_PLAYBACK_MS)
         return START_NOT_STICKY
     }
 
     private fun startAudio(volume: Float, soundUri: String?) {
         player?.release()
-        val alarmUri = alarmSoundUri(this, soundUri)
-        try {
-            player = MediaPlayer().apply {
+        player = null
+        if (soundUri != null && play(alarmSoundUri(this, soundUri), volume)) return
+        // A picked ringtone can be deleted or become unreadable; never let that make the alarm silent.
+        if (!play(alarmSoundUri(this, null), volume)) stopSelf()
+    }
+
+    private fun play(alarmUri: Uri, volume: Float): Boolean {
+        val candidate = MediaPlayer()
+        return try {
+            candidate.apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ALARM)
@@ -66,18 +87,24 @@ class PrayerAudioService : Service() {
                 prepare()
                 start()
             }
+            player = candidate
+            true
         } catch (error: Exception) {
-            Log.e(TAG, "Unable to play the configured alarm sound", error)
-            stopSelf()
+            Log.e(TAG, "Unable to play alarm sound $alarmUri", error)
+            candidate.release()
+            false
         }
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(stopAfterLimit)
         player?.release()
         player = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         getSystemService(android.app.NotificationManager::class.java)
             .cancel(PrayerNotification.NOTIFICATION_ID)
+        // Silenced by the time limit, not by the user: keep the reminder, now dismissible.
+        if (timedOut) prayerKey?.let { PrayerNotification.show(this, it, ongoing = false) }
         super.onDestroy()
     }
 
@@ -88,6 +115,7 @@ class PrayerAudioService : Service() {
         const val EXTRA_VOLUME = "volume"
         const val EXTRA_SOUND_URI = "sound_uri"
         private const val TAG = "PrayerAudioService"
+        internal const val MAX_PLAYBACK_MS = 5 * 60 * 1000L
     }
 }
 

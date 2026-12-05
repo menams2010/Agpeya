@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabaseCorruptException
 import android.util.Base64
 import android.util.Log
 import androidx.annotation.Keep
+import androidx.core.content.edit
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.work.BackoffPolicy
@@ -17,6 +18,9 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import java.util.Calendar
+import java.util.UUID
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -42,7 +46,17 @@ object PrayerContentSync {
     const val PENDING_FILE = "agpeya-pending.db"
     private const val DOWNLOAD_FILE = "agpeya-download.db"
     private const val WORK_NAME = "prayer-content-sync"
+    private const val MANUAL_WORK_NAME = "prayer-content-sync-manual"
     private const val TAG = "PrayerContentSync"
+    internal const val PREFERENCES = "prayer_content_sync"
+    internal const val LAST_CHECK_AT = "last_check_at"
+    private const val LAST_MANUAL_DAY = "last_manual_day"
+
+    /** Worker output: [RESULT_UP_TO_DATE], [RESULT_UPDATED] or [RESULT_FAILED]. */
+    const val RESULT_KEY = "result"
+    const val RESULT_UP_TO_DATE = "up_to_date"
+    const val RESULT_UPDATED = "updated"
+    const val RESULT_FAILED = "failed"
 
     val remoteConfigKey: String get() = "prayer_content_v$PRAYER_DATABASE_VERSION"
     val documentId: String get() = "v$PRAYER_DATABASE_VERSION"
@@ -58,6 +72,42 @@ object PrayerContentSync {
                 .build(),
         )
     }
+
+    /** What the settings screen shows about the installed prayer texts. */
+    data class Status(
+        val lastCheckAt: Long?,
+        val installedVersion: Long,
+        val pendingVersion: Long?,
+        val canSyncToday: Boolean,
+        val available: Boolean,
+    )
+
+    suspend fun status(context: Context): Status = withContext(Dispatchers.IO) {
+        val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        Status(
+            lastCheckAt = preferences.getLong(LAST_CHECK_AT, 0L).takeIf { it > 0L },
+            installedVersion = PrayerDatabase.get(context).prayerDao().getContentVersion()?.toLongOrNull()
+                ?: BUNDLED_CONTENT_VERSION,
+            pendingVersion = pendingVersion(context),
+            canSyncToday = preferences.getInt(LAST_MANUAL_DAY, 0) != today(),
+            available = AgpeyaFirebase.config(context) != null,
+        )
+    }
+
+    /** Checks for new prayer texts now; allowed once per calendar day. Returns the work id, or null. */
+    fun syncNow(context: Context): UUID? {
+        if (AgpeyaFirebase.config(context) == null) return null
+        val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        if (preferences.getInt(LAST_MANUAL_DAY, 0) == today()) return null
+        preferences.edit { putInt(LAST_MANUAL_DAY, today()) }
+        val request = OneTimeWorkRequestBuilder<PrayerContentSyncWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(MANUAL_WORK_NAME, ExistingWorkPolicy.KEEP, request)
+        return request.id
+    }
+
+    private fun today(): Int = Calendar.getInstance().let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) }
 
     /** Must run before Room opens [PRAYER_DATABASE_NAME]. */
     fun applyPending(context: Context) {
@@ -169,12 +219,12 @@ class PrayerContentSyncWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val context = applicationContext
-        val config = AgpeyaFirebase.config(context) ?: return Result.success()
-        val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        val config = AgpeyaFirebase.config(context) ?: return Result.success(workDataOf(PrayerContentSync.RESULT_KEY to PrayerContentSync.RESULT_FAILED))
+        val preferences = context.getSharedPreferences(PrayerContentSync.PREFERENCES, Context.MODE_PRIVATE)
 
         // This is the app's only Remote Config fetch; event settings read the values it activates.
         val remoteConfig = try {
-            AgpeyaRemoteConfig.fetch(context) ?: return Result.success()
+            AgpeyaRemoteConfig.fetch(context) ?: return Result.success(workDataOf(PrayerContentSync.RESULT_KEY to PrayerContentSync.RESULT_FAILED))
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -182,14 +232,14 @@ class PrayerContentSyncWorker(context: Context, parameters: WorkerParameters) :
             return retryOrGiveUp()
         }
         if (!AgpeyaRemoteConfig.boolean(context, AgpeyaRemoteConfig.CONTENT_SYNC_ENABLED, true)) {
-            return Result.success()
+            return Result.success(workDataOf(PrayerContentSync.RESULT_KEY to PrayerContentSync.RESULT_FAILED))
         }
         val available = remoteConfig.getLong(PrayerContentSync.remoteConfigKey)
         val installed = PrayerDatabase.get(context).prayerDao().getContentVersion()?.toLongOrNull()
             ?: PrayerContentSync.BUNDLED_CONTENT_VERSION
         val current = maxOf(installed, PrayerContentSync.pendingVersion(context) ?: 0L)
         if (available <= current || available == preferences.getLong(REJECTED_VERSION, 0L)) {
-            return Result.success()
+            return checked(preferences, PrayerContentSync.RESULT_UP_TO_DATE)
         }
 
         val document = try {
@@ -209,7 +259,7 @@ class PrayerContentSyncWorker(context: Context, parameters: WorkerParameters) :
         return try {
             PrayerContentSync.stage(context, database.second, database.first)
             Log.i(TAG, "Prayer content ${database.first} will be applied on next start")
-            Result.success()
+            checked(preferences, PrayerContentSync.RESULT_UPDATED)
         } catch (error: CancellationException) {
             throw error
         } catch (error: SQLiteDatabaseCorruptException) {
@@ -229,14 +279,20 @@ class PrayerContentSyncWorker(context: Context, parameters: WorkerParameters) :
         // Never download a rejected version again; a fixed publish needs a new version number.
         Log.e(TAG, "Rejected prayer content $version", error)
         preferences.edit().putLong(REJECTED_VERSION, version).apply()
-        return Result.success()
+        return Result.success(workDataOf(PrayerContentSync.RESULT_KEY to PrayerContentSync.RESULT_FAILED))
     }
 
-    private fun retryOrGiveUp(): Result = if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.success()
+    /** Records a completed check so settings can show when the texts were last checked. */
+    private fun checked(preferences: SharedPreferences, result: String): Result {
+        preferences.edit { putLong(PrayerContentSync.LAST_CHECK_AT, System.currentTimeMillis()) }
+        return Result.success(workDataOf(PrayerContentSync.RESULT_KEY to result))
+    }
+
+    private fun retryOrGiveUp(): Result = if (runAttemptCount < MAX_ATTEMPTS) Result.retry()
+        else Result.success(workDataOf(PrayerContentSync.RESULT_KEY to PrayerContentSync.RESULT_FAILED))
 
     companion object {
         private const val TAG = "PrayerContentSync"
-        private const val PREFERENCES = "prayer_content_sync"
         private const val REJECTED_VERSION = "rejected_version"
         private const val MAX_ATTEMPTS = 3
     }

@@ -123,19 +123,15 @@ class EventAlertReceiver : BroadcastReceiver() {
         val result = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                if (intent.action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) {
-                    EventAlerts.restore(context)
-                } else {
-                    val id = intent.getStringExtra("eventId") ?: error("Missing event ID")
-                    val key = intent.getStringExtra("reminderKey") ?: error("Missing reminder key")
-                    val at = intent.getLongExtra("scheduledAt", -1)
-                    val joined = EventStore(context).current().firstOrNull { it.event.id == id }
-                    val reminder = joined?.event?.reminders()?.firstOrNull { it.key == key && it.at == at }
-                    if (joined != null && joined.remindersEnabled && reminder != null &&
-                        at <= System.currentTimeMillis() && System.currentTimeMillis() - at < 3_600_000L
-                    ) {
-                        EventAlerts.notify(context, joined, reminder)
-                    }
+                val id = intent.getStringExtra("eventId") ?: error("Missing event ID")
+                val key = intent.getStringExtra("reminderKey") ?: error("Missing reminder key")
+                val at = intent.getLongExtra("scheduledAt", -1)
+                val joined = EventStore(context).current().firstOrNull { it.event.id == id }
+                val reminder = joined?.event?.reminders()?.firstOrNull { it.key == key && it.at == at }
+                if (joined != null && joined.remindersEnabled && reminder != null &&
+                    at <= System.currentTimeMillis() && System.currentTimeMillis() - at < 3_600_000L
+                ) {
+                    EventAlerts.notify(context, joined, reminder)
                 }
             } catch (error: Exception) {
                 Log.e("EventAlertReceiver", "Unable to deliver event reminder", error)

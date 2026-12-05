@@ -38,6 +38,7 @@
     <string name="core_open_failed">Could not open this prayer. Try again.</string>
     <string name="core_schedule_failed">Could not update prayer reminders. Check permissions and try again.</string>
     <string name="core_channel_prayers">Prayer reminders</string>
+    <string name="core_channel_prayer_sound">Prayer reminder sound</string>
     <string name="core_prayer_due">It is time to pray</string>
     <string name="core_stop_audio">Stop sound</string>
     <string name="backup_waiting">Waiting to back up settings automatically.</string>

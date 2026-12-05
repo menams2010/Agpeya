@@ -39,10 +39,10 @@ class PrayerTranslationPackTest {
 
     @Test
     fun canonicalPsalmSelectionPrecedesTranslation() {
-        val preference = PrayerPreference("Prime", false, "06:00", 0.7f, PsalmMode.FIXED, 1, emptySet(), 0)
+        val preference = PrayerPreference("Prime", false, "06:00", 0.7f, PsalmMode.FIXED, 1, setOf("psalm_01"), 0)
         val selected = PsalmSelector.select(canonical.getValue("Prime"), preference, 1).sections
         val pack = PrayerTranslationPack.fromDatabase(texts, titles, metadata, canonical)
-        assertEquals(listOf("psalm_50", "closing"), selected.map(pack::translate).map { it.key })
+        assertEquals(listOf("psalm_50", "psalm_01", "closing"), selected.map(pack::translate).map { it.key })
     }
 
     @Test
