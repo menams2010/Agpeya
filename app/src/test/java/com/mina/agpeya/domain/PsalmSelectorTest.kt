@@ -69,6 +69,17 @@ class PsalmSelectorTest {
     }
 
     @Test
+    fun fixedModeWithNoMatchingKeysShowsEveryPsalm() {
+        val result = PsalmSelector.select(
+            sections,
+            preference(PsalmMode.FIXED, count = 1).copy(fixedPsalmKeys = setOf("psalm_99")),
+            1,
+        )
+
+        assertEquals(sections, result.sections)
+    }
+
+    @Test
     fun allModeKeepsEverySectionInOrderAndPreservesSequentialOffset() {
         val result = PsalmSelector.select(
             sections,

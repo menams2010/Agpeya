@@ -11,10 +11,11 @@ data class PsalmSelection(
 )
 
 object PsalmSelector {
-    private const val PRE_PRAYER_PSALM_TITLE = "المزمور الخمسون"
+    /** Psalm 50 opens every hour and is never part of the selectable psalms. */
+    private const val PRE_PRAYER_PSALM_KEY = "psalm_50"
 
     fun isSelectablePsalm(section: PrayerSection): Boolean =
-        section.key.startsWith("psalm_") && section.title != PRE_PRAYER_PSALM_TITLE
+        section.key.startsWith("psalm_") && section.key != PRE_PRAYER_PSALM_KEY
 
     fun select(
         sections: List<PrayerSection>,
@@ -32,7 +33,8 @@ object PsalmSelector {
                 val startOffset = preference.sequentialOffset % psalms.size
                 psalms.drop(startOffset).take(count)
             }
-            PsalmMode.FIXED -> psalms.filter { it.key in preference.fixedPsalmKeys }
+            // A fixed choice that matches none of this hour's psalms falls back to all of them.
+            PsalmMode.FIXED -> psalms.filter { it.key in preference.fixedPsalmKeys }.ifEmpty { psalms }
             PsalmMode.ALL -> psalms
         }
         val nextOffset = if (preference.psalmMode == PsalmMode.SEQUENTIAL) {
@@ -44,7 +46,7 @@ object PsalmSelector {
         val selectedIds = selected.mapTo(mutableSetOf()) { it.id }
         val result = sections.filter { section ->
             !section.key.startsWith("psalm_") ||
-                section.title == PRE_PRAYER_PSALM_TITLE ||
+                section.key == PRE_PRAYER_PSALM_KEY ||
                 section.id in selectedIds
         }
         return PsalmSelection(result, nextOffset)

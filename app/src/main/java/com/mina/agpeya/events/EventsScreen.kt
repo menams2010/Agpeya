@@ -365,7 +365,7 @@ private fun EventEditor(
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
-    val catalog = PrayerCatalog.canonicalPrayers
+    val catalog = PrayerCatalog.gatheringPrayers
     var title by rememberSaveable(previous?.id) { mutableStateOf(previous?.title ?: "") }
     var startsAt by rememberSaveable(previous?.id) {
         mutableStateOf(previous?.startsAt ?: Calendar.getInstance().apply {

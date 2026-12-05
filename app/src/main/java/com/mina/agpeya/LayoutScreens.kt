@@ -1,5 +1,6 @@
 package com.mina.agpeya
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -84,6 +85,8 @@ import com.mina.agpeya.data.PrayerCatalog
 import com.mina.agpeya.data.PrayerPreference
 import com.mina.agpeya.data.ReaderFontSettings
 import com.mina.agpeya.data.ThemeMode
+import com.mina.agpeya.data.PrayerSpec
+import com.mina.agpeya.data.homePrayers
 import androidx.compose.ui.graphics.luminance
 import kotlinx.coroutines.delay
 import java.text.DateFormat
@@ -141,15 +144,15 @@ private fun nowMinutes(): Int = Calendar.getInstance().let {
 }
 
 @Composable
-private fun rememberDaySchedule(prayers: List<PrayerPreference>): DaySchedule {
+private fun rememberDaySchedule(prayers: List<PrayerPreference>, shown: List<PrayerSpec>): DaySchedule {
     val now by produceState(nowMinutes()) {
         while (true) {
             delay(30_000)
             value = nowMinutes()
         }
     }
-    val times = remember(prayers) {
-        PrayerCatalog.canonicalPrayers.map { spec ->
+    val times = remember(prayers, shown) {
+        shown.map { spec ->
             spec.key to (prayers.firstOrNull { it.key == spec.key }?.time ?: spec.defaultTime)
         }
     }
@@ -205,15 +208,20 @@ internal fun LayoutHomeScreen(
     onOpenEvents: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (layout == AppLayoutStyle.GRID) {
+        HomeScreen(onOpenPrayer, onPrayerSettings, fontSettings, modifier)
+        return
+    }
+    val schedule = rememberDaySchedule(prayers, fontSettings.homePrayers)
     when (layout) {
-        AppLayoutStyle.GRID -> HomeScreen(onOpenPrayer, onPrayerSettings, fontSettings, modifier)
-        AppLayoutStyle.TODAY -> TodayHome(rememberDaySchedule(prayers), onOpenPrayer, onOpenEvents, modifier)
-        AppLayoutStyle.IMMERSIVE -> ImmersiveHome(rememberDaySchedule(prayers), onOpenPrayer, modifier)
-        AppLayoutStyle.PRAYER_BOOK -> PrayerBookHome(rememberDaySchedule(prayers), onOpenPrayer, onPrayerSettings, modifier)
-        AppLayoutStyle.DASHBOARD -> DashboardHome(rememberDaySchedule(prayers), onOpenPrayer, onOpenEvents, modifier)
-        AppLayoutStyle.MINIMAL -> MinimalHome(rememberDaySchedule(prayers), onOpenPrayer, modifier)
-        AppLayoutStyle.DAY_CLOCK -> DayClockHome(rememberDaySchedule(prayers), onOpenPrayer, modifier)
-        AppLayoutStyle.GOLD_NIGHT -> GoldNightHome(rememberDaySchedule(prayers), onOpenPrayer, onOpenEvents, modifier)
+        AppLayoutStyle.GRID -> Unit
+        AppLayoutStyle.TODAY -> TodayHome(schedule, onOpenPrayer, onOpenEvents, modifier)
+        AppLayoutStyle.IMMERSIVE -> ImmersiveHome(schedule, onOpenPrayer, modifier)
+        AppLayoutStyle.PRAYER_BOOK -> PrayerBookHome(schedule, onOpenPrayer, onPrayerSettings, modifier)
+        AppLayoutStyle.DASHBOARD -> DashboardHome(schedule, onOpenPrayer, onOpenEvents, modifier)
+        AppLayoutStyle.MINIMAL -> MinimalHome(schedule, onOpenPrayer, modifier)
+        AppLayoutStyle.DAY_CLOCK -> DayClockHome(schedule, onOpenPrayer, modifier)
+        AppLayoutStyle.GOLD_NIGHT -> GoldNightHome(schedule, onOpenPrayer, onOpenEvents, modifier)
     }
 }
 
@@ -903,23 +911,19 @@ private fun GoldNightHome(
     }
 }
 
-/** Tab icon: a real gear for the settings tab (id 1), the text glyph for the others. */
+/** Tab icon; the tab's text label beside it names it for screen readers. */
 @Composable
-private fun TabIcon(tab: Int, glyph: String, color: Color) {
-    if (tab == 1) {
-        Icon(
-            painterResource(R.drawable.ic_settings_gear),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(22.dp),
-        )
-    } else {
-        Text(glyph, color = color)
-    }
+private fun TabIcon(@DrawableRes icon: Int, color: Color) {
+    Icon(
+        painterResource(icon),
+        contentDescription = null,
+        tint = color,
+        modifier = Modifier.size(22.dp),
+    )
 }
 
 @Composable
-private fun GoldNightBottomBar(tabs: List<Triple<Int, String, Int>>, selectedTab: Int, onSelect: (Int) -> Unit) {
+private fun GoldNightBottomBar(tabs: List<Triple<Int, Int, Int>>, selectedTab: Int, onSelect: (Int) -> Unit) {
     val gold = MaterialTheme.colorScheme.primary
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
@@ -927,7 +931,7 @@ private fun GoldNightBottomBar(tabs: List<Triple<Int, String, Int>>, selectedTab
             .padding(vertical = LayoutSpacing.Text),
         verticalAlignment = Alignment.Bottom,
     ) {
-        tabs.forEach { (tab, glyph, label) ->
+        tabs.forEach { (tab, icon, label) ->
             val selected = selectedTab == tab
             Column(
                 Modifier.weight(1f).selectable(selected = selected, role = Role.Tab, onClick = { onSelect(tab) })
@@ -946,7 +950,7 @@ private fun GoldNightBottomBar(tabs: List<Triple<Int, String, Int>>, selectedTab
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    TabIcon(tab, glyph, if (selected) gold else MaterialTheme.colorScheme.onSurface)
+                    TabIcon(icon, if (selected) gold else MaterialTheme.colorScheme.onSurface)
                 }
                 Text(
                     stringResource(label),
@@ -966,9 +970,9 @@ internal fun LayoutBottomBar(
     onSelect: (Int) -> Unit,
 ) {
     val tabs = listOf(
-        Triple(0, "☼", R.string.ui_prayers),
-        Triple(2, "+", R.string.ui_prayer_events),
-        Triple(1, "⚙", R.string.ui_settings),
+        Triple(0, R.drawable.ic_prayers, R.string.ui_prayers),
+        Triple(2, R.drawable.ic_event, R.string.ui_prayer_events),
+        Triple(1, R.drawable.ic_settings_gear, R.string.ui_settings),
     )
     when (layout) {
         AppLayoutStyle.GOLD_NIGHT -> GoldNightBottomBar(tabs, selectedTab, onSelect)
@@ -982,7 +986,7 @@ internal fun LayoutBottomBar(
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                tabs.forEach { (tab, glyph, label) ->
+                tabs.forEach { (tab, icon, label) ->
                     val selected = selectedTab == tab
                     TextButton(
                         onClick = { onSelect(tab) },
@@ -990,8 +994,12 @@ internal fun LayoutBottomBar(
                             if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
                         ),
                     ) {
+                        if (layout != AppLayoutStyle.MINIMAL) {
+                            TabIcon(icon, MaterialTheme.colorScheme.onSurface)
+                            Spacer(Modifier.width(8.dp))
+                        }
                         Text(
-                            if (layout == AppLayoutStyle.MINIMAL) stringResource(label) else "$glyph  ${stringResource(label)}",
+                            stringResource(label),
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = if (selected) FontWeight.Bold else null,
                         )
@@ -1011,11 +1019,11 @@ internal fun LayoutBottomBar(
                 indicatorColor = if (bookStyle) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.surfaceVariant,
             )
             NavigationBar(containerColor = container, contentColor = content) {
-                tabs.forEach { (tab, glyph, label) ->
+                tabs.forEach { (tab, icon, label) ->
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = { onSelect(tab) },
-                        icon = { TabIcon(tab, glyph, LocalContentColor.current) },
+                        icon = { TabIcon(icon, LocalContentColor.current) },
                         label = { Text(stringResource(label)) },
                         colors = colors,
                     )

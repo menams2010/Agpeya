@@ -144,14 +144,14 @@ internal fun PrayerEvent.toCloudFields(): Map<String, Any> = mapOf(
 internal fun prayerEventFromCloudFields(id: String, fields: Map<String, Any?>): PrayerEvent {
     val rawPrayers = fields["prayers"] as? Map<*, *>
         ?: throw EventValidationException(R.string.events_invalid_prayer_data)
-    if (!rawPrayers.keys.all { it is String && PrayerCatalog.isCanonical(it) })
+    if (!rawPrayers.keys.all { it is String && PrayerCatalog.isGatheringPrayer(it) })
         throw EventValidationException(R.string.events_invalid_prayer_data)
     return PrayerEvent(
         id = id,
         hostId = checkNotNull(fields["hostId"] as? String),
         title = checkNotNull(fields["title"] as? String),
         startsAt = checkNotNull(fields["startsAt"].asExactLong()),
-        prayers = PrayerCatalog.canonicalPrayers.mapNotNull { prayer ->
+        prayers = PrayerCatalog.gatheringPrayers.mapNotNull { prayer ->
             if (!rawPrayers.containsKey(prayer.key)) return@mapNotNull null
             val offset = rawPrayers[prayer.key].asExactLong()
                 ?: throw EventValidationException(R.string.events_invalid_offset)

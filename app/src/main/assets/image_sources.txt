@@ -7,12 +7,6 @@ These images are not claimed to be public domain or Apache-licensed.
 Confirm redistribution rights before publishing the application.
 
 Crop coordinates (x, y):
-prayer_resurrection.png: 66, 255
-prayer_pentecost.png: 286, 255
-prayer_crucifixion.png: 506, 255
-prayer_ninth_hour.png: 66, 530
-prayer_descent.png: 286, 530
-prayer_entombment.png: 506, 530
 prayer_veil.png: 66, 805
 prayer_midnight_icon.png: 286, 805
 prayer_other.png: 506, 805
