@@ -21,7 +21,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,7 +36,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
@@ -47,8 +52,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -69,6 +77,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -77,6 +86,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Brush
@@ -96,14 +106,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.mina.agpeya.alarm.PrayerNotification
+import com.mina.agpeya.data.AppLayoutStyle
+import com.mina.agpeya.data.ThemeMode
+import androidx.compose.foundation.isSystemInDarkTheme
 import com.mina.agpeya.data.PrayerCatalog
 import com.mina.agpeya.data.PrayerPreference
 import com.mina.agpeya.data.PrayerSection
@@ -119,6 +135,9 @@ import com.mina.agpeya.events.EventsScreen
 import com.mina.agpeya.events.EventsViewModel
 import java.util.Locale
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val viewModel: AgpeyaViewModel by viewModels()
@@ -140,6 +159,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             val language by viewModel.appLanguage.collectAsState()
             val appearance by viewModel.readerFontSettings.collectAsState()
+            val settingsDraft by viewModel.settingsDraft.collectAsState()
+            val themeAppearance = settingsDraft?.font ?: appearance
+            val importedFont = remember(themeAppearance.importedFont) {
+                loadImportedFont(this@MainActivity, themeAppearance.importedFont)
+            }
             LaunchedEffect(language) {
                 if (resources.configuration.locales[0].language !=
                     com.mina.agpeya.data.contextForLanguage(this@MainActivity, language)
@@ -149,12 +173,20 @@ class MainActivity : ComponentActivity() {
                     recreate()
                 }
             }
-            AgpeyaTheme(Color(appearance.color)) {
+            val fontUnavailable = themeAppearance.importedFont != null && importedFont == null
+            AgpeyaTheme(
+                textColor = Color(themeAppearance.uiTextColor ?: themeAppearance.color),
+                accentColor = Color(themeAppearance.accentColor),
+                surfaceColor = themeAppearance.surfaceColor?.let(::Color),
+                cardColor = themeAppearance.cardColor?.let(::Color),
+                fontFamily = importedFont,
+            ) {
                 AgpeyaApp(
                     viewModel = viewModel,
                     initialPrayerKey = intent.getStringExtra(PrayerNotification.EXTRA_OPEN_PRAYER),
                     eventsViewModel = eventsViewModel,
                     initialEvents = intent.getBooleanExtra(EventAlerts.EXTRA_OPEN_EVENTS, false),
+                    fontUnavailable = fontUnavailable,
                 )
             }
         }
@@ -168,6 +200,7 @@ private fun AgpeyaApp(
     initialPrayerKey: String?,
     eventsViewModel: EventsViewModel,
     initialEvents: Boolean,
+    fontUnavailable: Boolean,
 ) {
     val context = LocalContext.current
     val alarmSoundTitle = stringResource(R.string.ui_choose_alarm_sound)
@@ -183,11 +216,17 @@ private fun AgpeyaApp(
     val settingsChanged by viewModel.settingsChanged.collectAsState()
     val pagedReading by viewModel.pagedReading.collectAsState()
     val readerFontSettings by viewModel.readerFontSettings.collectAsState()
+    val systemDark = isSystemInDarkTheme()
+    LaunchedEffect(systemDark) { viewModel.syncAutoTheme(systemDark) }
+    val prayerSettings by viewModel.settings.collectAsState()
     val groups by viewModel.groups.collectAsState()
     val psalmsByPrayer by viewModel.psalmsByPrayer.collectAsState()
     val reading by viewModel.reading.collectAsState()
     val error by viewModel.error.collectAsState()
     val snackbars = remember { SnackbarHostState() }
+    LaunchedEffect(fontUnavailable) {
+        if (fontUnavailable) snackbars.showSnackbar(context.getString(R.string.ui_font_unavailable))
+    }
     val eventMessage by eventsViewModel.message.collectAsState()
     LaunchedEffect(eventMessage) {
         eventMessage?.let {
@@ -205,6 +244,7 @@ private fun AgpeyaApp(
     var settingsPrayer by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingPrayer by rememberSaveable { mutableStateOf(initialPrayerKey) }
     var pendingSoundPrayer by rememberSaveable { mutableStateOf<String?>(null) }
+    var photoPalette by remember { mutableStateOf(emptyList<Int>()) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val sectionsDrawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -266,6 +306,39 @@ private fun AgpeyaApp(
         }
         pendingSoundPrayer = null
     }
+    val themePhotoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    photoPalette = withContext(Dispatchers.IO) {
+                        extractPhotoPalette(context.contentResolver, uri)
+                    }.also { require(it.isNotEmpty()) { "No usable colors were found in the selected photo" } }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    android.util.Log.e("ThemeStudio", "Unable to create a palette from the selected photo", error)
+                    snackbars.showSnackbar(context.getString(R.string.ui_theme_photo_error))
+                }
+            }
+        }
+    }
+    val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val name = withContext(Dispatchers.IO) { importFont(context, uri) }
+                    viewModel.setImportedFont(name)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    android.util.Log.e("ImportedFont", "Unable to import font", error)
+                    snackbars.showSnackbar(context.getString(R.string.ui_font_import_error))
+                }
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -308,11 +381,32 @@ private fun AgpeyaApp(
 
     val appLayoutDirection = LocalLayoutDirection.current
     CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection) {
+              Box(Modifier.fillMaxSize()) {
+                Image(
+                    painter = painterResource(readerFontSettings.background.image),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    colorFilter = backgroundContrastFilter(readerFontSettings.backgroundContrast),
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Color(readerFontSettings.overlayColor).copy(alpha = readerFontSettings.backgroundTransparency),
+                    ),
+                )
                 Scaffold(
                     containerColor = Color.Transparent,
                     topBar = {
                         TopAppBar(
-                            title = { Text(reading?.prayer?.title ?: stringResource(R.string.ui_agpeya)) },
+                            title = {
+                                Text(
+                                    when {
+                                        reading != null -> reading!!.prayer.title
+                                        selectedTab == 1 -> stringResource(R.string.ui_settings)
+                                        else -> stringResource(R.string.ui_agpeya)
+                                    },
+                                )
+                            },
                             navigationIcon = {
                                 if (reading != null) {
                                     IconButton(onClick = {
@@ -327,6 +421,18 @@ private fun AgpeyaApp(
                                         Icon(
                                             painterResource(R.drawable.ic_menu),
                                             contentDescription = stringResource(R.string.ui_prayer_sections),
+                                        )
+                                    }
+                                } else if (selectedTab == 1) {
+                                    IconButton(onClick = {
+                                        navigate {
+                                            selectedTab = 0
+                                            settingsPrayer = null
+                                        }
+                                    }) {
+                                        Icon(
+                                            painterResource(R.drawable.ic_arrow_back),
+                                            contentDescription = stringResource(R.string.ui_back),
                                         )
                                     }
                                 }
@@ -356,29 +462,18 @@ private fun AgpeyaApp(
                     },
                     bottomBar = {
                         if (reading == null) {
-                            NavigationBar {
-                                NavigationBarItem(
-                                    selected = selectedTab == 0,
-                                    onClick = { navigate { selectedTab = 0 } },
-                                    icon = { Text("☼") },
-                                    label = { Text(stringResource(R.string.ui_prayers)) },
-                                )
-                                NavigationBarItem(
-                                    selected = selectedTab == 2,
-                                    onClick = { navigate { selectedTab = 2 } },
-                                    icon = { Text("+") },
-                                    label = { Text(stringResource(R.string.ui_prayer_events)) },
-                                )
-                                NavigationBarItem(
-                                    selected = selectedTab == 1,
-                                    onClick = {
+                            LayoutBottomBar(
+                                layout = (settingsDraft?.font ?: readerFontSettings).layoutStyle,
+                                selectedTab = selectedTab,
+                                onSelect = { tab ->
+                                    if (tab == 1) {
                                         settingsPrayer = null
                                         selectedTab = 1
-                                    },
-                                    icon = { Text("⚙") },
-                                    label = { Text(stringResource(R.string.ui_settings)) },
-                                )
-                            }
+                                    } else {
+                                        navigate { selectedTab = tab }
+                                    }
+                                },
+                            )
                         }
                     },
                     snackbarHost = { MessageTheme { SnackbarHost(snackbars) } },
@@ -403,18 +498,6 @@ private fun AgpeyaApp(
                         ) {
                     CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection) {
                     Box(Modifier.fillMaxSize()) {
-                        Image(
-                            painter = painterResource(readerFontSettings.background.image),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            colorFilter = backgroundContrastFilter(readerFontSettings.backgroundContrast),
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        Box(
-                            Modifier.fillMaxSize().background(
-                                Color.Black.copy(alpha = readerFontSettings.backgroundTransparency),
-                            ),
-                        )
                         when {
                             reading != null -> ReadingScreen(
                                 reading!!,
@@ -423,18 +506,22 @@ private fun AgpeyaApp(
                                 readerFontSettings,
                                 Modifier,
                             )
-                            selectedTab == 0 -> HomeScreen(
+                            selectedTab == 0 -> LayoutHomeScreen(
+                                layout = readerFontSettings.layoutStyle,
+                                prayers = prayerSettings,
+                                fontSettings = readerFontSettings,
                                 onOpenPrayer = viewModel::openPrayer,
                                 onPrayerSettings = { prayerKey ->
                                     settingsPrayer = prayerKey
                                     selectedTab = 1
                                 },
-                                fontSettings = readerFontSettings,
+                                onOpenEvents = { navigate { selectedTab = 2 } },
                                 modifier = Modifier,
                             )
                             selectedTab == 2 -> EventsScreen(
                                 viewModel = eventsViewModel,
                                 onOpenPrayer = viewModel::openPrayer,
+                                fontSettings = readerFontSettings,
                             )
                             settingsDraft == null -> Box(
                                 Modifier.fillMaxSize(),
@@ -457,7 +544,18 @@ private fun AgpeyaApp(
                                 onReaderFontFamilyChanged = viewModel::setReaderFontFamily,
                                 onReaderFontStyleChanged = viewModel::setReaderFontStyle,
                                 onReaderFontColorChanged = viewModel::setReaderFontColor,
+                                onAccentColorChanged = viewModel::setAppAccentColor,
+                                onSuggestedInterfaceTheme = viewModel::setSuggestedInterfaceTheme,
+                                onSuggestedReadingStyle = viewModel::setSuggestedReadingStyle,
+                                onUiTextColorChanged = viewModel::setUiTextColor,
+                                onSurfaceColorChanged = viewModel::setSurfaceColor,
+                                onCardColorChanged = viewModel::setCardColor,
+                                onOverlayColorChanged = viewModel::setOverlayColor,
+                                onChooseFont = { fontPicker.launch("*/*") },
                                 onReaderShadowColorChanged = viewModel::setReaderShadowColor,
+                                onReaderShadowEnabledChanged = viewModel::setReaderShadowEnabled,
+                                photoPalette = photoPalette,
+                                onChooseThemePhoto = { themePhotoPicker.launch("image/*") },
                                 onBackgroundTransparencyChanged = viewModel::setBackgroundTransparency,
                                 onBackgroundContrastChanged = viewModel::setBackgroundContrast,
                                 onBackgroundChanged = viewModel::setBackground,
@@ -497,6 +595,8 @@ private fun AgpeyaApp(
                                 onBackup = { viewModel.requestSettingsSync(SettingsSyncAction.BACKUP) },
                                 onRestore = { viewModel.requestSettingsSync(SettingsSyncAction.RESTORE) },
                                 prayerKey = settingsPrayer,
+                                onLayoutStyleChanged = { viewModel.setLayoutStyle(it, systemDark) },
+                                onThemeModeChanged = { viewModel.setThemeMode(it, systemDark) },
                                 modifier = Modifier,
                             )
                         }
@@ -505,8 +605,103 @@ private fun AgpeyaApp(
                         }
                     }
                 }
+              }
     }
 }
+
+@Composable
+private fun SettingsCategoryRow(
+    category: SettingsCategory,
+    showGlyph: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        if (showGlyph) {
+            Box(
+                Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(category.glyph, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(category.title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(category.description), style = MaterialTheme.typography.bodySmall)
+        }
+        Text("›", style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+@Composable
+private fun SettingsCategoryCard(
+    category: SettingsCategory,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Card(onClick = onClick, modifier = modifier) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                Modifier.size(56.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    category.glyph,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            }
+            Text(
+                stringResource(category.title),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                stringResource(category.description),
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsSectionHeader(
+    title: String,
+    onBack: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(readableHeadingSurface(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.surface))
+            .padding(end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(
+                painterResource(R.drawable.ic_arrow_back),
+                contentDescription = stringResource(R.string.ui_back),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+private data class SettingsCategory(
+    val id: String,
+    val title: Int,
+    val description: Int,
+    val glyph: String,
+)
 
 @Composable
 private fun SettingsScreen(
@@ -526,7 +721,18 @@ private fun SettingsScreen(
     onReaderFontFamilyChanged: (ReaderFontFamily) -> Unit,
     onReaderFontStyleChanged: (ReaderFontStyle) -> Unit,
     onReaderFontColorChanged: (Int) -> Unit,
+    onAccentColorChanged: (Int) -> Unit,
+    onSuggestedInterfaceTheme: (SuggestedInterfaceTheme) -> Unit,
+    onSuggestedReadingStyle: (SuggestedReadingStyle) -> Unit,
+    onUiTextColorChanged: (Int?) -> Unit,
+    onSurfaceColorChanged: (Int?) -> Unit,
+    onCardColorChanged: (Int?) -> Unit,
+    onOverlayColorChanged: (Int) -> Unit,
+    onChooseFont: () -> Unit,
     onReaderShadowColorChanged: (Int?) -> Unit,
+    onReaderShadowEnabledChanged: (Boolean) -> Unit,
+    photoPalette: List<Int>,
+    onChooseThemePhoto: () -> Unit,
     onBackgroundTransparencyChanged: (Float) -> Unit,
     onBackgroundContrastChanged: (Float) -> Unit,
     onBackgroundChanged: (ReaderBackground) -> Unit,
@@ -549,11 +755,30 @@ private fun SettingsScreen(
     onBackup: () -> Unit,
     onRestore: () -> Unit,
     prayerKey: String?,
+    onLayoutStyleChanged: (AppLayoutStyle) -> Unit,
+    onThemeModeChanged: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    var expandedPrayer by rememberSaveable(prayerKey) { mutableStateOf(prayerKey) }
-    var generalExpanded by rememberSaveable { mutableStateOf(false) }
+    var selectedSettingsSection by rememberSaveable(prayerKey) {
+        mutableStateOf(if (prayerKey == null) null else "prayers")
+    }
+    var selectedPrayerKey by rememberSaveable(prayerKey) { mutableStateOf(prayerKey) }
+    var openedFromPrayer by rememberSaveable(prayerKey) { mutableStateOf(prayerKey != null) }
+    var showAppearancePreview by rememberSaveable { mutableStateOf(false) }
+    var showOverlayColorPicker by rememberSaveable { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(selectedSettingsSection, selectedPrayerKey) { listState.scrollToItem(0) }
+    fun backFromSection() {
+        if (selectedSettingsSection == "prayers" && selectedPrayerKey != null && !openedFromPrayer) {
+            selectedPrayerKey = null
+        } else {
+            selectedSettingsSection = null
+            selectedPrayerKey = null
+            openedFromPrayer = false
+        }
+    }
+    BackHandler(enabled = selectedSettingsSection != null) { backFromSection() }
     Column(modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp),
@@ -563,46 +788,119 @@ private fun SettingsScreen(
             AppButton(onClick = onSave, enabled = changed && !saving) {
                 Text(if (saving && !syncing) stringResource(R.string.ui_saving) else stringResource(R.string.ui_save))
             }
-            OutlinedButton(onClick = onCancel, enabled = changed && !saving) { Text(stringResource(R.string.ui_cancel)) }
+            OutlinedButton(
+                onClick = onCancel,
+                enabled = changed && !saving,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                ),
+            ) { Text(stringResource(R.string.ui_cancel)) }
             Text(
                 if (changed) stringResource(R.string.ui_unsaved_changes) else stringResource(R.string.ui_saved_settings),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+        if (selectedSettingsSection == "theme") {
+            Box(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                OutlinedButton(
+                    onClick = { showAppearancePreview = true },
+                    enabled = !saving,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.ui_full_preview))
+                }
+            }
+        }
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
+            state = listState,
             userScrollEnabled = !saving,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(top = LayoutSpacing.Section, bottom = LayoutSpacing.Bottom),
+            verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
         ) {
-            item {
-                Text(
-                    stringResource(R.string.ui_alarm_psalm_settings),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            if (selectedSettingsSection == null) {
+                val categories = listOf(
+                    SettingsCategory("theme", R.string.ui_theme_appearance, R.string.ui_theme_appearance_help, "◉"),
+                    SettingsCategory("preferences", R.string.ui_app_preferences, R.string.ui_app_preferences_help, "⚙"),
+                    SettingsCategory("prayers", R.string.ui_prayer_schedule_settings, R.string.ui_prayer_schedule_help, "◷"),
+                    SettingsCategory("backup", R.string.ui_backup_section, R.string.ui_backup_section_help, "↻"),
                 )
-            }
-            item {
-                Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                    TextButton(
-                        onClick = { generalExpanded = !generalExpanded },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(if (generalExpanded) "−" else "+")
-                            Text(stringResource(R.string.ui_general_settings), textAlign = TextAlign.Start)
+                val layoutStyle = readerFontSettings.layoutStyle
+                if (layoutStyle == AppLayoutStyle.DAY_CLOCK || layoutStyle == AppLayoutStyle.DASHBOARD) {
+                    item {
+                        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(stringResource(R.string.ui_app_layout), style = MaterialTheme.typography.titleMedium)
+                                LayoutChoices(layoutStyle, onLayoutStyleChanged, enabled = !saving)
+                                ThemeModeSwitch(readerFontSettings.themeMode, onThemeModeChanged, enabled = !saving)
+                            }
                         }
                     }
-                    if (generalExpanded) {
-                        Column(
-                            Modifier.padding(bottom = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
+                }
+                if (layoutStyle == AppLayoutStyle.TODAY || layoutStyle == AppLayoutStyle.PRAYER_BOOK ||
+                    layoutStyle == AppLayoutStyle.MINIMAL || layoutStyle == AppLayoutStyle.DAY_CLOCK
+                ) {
+                    item {
+                        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                            categories.forEachIndexed { index, category ->
+                                SettingsCategoryRow(
+                                    category = category,
+                                    showGlyph = layoutStyle != AppLayoutStyle.MINIMAL,
+                                    onClick = { selectedSettingsSection = category.id },
+                                )
+                                if (index < categories.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                            }
+                        }
+                    }
+                } else items(categories.chunked(2)) { rowCategories ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
+                    ) {
+                        rowCategories.forEach { category ->
+                            SettingsCategoryCard(
+                                category = category,
+                                modifier = Modifier.weight(1f),
+                                onClick = { selectedSettingsSection = category.id },
+                            )
+                        }
+                        if (rowCategories.size == 1) {
+                            Box(Modifier.weight(1f))
+                        }
+                    }
+                }
+            } else {
+                item {
+                    SettingsSectionHeader(
+                        title = when (selectedSettingsSection) {
+                            "theme" -> stringResource(R.string.ui_theme_appearance)
+                            "preferences" -> stringResource(R.string.ui_app_preferences)
+                            "backup" -> stringResource(R.string.ui_backup_section)
+                            else -> selectedPrayerKey?.let { PrayerCatalog.titleFor(it, context) }
+                                ?: stringResource(R.string.ui_prayer_schedule_settings)
+                        },
+                        onBack = ::backFromSection,
+                    )
+                }
+            }
+            if (selectedSettingsSection == "theme" ||
+                selectedSettingsSection == "preferences" ||
+                selectedSettingsSection == "backup"
+            ) {
+            item {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
+                ) {
+                    if (selectedSettingsSection == "preferences") {
                             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                                Column(Modifier.padding(18.dp)) {
+                                Column(
+                                    Modifier.padding(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
                                     Text(stringResource(R.string.ui_app_language), style = MaterialTheme.typography.titleMedium)
                                     PrayerLanguage.entries.forEach { language ->
                                         val enabled = language in availableLanguages && !saving
@@ -623,10 +921,7 @@ private fun SettingsScreen(
                                     if (PrayerLanguage.ENGLISH !in availableLanguages) {
                                         Text(stringResource(R.string.ui_english_unavailable))
                                     }
-                                }
-                            }
-                            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                                Column(Modifier.padding(18.dp)) {
+                                    HorizontalDivider()
                                     Text(stringResource(R.string.ui_reading_style), style = MaterialTheme.typography.titleMedium)
                                     listOf(false to stringResource(R.string.ui_continuous_scroll), true to stringResource(R.string.ui_page_by_page)).forEach { (paged, label) ->
                                         Row(
@@ -642,14 +937,25 @@ private fun SettingsScreen(
                                     }
                                 }
                             }
-                            ReaderFontSettingsCard(
-                                settings = readerFontSettings,
-                                onScaleChanged = onReaderFontScaleChanged,
-                                onFamilyChanged = onReaderFontFamilyChanged,
-                                onStyleChanged = onReaderFontStyleChanged,
-                                onColorChanged = onReaderFontColorChanged,
-                                onShadowColorChanged = onReaderShadowColorChanged,
-                            )
+                    }
+                    if (selectedSettingsSection == "theme") {
+                            val backgroundPalette by key(readerFontSettings.background) {
+                                produceState<List<Int>?>(initialValue = null) {
+                                    try {
+                                        value = withContext(Dispatchers.IO) {
+                                            extractBackgroundPalette(context.resources, readerFontSettings.background.image)
+                                        }
+                                    } catch (error: CancellationException) {
+                                        throw error
+                                    } catch (error: Exception) {
+                                        android.util.Log.e("ThemeStudio", "Unable to extract background colors", error)
+                                        value = emptyList()
+                                    }
+                                }
+                            }
+                            val suggestedColors = remember(backgroundPalette) {
+                                backgroundPalette?.let(::harmoniousBackgroundColors)
+                            }
                             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                                 Column(
                                     Modifier.padding(18.dp),
@@ -689,6 +995,24 @@ private fun SettingsScreen(
                                             }
                                         }
                                     }
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(stringResource(R.string.ui_overlay_color), modifier = Modifier.weight(1f))
+                                        TextButton(onClick = { showOverlayColorPicker = true }) {
+                                            Box(
+                                                Modifier.size(24.dp).background(Color(readerFontSettings.overlayColor), CircleShape)
+                                                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                                            )
+                                            Text(stringResource(R.string.ui_choose_color), modifier = Modifier.padding(start = 8.dp))
+                                        }
+                                    }
+                                    TextButton(
+                                        onClick = { onOverlayColorChanged(0xFF000000.toInt()) },
+                                        enabled = readerFontSettings.overlayColor != 0xFF000000.toInt(),
+                                    ) { Text(stringResource(R.string.ui_reset_overlay_color)) }
                                     Text(stringResource(R.string.ui_background_transparency), style = MaterialTheme.typography.titleMedium)
                                     Text(stringResource(R.string.ui_percentage, (readerFontSettings.backgroundTransparency * 100).toInt()))
                                     Slider(
@@ -712,11 +1036,72 @@ private fun SettingsScreen(
                                     ReaderAppearancePreview(readerFontSettings)
                                 }
                             }
+                            if (showOverlayColorPicker) {
+                                ReaderColorPickerDialog(
+                                    initialColor = readerFontSettings.overlayColor,
+                                    title = stringResource(R.string.ui_overlay_color),
+                                    allowTransparency = false,
+                                    backgroundPalette = suggestedColors,
+                                    onDismiss = { showOverlayColorPicker = false },
+                                    onColorSelected = {
+                                        onOverlayColorChanged(it)
+                                        showOverlayColorPicker = false
+                                    },
+                                )
+                            }
+                            LayoutPickerCard(
+                                selected = readerFontSettings.layoutStyle,
+                                onSelect = onLayoutStyleChanged,
+                                themeMode = readerFontSettings.themeMode,
+                                onThemeModeChanged = onThemeModeChanged,
+                                enabled = !saving,
+                            )
+                            ThemeSectionLabel(stringResource(R.string.ui_reading_text_section))
+                            ReaderFontSettingsCard(
+                                settings = readerFontSettings,
+                                backgroundPalette = suggestedColors,
+                                onScaleChanged = onReaderFontScaleChanged,
+                                onFamilyChanged = onReaderFontFamilyChanged,
+                                onStyleChanged = onReaderFontStyleChanged,
+                                onColorChanged = onReaderFontColorChanged,
+                                onShadowColorChanged = onReaderShadowColorChanged,
+                                onShadowEnabledChanged = onReaderShadowEnabledChanged,
+                                onChooseFont = onChooseFont,
+                            )
+                            SuggestedReadingStyles(
+                                settings = readerFontSettings,
+                                backgroundPalette = backgroundPalette,
+                                onSelect = onSuggestedReadingStyle,
+                            )
+                            ThemeSectionLabel(stringResource(R.string.ui_interface_colors))
+                            SuggestedInterfaceThemes(
+                                settings = readerFontSettings,
+                                backgroundPalette = backgroundPalette,
+                                onSelect = onSuggestedInterfaceTheme,
+                            )
+                            ThemeStudioScreen(
+                                settings = readerFontSettings,
+                                backgroundPalette = backgroundPalette,
+                                suggestedColors = suggestedColors,
+                                photoPalette = photoPalette,
+                                onAccentColorChanged = onAccentColorChanged,
+                                onChoosePhoto = onChooseThemePhoto,
+                            )
+                            InterfaceColorSettings(
+                                settings = readerFontSettings,
+                                backgroundPalette = suggestedColors,
+                                onTextChanged = onUiTextColorChanged,
+                                onSurfaceChanged = onSurfaceColorChanged,
+                                onCardChanged = onCardColorChanged,
+                            )
+                    }
+                    if (selectedSettingsSection == "backup") {
                             ReminderPermissionCard()
-                            Column(
-                                Modifier.padding(horizontal = 18.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
+                            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                                Column(
+                                    Modifier.padding(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
                                 Text(stringResource(R.string.ui_cloud_sync), style = MaterialTheme.typography.titleMedium)
                                 Text(
                                     stringResource(R.string.ui_sync_description),
@@ -771,13 +1156,36 @@ private fun SettingsScreen(
                                         },
                                     )
                                 }
+                                }
+                            }
+                            }
+                        }
+            }
+            }
+            if (selectedSettingsSection == "prayers") {
+            if (selectedPrayerKey == null) {
+                item {
+                    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        val columns = ((maxWidth + LayoutSpacing.Section) / 166.dp).toInt().coerceAtLeast(1)
+                        Column(verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section)) {
+                            PrayerCatalog.canonicalPrayers.chunked(columns).forEach { prayers ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section)) {
+                                    prayers.forEach { prayer ->
+                                        PrayerHourCard(
+                                            prayer = prayer,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = { selectedPrayerKey = prayer.key },
+                                        )
+                                    }
+                                    repeat(columns - prayers.size) { Box(Modifier.weight(1f)) }
+                                }
                             }
                         }
                     }
                 }
-            }
+            } else {
             items(
-                settings.filter { prayerKey == null || it.key == prayerKey },
+                settings.filter { it.key == selectedPrayerKey },
                 key = PrayerPreference::key,
             ) { preference ->
                 val prayer = PrayerCatalog.canonicalPrayers.first { it.key == preference.key }
@@ -785,10 +1193,6 @@ private fun SettingsScreen(
                     prayer = prayer,
                     preference = preference,
                     psalms = psalmsByPrayer[preference.key].orEmpty(),
-                    expanded = expandedPrayer == preference.key,
-                    onExpanded = {
-                        expandedPrayer = if (expandedPrayer == preference.key) null else preference.key
-                    },
                     onAlarmEnabled = onAlarmEnabled,
                     onVolumeChanged = onVolumeChanged,
                     onPickSound = { onPickSound(preference) },
@@ -816,18 +1220,357 @@ private fun SettingsScreen(
                     },
                 )
             }
+            }
+            }
         }
+    if (showAppearancePreview) {
+        FullAppearancePreview(
+            settings = readerFontSettings,
+            prayers = settings,
+            onDismiss = { showAppearancePreview = false },
+        )
+    }
+}
+}
+
+@Composable
+private fun ThemeSectionLabel(title: String) {
+    Text(
+        title,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(readableHeadingSurface(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.surface))
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+}
+
+@Composable
+private fun SuggestedReadingStyles(
+    settings: ReaderFontSettings,
+    backgroundPalette: List<Int>?,
+    onSelect: (SuggestedReadingStyle) -> Unit,
+) {
+    val styles = remember(backgroundPalette) { backgroundPalette?.let(::suggestReadingStyles) }
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.ui_reading_suggestions), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ui_reading_suggestions_help), style = MaterialTheme.typography.bodySmall)
+            when {
+                styles == null -> CircularProgressIndicator(Modifier.size(24.dp))
+                styles.isEmpty() -> Text(stringResource(R.string.ui_background_palette_unavailable))
+                else -> styles.forEach { suggestion ->
+                    val selected = settings.color == suggestion.text &&
+                        settings.overlayColor == suggestion.overlay &&
+                        kotlin.math.abs(settings.backgroundTransparency - suggestion.opacity) < 0.0001f
+                    val preview = settings.copy(
+                        color = suggestion.text,
+                        overlayColor = suggestion.overlay,
+                        backgroundTransparency = suggestion.opacity,
+                    )
+                    Text(
+                        stringResource(if (suggestion.darkOverlay) R.string.ui_reading_light_text else R.string.ui_reading_dark_text),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    ReaderAppearancePreview(preview)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = selected, onClick = { onSelect(suggestion) })
+                        TextButton(onClick = { onSelect(suggestion) }) {
+                            Text(stringResource(if (selected) R.string.ui_suggested_theme_selected else R.string.ui_use_suggested_reading))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SuggestedInterfaceThemes(
+    settings: ReaderFontSettings,
+    backgroundPalette: List<Int>?,
+    onSelect: (SuggestedInterfaceTheme) -> Unit,
+) {
+    val themes = remember(backgroundPalette) {
+        backgroundPalette?.let(::suggestInterfaceThemes)
+    }
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.ui_suggested_interface_themes), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ui_suggested_interface_help), style = MaterialTheme.typography.bodySmall)
+            when {
+                themes == null -> CircularProgressIndicator(Modifier.size(24.dp))
+                themes.isEmpty() -> Text(stringResource(R.string.ui_background_palette_unavailable))
+                else -> themes.forEach { theme ->
+                    val selected = settings.accentColor == theme.accent &&
+                        settings.uiTextColor == theme.text &&
+                        settings.surfaceColor == theme.surface &&
+                        settings.cardColor == theme.card
+                    Column(
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                            .background(Color(theme.surface))
+                            .border(1.dp, Color(theme.text).copy(alpha = 0.4f), MaterialTheme.shapes.medium)
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            stringResource(if (theme.dark) R.string.ui_suggested_dark else R.string.ui_suggested_light),
+                            color = Color(theme.text),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Row(
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                                .background(Color(theme.card)).padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.ui_suggested_card_sample), color = Color(theme.text))
+                            Text(stringResource(R.string.ui_suggested_accent_sample), color = Color(theme.accent))
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = selected,
+                                onClick = { onSelect(theme) },
+                                colors = RadioButtonDefaults.colors(
+                                    selectedColor = Color(theme.accent),
+                                    unselectedColor = Color(theme.text),
+                                ),
+                            )
+                            TextButton(onClick = { onSelect(theme) }) {
+                                Text(
+                                    stringResource(if (selected) R.string.ui_suggested_theme_selected else R.string.ui_use_suggested_theme),
+                                    color = Color(theme.accent),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeStudioScreen(
+    settings: ReaderFontSettings,
+    backgroundPalette: List<Int>?,
+    suggestedColors: List<Int>?,
+    photoPalette: List<Int>,
+    onAccentColorChanged: (Int) -> Unit,
+    onChoosePhoto: () -> Unit,
+) {
+    var photoSourceSelected by rememberSaveable(settings.background) {
+        mutableStateOf(false)
+    }
+    var showColorPicker by rememberSaveable { mutableStateOf(false) }
+    val palette = if (photoSourceSelected) photoPalette else backgroundPalette
+    val accentColor = Color(settings.accentColor)
+    val previewTextColor = if (accentColor.luminance() > 0.179f) Color.Black else Color.White
+
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
+    ) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    stringResource(R.string.ui_theme_choose_source),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                listOf(
+                    false to stringResource(R.string.ui_theme_reading_background),
+                    true to stringResource(R.string.ui_theme_photo),
+                ).forEach { (fromPhoto, label) ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { photoSourceSelected = fromPhoto },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = photoSourceSelected == fromPhoto,
+                            onClick = { photoSourceSelected = fromPhoto },
+                        )
+                        Text(label)
+                    }
+                }
+
+                if (photoSourceSelected) {
+                    if (photoPalette.isEmpty()) {
+                        Text(
+                            stringResource(R.string.ui_theme_photo_help),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    OutlinedButton(onClick = onChoosePhoto, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.ui_theme_pick_photo))
+                    }
+                } else {
+                    Image(
+                        painter = painterResource(settings.background.image),
+                        contentDescription = stringResource(R.string.ui_theme_reading_background),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(104.dp)
+                            .clip(MaterialTheme.shapes.medium),
+                    )
+                }
+
+                Text(
+                    if (photoSourceSelected) {
+                        stringResource(R.string.ui_theme_photo_palette)
+                    } else {
+                        stringResource(
+                            R.string.ui_theme_background_palette,
+                            settings.background.ordinal + 1,
+                        )
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (palette == null) {
+                    CircularProgressIndicator(Modifier.size(24.dp))
+                } else if (palette.isEmpty() && !photoSourceSelected) {
+                    Text(stringResource(R.string.ui_background_palette_unavailable))
+                } else if (palette.isNotEmpty()) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(palette) { color ->
+                            val selected = settings.accentColor == color
+                            Column(
+                                Modifier.selectable(
+                                    selected = selected,
+                                    role = Role.RadioButton,
+                                    onClick = { onAccentColorChanged(color) },
+                                ).padding(4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Box(
+                                    Modifier.size(44.dp)
+                                        .background(Color(color), CircleShape)
+                                        .border(
+                                            if (selected) 3.dp else 1.dp,
+                                            MaterialTheme.colorScheme.onSurface,
+                                            CircleShape,
+                                        ),
+                                )
+                                Text(
+                                    stringResource(R.string.ui_color_hex, color),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                TextButton(onClick = { showColorPicker = true }) {
+                    Text(stringResource(R.string.ui_theme_custom_color))
+                }
+                Box(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                        .background(accentColor).padding(16.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(
+                        stringResource(R.string.ui_theme_preview_sample),
+                        color = previewTextColor,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                Text(
+                    stringResource(R.string.ui_theme_preview_help),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
+
+    if (showColorPicker) {
+        ReaderColorPickerDialog(
+            initialColor = settings.accentColor,
+            title = stringResource(R.string.ui_theme_custom_color),
+            allowTransparency = false,
+            backgroundPalette = suggestedColors,
+            onDismiss = { showColorPicker = false },
+            onColorSelected = {
+                onAccentColorChanged(it)
+                showColorPicker = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun InterfaceColorSettings(
+    settings: ReaderFontSettings,
+    backgroundPalette: List<Int>?,
+    onTextChanged: (Int?) -> Unit,
+    onSurfaceChanged: (Int?) -> Unit,
+    onCardChanged: (Int?) -> Unit,
+) {
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    val colors = MaterialTheme.colorScheme
+    val rows = listOf(
+        Triple("text", R.string.ui_interface_text_color, settings.uiTextColor ?: settings.color),
+        Triple("surface", R.string.ui_surface_color, settings.surfaceColor ?: colors.surface.toArgb()),
+        Triple("card", R.string.ui_card_color, settings.cardColor ?: colors.surfaceVariant.toArgb()),
+    )
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.ui_interface_colors), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ui_interface_colors_help), style = MaterialTheme.typography.bodySmall)
+            rows.forEach { (key, label, value) ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(label), modifier = Modifier.weight(1f))
+                    TextButton(onClick = { selected = key }) {
+                        Box(Modifier.size(24.dp).background(Color(value), CircleShape)
+                            .border(1.dp, colors.outline, CircleShape))
+                        Text(stringResource(R.string.ui_choose_color), modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+            TextButton(onClick = {
+                onTextChanged(null)
+                onSurfaceChanged(null)
+                onCardChanged(null)
+            }) { Text(stringResource(R.string.ui_reset_interface_colors)) }
+        }
+    }
+    val row = rows.firstOrNull { it.first == selected }
+    if (row != null) {
+        ReaderColorPickerDialog(
+            initialColor = row.third,
+            title = stringResource(row.second),
+            allowTransparency = false,
+            backgroundPalette = backgroundPalette,
+            onDismiss = { selected = null },
+            onColorSelected = { color ->
+                when (row.first) {
+                    "text" -> onTextChanged(color)
+                    "surface" -> onSurfaceChanged(color)
+                    "card" -> onCardChanged(color)
+                }
+                selected = null
+            },
+        )
     }
 }
 
 @Composable
 private fun ReaderFontSettingsCard(
     settings: ReaderFontSettings,
+    backgroundPalette: List<Int>?,
     onScaleChanged: (Float) -> Unit,
     onFamilyChanged: (ReaderFontFamily) -> Unit,
     onStyleChanged: (ReaderFontStyle) -> Unit,
     onColorChanged: (Int) -> Unit,
     onShadowColorChanged: (Int?) -> Unit,
+    onShadowEnabledChanged: (Boolean) -> Unit,
+    onChooseFont: () -> Unit,
 ) {
     var scale by remember(settings.scale) { mutableFloatStateOf(settings.scale) }
     var showColorPicker by rememberSaveable { mutableStateOf(false) }
@@ -835,7 +1578,7 @@ private fun ReaderFontSettingsCard(
     val selectedColor = Color(settings.color)
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.ui_font_settings), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ui_reading_font), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.ui_font_settings_help))
             Text(stringResource(R.string.ui_font_size, (scale * 100).toInt()))
             Slider(
@@ -859,12 +1602,16 @@ private fun ReaderFontSettingsCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RadioButton(
-                        selected = settings.family == family,
+                        selected = settings.importedFont == null && settings.family == family,
                         onClick = { onFamilyChanged(family) },
                     )
                     Text(label)
                 }
             }
+            OutlinedButton(onClick = onChooseFont, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(if (settings.importedFont == null) R.string.ui_import_font else R.string.ui_import_font_selected))
+            }
+            Text(stringResource(R.string.ui_import_font_help), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.ui_font_style), style = MaterialTheme.typography.titleSmall)
             ReaderFontStyle.entries.forEach { style ->
                 val label = when (style) {
@@ -903,62 +1650,43 @@ private fun ReaderFontSettingsCard(
                     Text(stringResource(R.string.ui_choose_color))
                 }
             }
-            Text(stringResource(R.string.ui_font_color_presets), style = MaterialTheme.typography.bodySmall)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(
-                    listOf(
-                        R.string.ui_color_ivory to 0xFFFAF8F3.toInt(),
-                        R.string.ui_color_white to 0xFFFFFFFF.toInt(),
-                        R.string.ui_color_gold to 0xFFFFDF9B.toInt(),
-                        R.string.ui_color_ink to 0xFF172321.toInt(),
-                        R.string.ui_color_brown to 0xFF573C2A.toInt(),
-                        R.string.ui_color_blue to 0xFF243F68.toInt(),
-                    ),
-                    key = { it.first },
-                ) { (label, color) ->
-                    val selected = settings.color == color
-                    Column(
-                        Modifier.selectable(
-                            selected = selected,
-                            role = Role.RadioButton,
-                            onClick = { onColorChanged(color) },
-                        ).padding(4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Box(
-                            Modifier.size(36.dp)
-                                .background(Color(color), CircleShape)
-                                .border(
-                                    if (selected) 3.dp else 1.dp,
-                                    MaterialTheme.colorScheme.onSurface,
-                                    CircleShape,
-                                ),
-                        )
-                        Text(stringResource(label), style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(stringResource(R.string.ui_shadow_color), style = MaterialTheme.typography.titleSmall)
-                TextButton(onClick = { showShadowColorPicker = true }) {
-                    Box(
-                        Modifier.padding(end = 8.dp).size(24.dp)
-                            .background(readerTextShadow(selectedColor, settings.shadowColor).color, CircleShape)
-                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
-                    )
-                    Text(stringResource(R.string.ui_choose_color))
-                }
+                Text(stringResource(R.string.ui_use_text_shadow), style = MaterialTheme.typography.titleSmall)
+                Switch(
+                    checked = settings.shadowEnabled,
+                    onCheckedChange = onShadowEnabledChanged,
+                )
             }
-            TextButton(
-                onClick = { onShadowColorChanged(null) },
-                enabled = settings.shadowColor != null,
-            ) {
-                Text(stringResource(R.string.ui_automatic_shadow_color))
+            if (settings.shadowEnabled) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(stringResource(R.string.ui_shadow_color), style = MaterialTheme.typography.titleSmall)
+                    TextButton(onClick = { showShadowColorPicker = true }) {
+                        Box(
+                            Modifier.padding(end = 8.dp).size(24.dp)
+                                .background(
+                                    readerTextShadow(selectedColor, settings.shadowColor)?.color
+                                        ?: Color.Transparent,
+                                    CircleShape,
+                                )
+                                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                        )
+                        Text(stringResource(R.string.ui_choose_color))
+                    }
+                }
+                TextButton(
+                    onClick = { onShadowColorChanged(null) },
+                    enabled = settings.shadowColor != null,
+                ) {
+                    Text(stringResource(R.string.ui_automatic_shadow_color))
+                }
             }
             ReaderAppearancePreview(settings.copy(scale = scale))
         }
@@ -966,6 +1694,7 @@ private fun ReaderFontSettingsCard(
     if (showColorPicker) {
         ReaderColorPickerDialog(
             initialColor = settings.color,
+            backgroundPalette = backgroundPalette,
             onDismiss = { showColorPicker = false },
             onColorSelected = {
                 onColorChanged(it)
@@ -981,6 +1710,7 @@ private fun ReaderFontSettingsCard(
                 0xE6FFFFFF.toInt()
             },
             title = stringResource(R.string.ui_choose_shadow_color),
+            backgroundPalette = backgroundPalette,
             onDismiss = { showShadowColorPicker = false },
             onColorSelected = {
                 onShadowColorChanged(it)
@@ -991,11 +1721,102 @@ private fun ReaderFontSettingsCard(
 }
 
 @Composable
+private fun FullAppearancePreview(
+    settings: ReaderFontSettings,
+    prayers: List<PrayerPreference>,
+    onDismiss: () -> Unit,
+) {
+    var previewTab by rememberSaveable { mutableIntStateOf(0) }
+    val sampleReading = PrayerReading(
+        prayer = PrayerCatalog.canonicalPrayers.first(),
+        sections = listOf(
+            PrayerSection(-1, "Prime", "preview_1", 0, stringResource(R.string.ui_preview_section_one), stringResource(R.string.ui_preview_text)),
+            PrayerSection(-2, "Prime", "preview_2", 1, stringResource(R.string.ui_preview_section_two), stringResource(R.string.ui_preview_text)),
+            PrayerSection(-3, "Prime", "preview_3", 2, stringResource(R.string.ui_suggested_card_sample), stringResource(R.string.ui_preview_text)),
+        ),
+        language = if (LocalLayoutDirection.current == LayoutDirection.Rtl) PrayerLanguage.ARABIC else PrayerLanguage.ENGLISH,
+    )
+    val sectionsDrawer = rememberDrawerState(DrawerValue.Closed)
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Image(
+                painter = painterResource(settings.background.image),
+                contentDescription = stringResource(R.string.ui_background_preview),
+                contentScale = ContentScale.Crop,
+                colorFilter = backgroundContrastFilter(settings.backgroundContrast),
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Color(settings.overlayColor).copy(alpha = settings.backgroundTransparency),
+                ),
+            )
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.ui_full_preview),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_back)) }
+                }
+                Row(
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(R.string.ui_preview_home, R.string.ui_preview_reading).forEachIndexed { index, label ->
+                        FilterChip(
+                            selected = previewTab == index,
+                            onClick = { previewTab = index },
+                            label = { Text(stringResource(label)) },
+                        )
+                    }
+                    Text(
+                        stringResource(settings.layoutStyle.title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    if (previewTab == 0) {
+                        LayoutHomeScreen(
+                            layout = settings.layoutStyle,
+                            prayers = prayers,
+                            fontSettings = settings,
+                            onOpenPrayer = { previewTab = 1 },
+                            onPrayerSettings = {},
+                            onOpenEvents = {},
+                        )
+                    } else {
+                        ReadingScreen(sampleReading, sectionsDrawer, paged = false, fontSettings = settings)
+                    }
+                }
+                if (previewTab == 0) {
+                    LayoutBottomBar(settings.layoutStyle, selectedTab = 0, onSelect = {})
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ReaderAppearancePreview(settings: ReaderFontSettings) {
     val photo = painterResource(settings.background.image)
     val scrollState = key(settings.background) { rememberScrollState() }
     val color = Color(settings.color)
-    val textShadow = readerTextShadow(color, settings.shadowColor)
+    val textShadow = readerTextShadow(color, settings.shadowColor, settings.shadowEnabled)
     val previewStyle = readerTextStyle(MaterialTheme.typography.bodyLarge, settings, textShadow)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -1018,7 +1839,7 @@ private fun ReaderAppearancePreview(settings: ReaderFontSettings) {
             }
             Box(
                 Modifier.fillMaxSize().background(
-                    Color.Black.copy(alpha = settings.backgroundTransparency),
+                    Color(settings.overlayColor).copy(alpha = settings.backgroundTransparency),
                 ),
             )
             Text(
@@ -1037,18 +1858,31 @@ private fun ReaderColorPickerDialog(
     onDismiss: () -> Unit,
     onColorSelected: (Int) -> Unit,
     title: String = stringResource(R.string.ui_choose_font_color),
+    allowTransparency: Boolean = true,
+    backgroundPalette: List<Int>?,
 ) {
     val initialHsv = remember(initialColor) { colorToHsv(initialColor) }
     var hue by remember(initialColor) { mutableFloatStateOf(initialHsv[0]) }
     var saturation by remember(initialColor) { mutableFloatStateOf(initialHsv[1]) }
     var brightness by remember(initialColor) { mutableFloatStateOf(initialHsv[2]) }
     var alpha by remember(initialColor) {
-        mutableFloatStateOf(android.graphics.Color.alpha(initialColor) / 255f)
+        mutableFloatStateOf(
+            if (allowTransparency) android.graphics.Color.alpha(initialColor) / 255f else 1f,
+        )
     }
     var pickerColor by remember(initialColor) { mutableIntStateOf(initialColor) }
+    fun formatHex(color: Int): String = if (allowTransparency) {
+        String.format(Locale.ROOT, "%08X", color)
+    } else {
+        String.format(Locale.ROOT, "%06X", color and 0xFFFFFF)
+    }
+    var hex by remember(initialColor, allowTransparency) { mutableStateOf(formatHex(initialColor)) }
+    val validHex = if (allowTransparency) hex.matches(Regex("[0-9a-fA-F]{8}"))
+        else hex.matches(Regex("[0-9a-fA-F]{6}"))
 
     fun updateColor(color: Int) {
         pickerColor = color
+        hex = formatHex(color)
     }
 
     fun updateFromHsv() {
@@ -1068,6 +1902,51 @@ private fun ReaderColorPickerDialog(
                 Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                Text(
+                    stringResource(R.string.ui_background_color_suggestions),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                when {
+                    backgroundPalette == null -> CircularProgressIndicator(Modifier.size(24.dp))
+                    backgroundPalette.isEmpty() -> Text(stringResource(R.string.ui_background_palette_unavailable))
+                    else -> Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        backgroundPalette.forEach { color ->
+                            val selected = pickerColor and 0xFFFFFF == color and 0xFFFFFF
+                            Column(
+                                Modifier.selectable(
+                                    selected = selected,
+                                    role = Role.RadioButton,
+                                    onClick = {
+                                        val hsv = colorToHsv(color)
+                                        hue = hsv[0]
+                                        saturation = hsv[1]
+                                        brightness = hsv[2]
+                                        val currentAlpha = if (allowTransparency) pickerColor and (0xFF shl 24)
+                                            else 0xFF shl 24
+                                        updateColor(currentAlpha or (color and 0xFFFFFF))
+                                    },
+                                ).padding(4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Box(
+                                    Modifier.size(40.dp).background(Color(color), CircleShape)
+                                        .border(
+                                            if (selected) 3.dp else 1.dp,
+                                            MaterialTheme.colorScheme.onSurface,
+                                            CircleShape,
+                                        ),
+                                )
+                                Text(
+                                    stringResource(R.string.ui_color_hex, color),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                    }
+                }
                 HueColorWheel(
                     hue = hue,
                     saturation = saturation,
@@ -1089,17 +1968,42 @@ private fun ReaderColorPickerDialog(
                     )
                     Text(stringResource(R.string.ui_color_hex, pickerColor))
                 }
-                Text(stringResource(R.string.ui_transparency))
-                ColorGradientSlider(
-                    value = alpha,
-                    startColor = Color(pickerColor).copy(alpha = 0f),
-                    endColor = Color(pickerColor).copy(alpha = 1f),
-                    checkerboard = true,
-                    onValueChange = {
-                        alpha = it
-                        updateFromHsv()
+                OutlinedTextField(
+                    value = hex,
+                    onValueChange = { value ->
+                        hex = value.removePrefix("#")
+                        val valid = if (allowTransparency) hex.matches(Regex("[0-9a-fA-F]{8}"))
+                            else hex.matches(Regex("[0-9a-fA-F]{6}"))
+                        if (valid) {
+                            val parsed = hex.toLong(16).toInt()
+                            pickerColor = if (allowTransparency) parsed else parsed or (0xFF shl 24)
+                            val hsv = colorToHsv(pickerColor)
+                            hue = hsv[0]
+                            saturation = hsv[1]
+                            brightness = hsv[2]
+                            alpha = android.graphics.Color.alpha(pickerColor) / 255f
+                        }
                     },
+                    label = {
+                        Text(stringResource(if (allowTransparency) R.string.ui_hex_argb else R.string.ui_hex_rgb))
+                    },
+                    isError = !validHex,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
+                if (allowTransparency) {
+                    Text(stringResource(R.string.ui_transparency))
+                    ColorGradientSlider(
+                        value = alpha,
+                        startColor = Color(pickerColor).copy(alpha = 0f),
+                        endColor = Color(pickerColor).copy(alpha = 1f),
+                        checkerboard = true,
+                        onValueChange = {
+                            alpha = it
+                            updateFromHsv()
+                        },
+                    )
+                }
                 Text(stringResource(R.string.ui_brightness))
                 ColorGradientSlider(
                     value = brightness,
@@ -1115,7 +2019,9 @@ private fun ReaderColorPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onColorSelected(pickerColor) }) { Text(stringResource(R.string.ui_save)) }
+            TextButton(onClick = { onColorSelected(pickerColor) }, enabled = validHex) {
+                Text(stringResource(R.string.ui_save))
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_cancel)) }
@@ -1303,8 +2209,6 @@ private fun PrayerSettingsCard(
     prayer: PrayerSpec,
     preference: PrayerPreference,
     psalms: List<PrayerSection>,
-    expanded: Boolean,
-    onExpanded: () -> Unit,
     onAlarmEnabled: (String, Boolean) -> Unit,
     onVolumeChanged: (String, Float) -> Unit,
     onPickSound: () -> Unit,
@@ -1321,25 +2225,11 @@ private fun PrayerSettingsCard(
     var countValue by remember(preference.psalmCount) { mutableFloatStateOf(preference.psalmCount.toFloat()) }
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(
-                onClick = onExpanded,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(if (expanded) "−" else "+")
-                    Text(
-                        PrayerCatalog.titleFor(prayer.key, LocalContext.current),
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Start,
-                    )
-                }
-            }
-            if (expanded) {
-                Row(
+            Text(
+                PrayerCatalog.titleFor(prayer.key, LocalContext.current),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
@@ -1396,7 +2286,6 @@ private fun PrayerSettingsCard(
                 OutlinedButton(onClick = onApplyToAll) {
                     Text(stringResource(R.string.ui_apply_to_all))
                 }
-            }
         }
     }
 }
