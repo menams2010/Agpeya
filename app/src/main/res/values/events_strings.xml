@@ -3,7 +3,8 @@
     <string name="events_title">لقاءات الصلاة</string>
     <string name="events_intro">صلّوا معاً في نفس الموعد. الدعوة خاصة بمن يملك الرمز، ولا تتضمن اتصالاً صوتياً أو مرئياً.</string>
     <string name="events_sync_info">تصل التغييرات والإلغاءات عند فتح التطبيق أو التحديث. التنبيهات المحفوظة تعمل دون إنترنت.</string>
-    <string name="events_quota_info">لحماية الحصة المجانية: تحديث تلقائي كل ١٥ دقيقة، ويدوي كل دقيقة، وحدود يومية لكل جهاز. لا تضمن هذه الحدود حصة المشروع بالكامل.</string>
+    <string name="events_quota_info">لحماية الحصة المجانية: تحديث تلقائي كل %1$s، ويدوي كل %2$s، وحدود يومية لكل جهاز. لا تضمن هذه الحدود حصة المشروع بالكامل.</string>
+    <string name="events_paused">مشاركة اللقاءات متوقفة مؤقتاً. التنبيهات المحفوظة مستمرة.</string>
     <string name="events_setup_info">خدمة مشاركة اللقاءات غير مهيأة في هذه النسخة. يلزم إعداد Firebase Anonymous Auth وCloudflare Workers Free كما هو موضح في docs/prayer-events.md.</string>
     <string name="events_notifications_disabled">التنبيهات غير مسموحة. فعّلها من إعدادات التطبيق لتلقي تذكيرات اللقاءات.</string>
     <string name="events_notification_settings">إعدادات التنبيهات</string>
@@ -69,6 +70,14 @@
         <item quantity="many">%1$d دقيقة</item>
         <item quantity="other">%1$d دقيقة</item>
     </plurals>
+    <plurals name="events_seconds">
+        <item quantity="zero">صفر ثانية</item>
+        <item quantity="one">ثانية واحدة</item>
+        <item quantity="two">ثانيتين</item>
+        <item quantity="few">%1$d ثوانٍ</item>
+        <item quantity="many">%1$d ثانية</item>
+        <item quantity="other">%1$d ثانية</item>
+    </plurals>
     <string name="events_save">حفظ اللقاء</string>
     <string name="events_notification_channel">تنبيهات لقاءات الصلاة</string>
     <string name="events_notification_prayer">حان موعد %1$s</string>
@@ -87,7 +96,7 @@
     <string name="events_invalid_offset">موعد الصلاة غير صالح.</string>
     <string name="events_quota_paused">أوقفت الخدمة المزامنة بعد بلوغ الحد اليومي المشترك. حاول بعد منتصف الليل UTC. التنبيهات المحفوظة مستمرة.</string>
     <string name="events_device_quota">تم بلوغ حد الاستخدام اليومي لهذا الجهاز لحماية الحصة المجانية. حاول غداً بتوقيت المحيط الهادئ؛ التنبيهات المحفوظة مستمرة.</string>
-    <string name="events_refresh_wait">انتظر دقيقة بين محاولات التحديث لحماية الحصة المجانية.</string>
+    <string name="events_refresh_wait">انتظر %1$s بين محاولات التحديث لحماية الحصة المجانية.</string>
     <string name="events_service_unconfigured">خدمة اللقاءات غير مهيأة بعد.</string>
     <string name="events_auth_token_error">تعذر الحصول على رمز تحقق آمن. تحقق من اتصال Firebase Authentication.</string>
     <string name="events_network_error">تعذر الاتصال. تحقق من الإنترنت ثم حاول مجدداً.</string>

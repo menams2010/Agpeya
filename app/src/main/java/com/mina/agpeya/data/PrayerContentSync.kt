@@ -17,7 +17,6 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -27,7 +26,6 @@ import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 /**
@@ -172,20 +170,21 @@ class PrayerContentSyncWorker(context: Context, parameters: WorkerParameters) :
     override suspend fun doWork(): Result {
         val context = applicationContext
         val config = AgpeyaFirebase.config(context) ?: return Result.success()
-        val app = AgpeyaFirebase.app(context) ?: return Result.success()
         val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
-        val available = try {
-            FirebaseRemoteConfig.getInstance(app).run {
-                fetchAndActivate().await()
-                getLong(PrayerContentSync.remoteConfigKey)
-            }
+        // This is the app's only Remote Config fetch; event settings read the values it activates.
+        val remoteConfig = try {
+            AgpeyaRemoteConfig.fetch(context) ?: return Result.success()
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             Log.w(TAG, "Unable to check prayer content version", error)
             return retryOrGiveUp()
         }
+        if (!AgpeyaRemoteConfig.boolean(context, AgpeyaRemoteConfig.CONTENT_SYNC_ENABLED, true)) {
+            return Result.success()
+        }
+        val available = remoteConfig.getLong(PrayerContentSync.remoteConfigKey)
         val installed = PrayerDatabase.get(context).prayerDao().getContentVersion()?.toLongOrNull()
             ?: PrayerContentSync.BUNDLED_CONTENT_VERSION
         val current = maxOf(installed, PrayerContentSync.pendingVersion(context) ?: 0L)

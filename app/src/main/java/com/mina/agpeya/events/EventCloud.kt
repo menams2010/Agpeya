@@ -1,12 +1,12 @@
 package com.mina.agpeya.events
 
 import android.content.Context
-import android.net.Uri
 import android.util.Log
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.mina.agpeya.R
 import com.mina.agpeya.data.AgpeyaFirebase
+import com.mina.agpeya.data.AgpeyaRemoteConfig
 import com.mina.agpeya.data.PrayerCatalog
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -16,33 +16,37 @@ import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.io.InputStream
+import java.net.URI
 import kotlinx.coroutines.Dispatchers
 
 class EventApiException(val status: Int, val code: String, message: String) :
     IOException(message)
 
 class EventCloud(context: Context) {
+    private val appContext = context.applicationContext
     private val usage = EventUsageGuard(context)
     private val app: FirebaseApp? = AgpeyaFirebase.app(context)
-    private val backendUrl: String? = context.getString(R.string.events_backend_url)
-        .takeIf(String::isNotBlank)
-        ?.let { configured ->
-            val uri = Uri.parse(configured)
-            val validHost = uri.host != null && uri.userInfo == null && uri.query == null &&
-                uri.fragment == null && uri.path.orEmpty().trimEnd('/').isEmpty()
-            configured.trimEnd('/').takeIf { validHost && uri.scheme == "https" }
-        }
+    private val backendUrl: String? =
+        httpsOrigin(AgpeyaRemoteConfig.string(context, AgpeyaRemoteConfig.EVENTS_BACKEND_URL))
+            ?: httpsOrigin(context.getString(R.string.events_backend_url))
 
     val configured: Boolean get() = app != null && backendUrl != null
+    val enabled: Boolean get() = AgpeyaRemoteConfig.boolean(appContext, AgpeyaRemoteConfig.EVENTS_ENABLED, true)
     val currentUserId: String? get() = app?.let { FirebaseAuth.getInstance(it).currentUser?.uid }
 
+    private fun requireEnabled() {
+        if (!enabled) throw EventStateException(R.string.events_paused)
+    }
+
     suspend fun authenticate(): String {
+        requireEnabled()
         val auth = FirebaseAuth.getInstance(app ?: throw EventStateException(R.string.events_service_unconfigured))
         val user = auth.currentUser ?: checkNotNull(auth.signInAnonymously().await().user)
         return user.uid
     }
 
     private suspend fun authorizedRequest(path: String, method: String, body: JSONObject? = null): String? {
+        requireEnabled()
         val auth = FirebaseAuth.getInstance(app ?: throw EventStateException(R.string.events_service_unconfigured))
         val user = auth.currentUser ?: checkNotNull(auth.signInAnonymously().await().user)
         val token = user.getIdToken(false).await().token
@@ -117,6 +121,14 @@ class EventCloud(context: Context) {
         private const val READ_TIMEOUT_MS = 15_000
         private const val MAX_RESPONSE_BYTES = 16_384
     }
+}
+
+internal fun httpsOrigin(value: String?): String? {
+    val candidate = value?.trim()?.takeIf(String::isNotEmpty) ?: return null
+    val uri = runCatching { URI(candidate) }.getOrNull() ?: return null
+    val valid = uri.scheme == "https" && !uri.host.isNullOrEmpty() && uri.rawUserInfo == null &&
+        uri.rawQuery == null && uri.rawFragment == null && uri.rawPath.orEmpty().trimEnd('/').isEmpty()
+    return candidate.trimEnd('/').takeIf { valid }
 }
 
 internal fun PrayerEvent.toCloudFields(): Map<String, Any> = mapOf(

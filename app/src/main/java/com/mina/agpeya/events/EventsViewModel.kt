@@ -26,6 +26,10 @@ class EventsViewModel(application: Application) : AndroidViewModel(application) 
     private val cloud = EventCloud(application)
     private val usage = EventUsageGuard(application)
     val configured = cloud.configured
+    /** Gathering sharing switched off remotely; saved reminders keep working offline. */
+    val paused = configured && !cloud.enabled
+    val available = configured && !paused
+    internal val limits: EventLimits get() = EventLimits.current(getApplication())
     private val _events = MutableStateFlow<List<JoinedEvent>>(emptyList())
     val events = _events.asStateFlow()
     private val _busy = MutableStateFlow(false)
@@ -47,7 +51,17 @@ class EventsViewModel(application: Application) : AndroidViewModel(application) 
 
     fun clearMessage() { _message.value = null }
 
-    private fun text(id: Int): String = localizedContext(getApplication<Application>()).getString(id)
+    private fun text(id: Int, vararg args: Any): String =
+        localizedContext(getApplication<Application>()).getString(id, *args)
+
+    private fun refreshWaitText(): String {
+        val context = localizedContext(getApplication<Application>())
+        val seconds = limits.manualRefreshSeconds
+        return context.getString(
+            R.string.events_refresh_wait,
+            context.resources.getQuantityString(R.plurals.events_seconds, seconds, seconds),
+        )
+    }
 
     private fun action(block: suspend () -> Unit) {
         if (_busy.value) return
@@ -81,7 +95,8 @@ class EventsViewModel(application: Application) : AndroidViewModel(application) 
                 else -> text(R.string.events_sync_error)
             }
             is EventValidationException -> text(error.stringId)
-            is EventStateException -> text(error.stringId)
+            is EventStateException ->
+                if (error.stringId == R.string.events_refresh_wait) refreshWaitText() else text(error.stringId)
             is IOException -> text(R.string.events_network_error)
             is IllegalArgumentException, is IllegalStateException -> text(R.string.events_invalid_data)
             else -> text(R.string.events_save_load_error)
@@ -101,7 +116,7 @@ class EventsViewModel(application: Application) : AndroidViewModel(application) 
         action {
             EventAlerts.restore(getApplication())
             val local = store.current()
-            if (!configured || local.isEmpty()) return@action
+            if (!available || local.isEmpty()) return@action
             val now = System.currentTimeMillis()
             val upcoming = local.filter { !it.event.cancelled && it.event.endsAt >= now }
                 .sortedBy { it.syncedAt }
