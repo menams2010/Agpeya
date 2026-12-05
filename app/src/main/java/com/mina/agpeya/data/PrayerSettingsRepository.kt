@@ -19,6 +19,7 @@ import com.mina.agpeya.DriveBackupWorker
 private val Context.settingsDataStore by preferencesDataStore(name = "prayer_settings")
 
 private const val DEFAULT_READER_FONT_COLOR: Int = 0xFFFAF8F3.toInt()
+internal const val DEFAULT_APP_ACCENT_COLOR: Int = 0xFF633CAF.toInt()
 
 enum class PsalmMode {
     RANDOM,
@@ -40,6 +41,40 @@ enum class ReaderFontStyle {
     BOLD_ITALIC,
 }
 
+enum class AppLayoutStyle {
+    GRID,
+    TODAY,
+    IMMERSIVE,
+    PRAYER_BOOK,
+    DASHBOARD,
+    MINIMAL,
+    DAY_CLOCK,
+    GOLD_NIGHT,
+}
+
+/** Whether layouts use their light colors, dark colors, or follow the phone's dark mode. */
+enum class ThemeMode {
+    AUTO,
+    LIGHT,
+    DARK,
+}
+
+internal fun isDarkColor(color: Int): Boolean {
+    fun channel(shift: Int): Double {
+        val c = (color ushr shift and 0xFF) / 255.0
+        return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0) < 0.4
+}
+
+/** True when the interface colors currently form a dark theme. */
+internal val ReaderFontSettings.hasDarkColors: Boolean
+    get() = surfaceColor?.let(::isDarkColor) ?: !isDarkColor(uiTextColor ?: color)
+
+/** Settings saved before the light/dark option keep their current look instead of switching. */
+internal fun legacyThemeMode(font: ReaderFontSettings): ThemeMode =
+    if (font.hasDarkColors) ThemeMode.DARK else ThemeMode.LIGHT
+
 data class ReaderFontSettings(
     val scale: Float = 1f,
     val family: ReaderFontFamily = ReaderFontFamily.SERIF,
@@ -47,8 +82,17 @@ data class ReaderFontSettings(
     val color: Int = DEFAULT_READER_FONT_COLOR,
     val backgroundTransparency: Float = 0.65f,
     val backgroundContrast: Float = 1f,
+    val shadowEnabled: Boolean = true,
     val shadowColor: Int? = null,
     val background: ReaderBackground = ReaderBackground.INCENSE,
+    val accentColor: Int = DEFAULT_APP_ACCENT_COLOR,
+    val uiTextColor: Int? = null,
+    val surfaceColor: Int? = null,
+    val cardColor: Int? = null,
+    val overlayColor: Int = 0xFF000000.toInt(),
+    val importedFont: String? = null,
+    val layoutStyle: AppLayoutStyle = AppLayoutStyle.GRID,
+    val themeMode: ThemeMode = ThemeMode.AUTO,
 )
 
 data class PrayerPreference(
@@ -148,7 +192,23 @@ class PrayerSettingsRepository(context: Context) {
             preferences[stringPreferencesKey("reader_font_family")] = font.family.name
             preferences[stringPreferencesKey("reader_font_style")] = font.style.name
             preferences[intPreferencesKey("reader_font_color")] = font.color
+            preferences[intPreferencesKey("app_accent_color")] = font.accentColor
+            listOf(
+                "ui_text_color" to font.uiTextColor,
+                "ui_surface_color" to font.surfaceColor,
+                "ui_card_color" to font.cardColor,
+            ).forEach { (name, value) ->
+                val key = intPreferencesKey(name)
+                if (value == null) preferences.remove(key) else preferences[key] = value
+            }
+            preferences[intPreferencesKey("reader_overlay_color")] = font.overlayColor
+            val importedFontKey = stringPreferencesKey("imported_font")
+            if (font.importedFont == null) preferences.remove(importedFontKey)
+            else preferences[importedFontKey] = font.importedFont
+            preferences[booleanPreferencesKey("reader_shadow_enabled")] = font.shadowEnabled
             preferences[stringPreferencesKey("reader_background")] = font.background.name
+            preferences[stringPreferencesKey("app_layout_style")] = font.layoutStyle.name
+            preferences[stringPreferencesKey("app_theme_mode")] = font.themeMode.name
             val shadowKey = intPreferencesKey("reader_shadow_color")
             if (font.shadowColor == null) preferences.remove(shadowKey)
             else preferences[shadowKey] = font.shadowColor
@@ -224,17 +284,31 @@ class PrayerSettingsRepository(context: Context) {
                 ?.let { stored -> ReaderFontStyle.entries.firstOrNull { it.name == stored } }
                 ?: ReaderFontStyle.REGULAR,
             color = preferences[intPreferencesKey("reader_font_color")] ?: DEFAULT_READER_FONT_COLOR,
+            accentColor = preferences[intPreferencesKey("app_accent_color")] ?: DEFAULT_APP_ACCENT_COLOR,
+            uiTextColor = preferences[intPreferencesKey("ui_text_color")],
+            surfaceColor = preferences[intPreferencesKey("ui_surface_color")],
+            cardColor = preferences[intPreferencesKey("ui_card_color")],
+            overlayColor = preferences[intPreferencesKey("reader_overlay_color")] ?: 0xFF000000.toInt(),
+            importedFont = preferences[stringPreferencesKey("imported_font")],
+            shadowEnabled = preferences[booleanPreferencesKey("reader_shadow_enabled")] ?: true,
             shadowColor = preferences[intPreferencesKey("reader_shadow_color")],
             background = preferences[stringPreferencesKey("reader_background")]
                 ?.let { stored -> ReaderBackground.entries.firstOrNull { it.name == stored } }
                 ?: ReaderBackground.INCENSE,
+            layoutStyle = preferences[stringPreferencesKey("app_layout_style")]
+                ?.let { stored -> AppLayoutStyle.entries.firstOrNull { it.name == stored } }
+                ?: AppLayoutStyle.GRID,
             backgroundTransparency =
                 (preferences[floatPreferencesKey("reader_background_transparency")] ?: 0.65f)
                     .coerceIn(0f, 1f),
             backgroundContrast =
                 (preferences[floatPreferencesKey("reader_background_contrast")] ?: 1f)
                     .coerceIn(0.5f, 2f),
-        )
+        ).let { font ->
+            val stored = preferences[stringPreferencesKey("app_theme_mode")]
+                ?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
+            font.copy(themeMode = stored ?: legacyThemeMode(font))
+        }
 
     suspend fun setSequentialOffset(prayerKey: String, offset: Int) {
         dataStore.edit {
