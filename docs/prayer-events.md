@@ -33,7 +33,7 @@ database, so accounts cannot bypass the limits by using more installations.
 
 4. Edit `cloudflare/prayer-events/wrangler.jsonc` and replace
    `FIREBASE_PROJECT_ID` with the exact Firebase project ID. The configured
-   global ceilings start at 10,000 authorized API operations/day, 500 writes/day,
+   global ceilings start at 80,000 authorized API operations/day, 500 writes/day,
    10,000 retained events, and 128 MiB of event data. They are capped in code at
    these maxima; a Wrangler configuration cannot raise them. Do not increase the
    code-level ceilings without reviewing the account's free quotas.
@@ -87,7 +87,7 @@ part of this first version.
 
 - One named Durable Object serializes all users' event API requests and persists
   the daily request/write counters in SQLite. The counters reset at **00:00
-  UTC**. The first 10,000 valid authenticated event operations per UTC day are
+  UTC**. The first 80,000 valid authenticated event operations per UTC day are
   admitted, with at most 500 write attempts; further operations receive HTTP
   429 until reset. Failed writes consume the write allowance too.
 - At most 10,000 event records and 128 MiB of event data can be stored. New
@@ -97,12 +97,14 @@ part of this first version.
   so an administrator must review and remove stale records using a future
   maintenance tool or a controlled migration. There is no public delete API.
 - Daily limit values in `wrangler.jsonc` may be lowered for testing/deployment,
-  but Worker code will not allow them to exceed 10,000 operations, 500 writes,
+  but Worker code will not allow them to exceed 80,000 operations, 500 writes,
   10,000 records, or 128 MiB. This is an application-level ceiling; Cloudflare
   still enforces the account's Free-plan limits across all its projects and
   services.
-- Cloudflare Free currently includes 100,000 Worker requests/day and 100,000
-  Durable Object requests/day; this Worker stops at 10,000 event operations/day.
+- Cloudflare Free currently includes 100,000 Worker requests/day, 100,000
+  Durable Object requests/day and 100,000 SQLite rows written/day; this Worker
+  stops at 80,000 event operations/day. Each operation writes the shared usage
+  counter row, so the remaining headroom covers event writes and other traffic.
   Keep the account on the **Free** plan: Cloudflare says operations above a Free
   plan's hard limits fail rather than being billed. Do not upgrade the account
   to a paid plan if a strict no-charge guarantee is required. Review the
