@@ -36,6 +36,13 @@ class AppTypographyTest {
     }
 
     @Test
+    fun prayerTextCanRenderWithoutShadow() {
+        val result = readerTextStyle(Typography().bodyLarge, ReaderFontSettings(), null)
+
+        assertEquals(null, result.shadow)
+    }
+
+    @Test
     fun eachFamilyAndStyleIsMappedCorrectlyAndHeadingsStayBold() {
         val families = mapOf(
             ReaderFontFamily.DEFAULT to FontFamily.Default,
