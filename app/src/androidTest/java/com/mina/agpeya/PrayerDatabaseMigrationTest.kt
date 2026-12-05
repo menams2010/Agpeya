@@ -25,12 +25,13 @@ class PrayerDatabaseMigrationTest {
         try {
             val dao = database.prayerDao()
             val texts = PrayerTextRepository(dao)
-            assertEquals(2, database.openHelper.readableDatabase.version)
+            assertEquals(3, database.openHelper.readableDatabase.version)
             assertEquals(140, dao.getEnglishTexts().size)
             assertEquals(20, dao.getEnglishTitles().size)
             assertEquals(PrayerLanguage.entries.toSet(), texts.availableLanguages())
             val prime = dao.getSections("Prime")
             assertTrue(prime.single { it.key == "psalm_50" }.content.startsWith("ارحمني"))
+            assertEquals(PrayerDatabase.INTRODUCTION_TITLE, prime.single { it.key == "prime_start" }.title)
             assertTrue(
                 texts.translate("Prime", prime, PrayerLanguage.ENGLISH).second
                     .single { it.key == "psalm_50" }.content.startsWith("Have mercy upon me"),
@@ -69,13 +70,14 @@ class PrayerDatabaseMigrationTest {
                     "UPDATE prayers SET title = 'Existing Arabic title preserved' WHERE prayer_key = 'psalm_01'",
                 )
                 legacy.execSQL("UPDATE prayers_reminder SET prayer_time = '07:23'")
+                legacy.execSQL("UPDATE prayers SET title = '' WHERE prayer_key LIKE '%start' OR prayer_key = 'compline_strart'")
                 legacy.version = 1
             }
             database = Room.databaseBuilder(context, PrayerDatabase::class.java, name)
-                .addMigrations(PrayerDatabase.englishMigration(context)).build()
+                .addMigrations(PrayerDatabase.englishMigration(context), PrayerDatabase.INTRODUCTION_TITLES_MIGRATION).build()
             val dao = database.prayerDao()
             val groups = dao.getPrayerGroups()
-            assertEquals(2, database.openHelper.readableDatabase.version)
+            assertEquals(3, database.openHelper.readableDatabase.version)
             assertEquals(20, groups.size)
             assertEquals(140, dao.getEnglishTexts().size)
             assertEquals(20, dao.getEnglishTitles().size)
