@@ -1,7 +1,9 @@
 package com.mina.agpeya
 
+import com.mina.agpeya.events.EventLimits
 import com.mina.agpeya.events.EventUsage
 import com.mina.agpeya.events.EventUsagePolicy as Policy
+import com.mina.agpeya.events.httpsOrigin
 import org.junit.Assert.*
 import org.junit.Test
 import java.text.SimpleDateFormat
@@ -108,5 +110,36 @@ class EventUsageGuardTest {
                 Policy.reserve(initial(), now, reads, writes)
             }
         }
+    }
+
+    @Test
+    fun remoteLimitsReplaceDefaults() {
+        val limits = EventLimits.of(5, 2, 30, 120)
+        var usage = initial()
+        repeat(5) { usage = Policy.reserve(usage, now, 1, 0, limits) }
+        val full = usage
+        assertThrows(IllegalStateException::class.java) { Policy.reserve(full, now, 1, 0, limits) }
+        val attempted = initial().copy(lastRefresh = now)
+        assertFalse(Policy.refreshAllowed(attempted, now + 119_999, manual = true, limits = limits))
+        assertTrue(Policy.refreshAllowed(attempted, now + 120_000, manual = true, limits = limits))
+        assertFalse(Policy.refreshAllowed(attempted, now + 1_799_999, manual = false, limits = limits))
+        assertTrue(Policy.refreshAllowed(attempted, now + 1_800_000, manual = false, limits = limits))
+    }
+
+    @Test
+    fun remoteLimitsAreClampedToSafeRanges() {
+        assertEquals(EventLimits(1, 1, 5, 30), EventLimits.of(0, -4, 1, 0))
+        assertEquals(EventLimits(1_000, 100, 1_440, 3_600), EventLimits.of(99_999, 99_999, 99_999, 99_999))
+        assertEquals(EventLimits(), EventLimits.of(200, 20, 15, 60))
+    }
+
+    @Test
+    fun backendOriginAcceptsOnlyBareHttpsOrigins() {
+        assertEquals("https://a.workers.dev", httpsOrigin("https://a.workers.dev/"))
+        assertEquals("https://a.example.com:8443", httpsOrigin(" https://a.example.com:8443 "))
+        listOf(
+            null, "", "http://a.workers.dev", "https://a.workers.dev/v1", "https://u@a.workers.dev",
+            "https://a.workers.dev?x=1", "https://a.workers.dev#x", "https:///path", "not a url",
+        ).forEach { assertNull(it, httpsOrigin(it)) }
     }
 }

@@ -81,6 +81,7 @@ fun EventsScreen(
     val events by viewModel.events.collectAsState()
     val busy by viewModel.busy.collectAsState()
     val uid by viewModel.userId.collectAsState()
+    val limits = remember(viewModel) { viewModel.limits }
     var editing by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var joining by rememberSaveable { mutableStateOf(false) }
@@ -125,10 +126,24 @@ fun EventsScreen(
             EventReadingText(stringResource(R.string.events_title), fontSettings, heading = true)
             EventReadingText(stringResource(R.string.events_intro), fontSettings)
             EventReadingText(stringResource(R.string.events_sync_info), fontSettings)
-            EventReadingText(stringResource(R.string.events_quota_info), fontSettings)
+            EventReadingText(
+                stringResource(
+                    R.string.events_quota_info,
+                    pluralStringResource(
+                        R.plurals.events_minutes, limits.automaticRefreshMinutes, limits.automaticRefreshMinutes,
+                    ),
+                    pluralStringResource(
+                        R.plurals.events_seconds, limits.manualRefreshSeconds, limits.manualRefreshSeconds,
+                    ),
+                ),
+                fontSettings,
+            )
         }
         if (!viewModel.configured) item {
             EventReadingText(stringResource(R.string.events_setup_info), fontSettings)
+        }
+        if (viewModel.paused) item {
+            EventReadingText(stringResource(R.string.events_paused), fontSettings)
         }
         if (!notificationsAllowed) item { EventActionCard {
             EventReadingText(stringResource(R.string.events_notifications_disabled), fontSettings, onCard = true)
@@ -156,12 +171,12 @@ fun EventsScreen(
         item { EventActionCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
                 AppButton(
-                    enabled = viewModel.configured && !busy,
+                    enabled = viewModel.available && !busy,
                     onClick = { editingId = null; editing = true },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) { Text("+  " + stringResource(R.string.events_create), maxLines = 1) }
                 OutlinedButton(
-                    enabled = viewModel.configured && !busy,
+                    enabled = viewModel.available && !busy,
                     onClick = { joining = true },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) { Text("#  " + stringResource(R.string.events_join_by_code), maxLines = 1) }
@@ -176,7 +191,7 @@ fun EventsScreen(
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 } else {
                     TextButton(
-                        enabled = viewModel.configured,
+                        enabled = viewModel.available,
                         onClick = { viewModel.refresh(force = true) },
                     ) { Text("↻  " + stringResource(R.string.events_refresh)) }
                 }

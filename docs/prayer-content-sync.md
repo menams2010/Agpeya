@@ -5,7 +5,9 @@ Corrections can be published without an app release:
 
 1. On start the app schedules one background job that needs a network connection.
    It fetches the Remote Config parameter `prayer_content_v<schema>`. Remote
-   Config fetches are free and unlimited, and the SDK caches them for 12 hours.
+   Config fetches are free and unlimited; the app fetches at most once an hour.
+   Setting `content_sync_enabled` to `false` stops all downloads
+   (`python tools\remote_config.py set content_sync_enabled=false`).
 2. If that number is greater than the installed `content_version` (stored in
    the database's `translation_metadata` table; `1` when absent), the app
    downloads the Firestore document `prayer_content/v<schema>` once using the
@@ -62,7 +64,7 @@ data live elsewhere, so replacing it never loses user data.
 
 | Resource | Spark limit | Usage |
 |---|---|---|
-| Remote Config fetches | Unlimited | At most one per device every 12 hours |
+| Remote Config fetches | Unlimited | At most one per device per hour, on app start |
 | Firestore reads | 50,000/day | One per device per published version |
 | Firestore egress | 10 GiB/month | About 0.17 MB per download (gzip + base64) |
 | Firestore storage | 1 GiB | About 0.17 MB per schema |
