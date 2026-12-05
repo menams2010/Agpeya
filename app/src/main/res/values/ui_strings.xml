@@ -10,6 +10,7 @@
     <string name="ui_prayer_menu">قائمة الصلوات</string>
     <string name="ui_prayers">الصلوات</string>
     <string name="ui_prayer_events">لقاءات الصلاة</string>
+    <string name="ui_nav_events">لقاءات الصلاة</string>
     <string name="ui_settings">الإعدادات</string>
     <string name="ui_choose_alarm_sound">اختيار صوت التنبيه</string>
     <string name="ui_saving">جارٍ الحفظ...</string>

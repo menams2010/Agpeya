@@ -2575,7 +2575,7 @@ private fun AboutDeveloperCard() {
     }
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ui_agpeya), style = MaterialTheme.typography.titleMedium)
             version?.let { Text(stringResource(R.string.ui_about_version, it), style = MaterialTheme.typography.bodySmall) }
             HorizontalDivider()
             Text(stringResource(R.string.ui_about_developer), style = MaterialTheme.typography.titleSmall)

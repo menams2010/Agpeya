@@ -957,6 +957,8 @@ private fun GoldNightBottomBar(tabs: List<Triple<Int, Int, Int>>, selectedTab: I
                     style = MaterialTheme.typography.labelMedium,
                     color = if (selected) gold else MaterialTheme.colorScheme.onSurface,
                     fontWeight = if (selected) FontWeight.Bold else null,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -971,37 +973,42 @@ internal fun LayoutBottomBar(
 ) {
     val tabs = listOf(
         Triple(0, R.drawable.ic_prayers, R.string.ui_prayers),
-        Triple(2, R.drawable.ic_event, R.string.ui_prayer_events),
+        Triple(2, R.drawable.ic_event, R.string.ui_nav_events),
         Triple(1, R.drawable.ic_settings_gear, R.string.ui_settings),
     )
     when (layout) {
         AppLayoutStyle.GOLD_NIGHT -> GoldNightBottomBar(tabs, selectedTab, onSelect)
         AppLayoutStyle.IMMERSIVE, AppLayoutStyle.MINIMAL -> Box(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
+            // Equal tab widths, one-line labels: longer translations must not squeeze a neighbour.
             Row(
-                Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface)
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 tabs.forEach { (tab, icon, label) ->
                     val selected = selectedTab == tab
                     TextButton(
                         onClick = { onSelect(tab) },
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).background(
                             if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
                         ),
                     ) {
                         if (layout != AppLayoutStyle.MINIMAL) {
                             TabIcon(icon, MaterialTheme.colorScheme.onSurface)
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(6.dp))
                         }
                         Text(
                             stringResource(label),
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = if (selected) FontWeight.Bold else null,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -1024,7 +1031,7 @@ internal fun LayoutBottomBar(
                         selected = selectedTab == tab,
                         onClick = { onSelect(tab) },
                         icon = { TabIcon(icon, LocalContentColor.current) },
-                        label = { Text(stringResource(label)) },
+                        label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         colors = colors,
                     )
                 }
