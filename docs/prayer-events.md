@@ -119,6 +119,9 @@ part of this first version.
   writes per Pacific calendar day and throttles automatic/manual refresh.
   Those local guards are additional protection; the Durable Object's counters
   are the authoritative shared limits.
+- These limits, the Worker origin, and an `events_enabled` emergency switch can
+  be changed without a release through Remote Config (see
+  [Remote Config switches](#remote-config-switches)).
 - Every authorized event request, including missing invitation codes, counts
   against the shared request ceiling. Every create/update/cancel attempt counts
   against the shared write ceiling. The Worker checks request size, event
@@ -196,3 +199,33 @@ Before distribution, test with two devices against the deployed HTTPS Worker:
 6. Deny notifications/exact alarms; verify warnings and system settings links.
 7. Disconnect the network and refresh; verify the visible error and retention of
    the last schedule. Verify that cloud edits are not claimed to work offline.
+
+## Remote Config switches
+
+The app reads these Remote Config parameters (they are public, so never store
+secrets). Missing or malformed values fall back to the bundled defaults, and
+numbers are clamped to the ranges below. Apps fetch at most once an hour, on
+start, and apply the values the next time the gatherings screen opens.
+
+| Parameter | Default | Range | Purpose |
+|---|---|---|---|
+| `events_enabled` | `true` | | Pause all gathering sync; saved reminders keep working |
+| `events_backend_url` | bundled `backend_url` | HTTPS origin | Move to a new Worker |
+| `events_daily_reads` | `200` | 1-1000 | Per-device daily reads |
+| `events_daily_writes` | `20` | 1-100 | Per-device daily writes |
+| `events_auto_refresh_minutes` | `15` | 5-1440 | Automatic refresh interval |
+| `events_manual_refresh_seconds` | `60` | 30-3600 | Manual refresh interval |
+| `content_sync_enabled` | `true` | | Stop prayer content downloads |
+
+Change them with `tools\remote_config.py` (signed in with
+`gcloud auth application-default login`):
+
+```powershell
+python tools\remote_config.py show
+python tools\remote_config.py set events_enabled=false --dry-run
+python tools\remote_config.py set events_enabled=false
+python tools\remote_config.py unset events_backend_url
+```
+
+`events_backend_url` receives users' Firebase ID tokens, so point it only at a
+Worker you deploy. The Worker's shared counters remain the real cost limit.
