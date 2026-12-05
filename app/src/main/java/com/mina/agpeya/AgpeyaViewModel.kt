@@ -506,6 +506,9 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
             else applyLayoutPalette(font, font.layoutStyle, systemDark)
         viewModelScope.launch {
             try {
+                // Only react to a real change of the phone's mode, so launches, rotation and
+                // language changes never overwrite colors the user chose.
+                if (repository.lastSystemDark.first() == systemDark) return@launch
                 val saved = repository.readerFontSettings.first()
                 val updated = synced(saved)
                 if (updated != saved) {
@@ -516,6 +519,7 @@ class AgpeyaViewModel(application: Application) : AndroidViewModel(application) 
                         repository.prayerLanguage.first(),
                     )
                 }
+                repository.recordSystemDark(systemDark)
                 if (!_savingSettings.value && _syncAction.value == null) {
                     savedDraft = savedDraft?.let { draft -> draft.copy(font = synced(draft.font)) }
                     _settingsDraft.value = _settingsDraft.value?.let { draft -> draft.copy(font = synced(draft.font)) }
