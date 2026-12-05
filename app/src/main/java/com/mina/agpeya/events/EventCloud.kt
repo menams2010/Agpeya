@@ -4,9 +4,9 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import com.google.firebase.FirebaseApp
-import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.mina.agpeya.R
+import com.mina.agpeya.data.AgpeyaFirebase
 import com.mina.agpeya.data.PrayerCatalog
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -23,21 +23,7 @@ class EventApiException(val status: Int, val code: String, message: String) :
 
 class EventCloud(context: Context) {
     private val usage = EventUsageGuard(context)
-    private val app: FirebaseApp? = run {
-        val project = context.getString(R.string.events_firebase_project_id)
-        val application = context.getString(R.string.events_firebase_application_id)
-        val apiKey = context.getString(R.string.events_firebase_api_key)
-        if (listOf(project, application, apiKey).any(String::isBlank)) null
-        else synchronized(EventCloud::class.java) {
-            FirebaseApp.getApps(context).firstOrNull { it.name == APP_NAME }
-                ?: FirebaseApp.initializeApp(
-                    context.applicationContext,
-                    FirebaseOptions.Builder().setProjectId(project).setApplicationId(application)
-                        .setApiKey(apiKey).build(),
-                    APP_NAME,
-                )
-        }
-    }
+    private val app: FirebaseApp? = AgpeyaFirebase.app(context)
     private val backendUrl: String? = context.getString(R.string.events_backend_url)
         .takeIf(String::isNotBlank)
         ?.let { configured ->
@@ -126,7 +112,6 @@ class EventCloud(context: Context) {
     }
 
     companion object {
-        private const val APP_NAME = "prayer-events"
         private const val TAG = "EventCloud"
         private const val CONNECT_TIMEOUT_MS = 10_000
         private const val READ_TIMEOUT_MS = 15_000

@@ -8,6 +8,9 @@
 <full-backup-content>
     <exclude domain="file" path="datastore/prayer_events.preferences_pb" />
     <exclude domain="file" path="datastore/prayer_event_usage.preferences_pb" />
+    <exclude domain="database" path="agpeya-pending.db" />
+    <exclude domain="database" path="agpeya-download.db" />
+    <exclude domain="sharedpref" path="prayer_content_sync.xml" />
     <!--
    <include domain="sharedpref" path="."/>
    <exclude domain="sharedpref" path="device.xml"/>

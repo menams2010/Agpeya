@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// The Android app never uses the Firestore SDK. Event data lives in the Cloudflare
+// Worker; Firestore only serves the published, read-only prayer content documents.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /prayer_content/{schema} {
+      allow get: if schema.matches('v[0-9]+');
+      allow list, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -7,6 +7,9 @@
     <cloud-backup>
         <exclude domain="file" path="datastore/prayer_events.preferences_pb" />
         <exclude domain="file" path="datastore/prayer_event_usage.preferences_pb" />
+        <exclude domain="database" path="agpeya-pending.db" />
+        <exclude domain="database" path="agpeya-download.db" />
+        <exclude domain="sharedpref" path="prayer_content_sync.xml" />
         <!-- TODO: Use <include> and <exclude> to control what is backed up.
         <include .../>
         <exclude .../>
@@ -15,6 +18,9 @@
     <device-transfer>
         <exclude domain="file" path="datastore/prayer_events.preferences_pb" />
         <exclude domain="file" path="datastore/prayer_event_usage.preferences_pb" />
+        <exclude domain="database" path="agpeya-pending.db" />
+        <exclude domain="database" path="agpeya-download.db" />
+        <exclude domain="sharedpref" path="prayer_content_sync.xml" />
     </device-transfer>
     <!--
     <device-transfer>

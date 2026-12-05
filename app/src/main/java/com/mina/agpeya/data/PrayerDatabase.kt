@@ -130,7 +130,13 @@ interface PrayerDao {
 
     @Query("SELECT * FROM translation_metadata")
     suspend fun getTranslationMetadata(): List<TranslationMetadata>
+
+    @Query("SELECT value FROM translation_metadata WHERE `key` = 'content_version'")
+    suspend fun getContentVersion(): String?
 }
+
+const val PRAYER_DATABASE_VERSION = 3
+const val PRAYER_DATABASE_NAME = "agpeya.db"
 
 @Database(
     entities = [
@@ -140,7 +146,7 @@ interface PrayerDao {
         EnglishPrayerTitle::class,
         TranslationMetadata::class,
     ],
-    version = 3,
+    version = PRAYER_DATABASE_VERSION,
     exportSchema = false,
 )
 abstract class PrayerDatabase : RoomDatabase() {
@@ -152,15 +158,17 @@ abstract class PrayerDatabase : RoomDatabase() {
 
         fun get(context: Context): PrayerDatabase =
             instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    PrayerDatabase::class.java,
-                    "agpeya.db",
-                )
-                    .createFromAsset("agpeya.db")
-                    .addMigrations(englishMigration(context.applicationContext), INTRODUCTION_TITLES_MIGRATION)
-                    .build()
-                    .also { instance = it }
+                instance ?: run {
+                    PrayerContentSync.applyPending(context.applicationContext)
+                    Room.databaseBuilder(
+                        context.applicationContext,
+                        PrayerDatabase::class.java,
+                        PRAYER_DATABASE_NAME,
+                    )
+                        .createFromAsset(PRAYER_DATABASE_NAME)
+                        .addMigrations(englishMigration(context.applicationContext), INTRODUCTION_TITLES_MIGRATION)
+                        .build()
+                }.also { instance = it }
             }
 
         const val INTRODUCTION_TITLE = "مقدمة الصلاة"
@@ -200,8 +208,10 @@ abstract class PrayerDatabase : RoomDatabase() {
                                     update.bindString(2, rows.getString(2))
                                     update.bindString(3, rows.getString(3))
                                     update.bindString(4, rows.getString(0))
-                                    check(update.executeUpdateDelete() == 1) {
-                                        "Cannot match bundled translation to installed prayer: ${rows.getString(0)}"
+                                    // Published content may add sections a v1 install lacks; content sync
+                                    // replaces the whole database afterwards.
+                                    check(update.executeUpdateDelete() <= 1) {
+                                        "Duplicate installed prayer: ${rows.getString(0)}"
                                     }
                                 }
                             }
@@ -210,6 +220,8 @@ abstract class PrayerDatabase : RoomDatabase() {
                             source.rawQuery("SELECT `$key`, ${if (key == "prayer") "title" else "value"} FROM $table", null)
                                 .use { rows ->
                                     while (rows.moveToNext()) {
+                                        // The installed Arabic text is still the original; let sync fetch content.
+                                        if (rows.getString(0) == PrayerContentSync.CONTENT_VERSION_KEY) continue
                                         db.execSQL(
                                             "INSERT INTO $table VALUES (?, ?)",
                                             arrayOf(rows.getString(0), rows.getString(1)),

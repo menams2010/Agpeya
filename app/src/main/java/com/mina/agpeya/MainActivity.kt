@@ -156,6 +156,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         java.util.Locale.setDefault(resources.configuration.locales[0])
+        com.mina.agpeya.data.PrayerContentSync.schedule(this)
         setContent {
             val language by viewModel.appLanguage.collectAsState()
             val appearance by viewModel.readerFontSettings.collectAsState()
