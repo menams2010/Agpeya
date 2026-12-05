@@ -140,7 +140,7 @@ interface PrayerDao {
         EnglishPrayerTitle::class,
         TranslationMetadata::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class PrayerDatabase : RoomDatabase() {
@@ -158,10 +158,22 @@ abstract class PrayerDatabase : RoomDatabase() {
                     "agpeya.db",
                 )
                     .createFromAsset("agpeya.db")
-                    .addMigrations(englishMigration(context.applicationContext))
+                    .addMigrations(englishMigration(context.applicationContext), INTRODUCTION_TITLES_MIGRATION)
                     .build()
                     .also { instance = it }
             }
+
+        const val INTRODUCTION_TITLE = "مقدمة الصلاة"
+
+        val INTRODUCTION_TITLES_MIGRATION: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "UPDATE prayers SET title = ? WHERE trim(title) = '' " +
+                        "AND (prayer_key LIKE '%\\_start' ESCAPE '\\' OR prayer_key = 'compline_strart')",
+                    arrayOf(INTRODUCTION_TITLE),
+                )
+            }
+        }
 
         fun englishMigration(context: Context): Migration = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
