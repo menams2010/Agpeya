@@ -47,7 +47,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerValue
@@ -105,6 +104,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.alpha
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.SwitchDefaults
+import kotlin.math.roundToInt
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -641,7 +650,8 @@ private fun AgpeyaApp(
                                 onSequentialGroupSelected = viewModel::setSequentialGroup,
                                 onFixedPsalmToggled = viewModel::toggleFixedPsalm,
                                 onResetPsalms = viewModel::resetPsalms,
-                                onApplyToAll = viewModel::applyToAll,
+                                onApplyReminderToAll = viewModel::applyReminderToAll,
+                                onApplyPsalmsToAll = viewModel::applyPsalmsToAll,
                                 syncing = syncAction != null,
                                 backupAccount = backupAccount,
                                 backupStatus = backupStatus,
@@ -673,67 +683,203 @@ private fun SettingsCategoryRow(
     category: SettingsCategory,
     showIcon: Boolean,
     onClick: () -> Unit,
+    trailing: String? = null,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (showIcon) {
             Box(
-                Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painterResource(category.icon),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(category.title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(category.description), style = MaterialTheme.typography.bodySmall)
-        }
+        Text(stringResource(category.title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        trailing?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         Text("›", style = MaterialTheme.typography.titleLarge)
     }
 }
 
+/** The enabled reminder that rings next after [nowMinutes], wrapping to tomorrow's first one. */
+internal fun nextReminder(settings: List<PrayerPreference>, nowMinutes: Int): PrayerPreference? {
+    val enabled = settings.filter { it.enabled }.mapNotNull { preference -> parseMinutes(preference.time)?.let { preference to it } }
+    return (enabled.filter { it.second >= nowMinutes }.minByOrNull { it.second } ?: enabled.minByOrNull { it.second })?.first
+}
+
 @Composable
-private fun SettingsCategoryCard(
-    category: SettingsCategory,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+private fun NextReminderCard(
+    settings: List<PrayerPreference>,
+    enabled: Boolean,
+    onOpen: () -> Unit,
+    onAllEnabledChanged: (Boolean) -> Unit,
 ) {
-    Card(onClick = onClick, modifier = modifier) {
-        Column(
+    val context = LocalContext.current
+    val now = remember(settings) {
+        java.util.Calendar.getInstance().let { it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE) }
+    }
+    val next = nextReminder(settings, now)
+    val onCount = settings.count { it.enabled }
+    val allLabel = stringResource(R.string.ui_all_reminders)
+    Card(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+    ) {
+        Row(
             Modifier.fillMaxWidth().padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(
-                Modifier.size(56.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                contentAlignment = Alignment.Center,
+            Icon(painterResource(R.drawable.ic_alarm), contentDescription = null, modifier = Modifier.size(28.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    if (next == null) stringResource(R.string.ui_reminders_all_off)
+                    else stringResource(R.string.ui_next_reminder, PrayerCatalog.titleFor(next.key, context)),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (next != null) {
+                    Text(
+                        stringResource(R.string.ui_reminders_summary, next.time, onCount, settings.size),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            Switch(
+                checked = onCount > 0,
+                onCheckedChange = onAllEnabledChanged,
+                enabled = enabled,
+                modifier = Modifier.semantics { contentDescription = allLabel },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = MaterialTheme.colorScheme.primary,
+                    checkedTrackColor = MaterialTheme.colorScheme.onPrimary,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.primary,
+                    uncheckedBorderColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickSettingsCard(
+    themeMode: ThemeMode,
+    onThemeModeChanged: (ThemeMode) -> Unit,
+    language: PrayerLanguage,
+    availableLanguages: Set<PrayerLanguage>,
+    onLanguageChanged: (PrayerLanguage) -> Unit,
+    fontScale: Float,
+    onFontScaleChanged: (Float) -> Unit,
+    enabled: Boolean,
+) {
+    val step = 0.1f
+    fun stepped(delta: Int) = (((fontScale / step).roundToInt() + delta) * step).coerceIn(0.8f, 1.6f)
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.ui_theme_mode), style = MaterialTheme.typography.titleSmall)
+            ThemeModeSwitch(themeMode, onThemeModeChanged, enabled)
+            HorizontalDivider()
+            Text(stringResource(R.string.ui_app_language), style = MaterialTheme.typography.titleSmall)
+            PillChoices(
+                options = PrayerLanguage.entries.map { it to it.label },
+                selected = language,
+                onChange = onLanguageChanged,
+                enabled = { enabled && it in availableLanguages },
+            )
+            if (PrayerLanguage.ENGLISH !in availableLanguages) {
+                Text(stringResource(R.string.ui_english_unavailable), style = MaterialTheme.typography.bodySmall)
+            }
+            HorizontalDivider()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.ui_text_size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                val smaller = stringResource(R.string.ui_smaller_text)
+                val larger = stringResource(R.string.ui_larger_text)
+                OutlinedButton(
+                    onClick = { onFontScaleChanged(stepped(-1)) },
+                    enabled = enabled && fontScale > 0.8f + 0.001f,
+                    modifier = Modifier.semantics { contentDescription = smaller },
+                ) { Text("−", style = MaterialTheme.typography.titleLarge) }
+                Text(
+                    stringResource(R.string.ui_percentage, (fontScale * 100).roundToInt()),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.widthIn(min = 52.dp),
+                    textAlign = TextAlign.Center,
+                )
+                OutlinedButton(
+                    onClick = { onFontScaleChanged(stepped(1)) },
+                    enabled = enabled && fontScale < 1.6f - 0.001f,
+                    modifier = Modifier.semantics { contentDescription = larger },
+                ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemindersListCard(
+    settings: List<PrayerPreference>,
+    enabled: Boolean,
+    onAllEnabledChanged: (Boolean) -> Unit,
+    onAlarmEnabled: (String, Boolean) -> Unit,
+    onPickTime: (String, String) -> Unit,
+    onOpen: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Row(
+            Modifier.fillMaxWidth().toggleable(
+                value = settings.any { it.enabled },
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onAllEnabledChanged,
+            ).padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.ui_all_reminders), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Switch(checked = settings.any { it.enabled }, onCheckedChange = null, enabled = enabled)
+        }
+        settings.forEach { preference ->
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpen(preference.key) }
+                    .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(
-                    painterResource(category.icon),
+                Image(
+                    painterResource(prayerImage(preference.key)),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(40.dp).clip(MaterialTheme.shapes.small)
+                        .alpha(if (preference.enabled) 1f else 0.45f),
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(PrayerCatalog.titleFor(preference.key, context), style = MaterialTheme.typography.titleSmall)
+                    if (!preference.enabled) {
+                        Text(stringResource(R.string.ui_reminder_off), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                TextButton(onClick = { onPickTime(preference.key, preference.time) }, enabled = enabled) {
+                    Text(preference.time, style = MaterialTheme.typography.titleMedium)
+                }
+                Switch(
+                    checked = preference.enabled,
+                    onCheckedChange = { onAlarmEnabled(preference.key, it) },
+                    enabled = enabled,
+                    modifier = Modifier.semantics { contentDescription = PrayerCatalog.titleFor(preference.key, context) },
                 )
             }
-            Text(
-                stringResource(category.title),
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                stringResource(category.description),
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }
@@ -755,7 +901,6 @@ private fun SettingsSectionHeader(title: String) {
 private data class SettingsCategory(
     val id: String,
     val title: Int,
-    val description: Int,
     @DrawableRes val icon: Int,
 )
 
@@ -803,7 +948,8 @@ private fun SettingsScreen(
     onSequentialGroupSelected: (String, Int) -> Unit,
     onFixedPsalmToggled: (String, String) -> Unit,
     onResetPsalms: (String) -> Unit,
-    onApplyToAll: (String) -> Unit,
+    onApplyReminderToAll: (String) -> Unit,
+    onApplyPsalmsToAll: (String) -> Unit,
     syncing: Boolean,
     backupAccount: String?,
     backupStatus: String?,
@@ -823,7 +969,7 @@ private fun SettingsScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     var selectedSettingsSection by rememberSaveable(prayerKey) {
-        mutableStateOf(if (prayerKey == null) null else "prayers")
+        mutableStateOf(if (prayerKey == null) null else "reminders")
     }
     var selectedPrayerKey by rememberSaveable(prayerKey) { mutableStateOf(prayerKey) }
     var openedFromPrayer by rememberSaveable(prayerKey) { mutableStateOf(prayerKey != null) }
@@ -831,14 +977,28 @@ private fun SettingsScreen(
     var showOverlayColorPicker by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     LaunchedEffect(selectedSettingsSection, selectedPrayerKey) { listState.scrollToItem(0) }
+    val hourSection = selectedSettingsSection == "reminders" || selectedSettingsSection == "psalms"
     fun backFromSection() {
-        if (selectedSettingsSection == "prayers" && selectedPrayerKey != null && !openedFromPrayer) {
+        if (hourSection && selectedPrayerKey != null && !openedFromPrayer) {
             selectedPrayerKey = null
         } else {
             selectedSettingsSection = null
             selectedPrayerKey = null
             openedFromPrayer = false
         }
+    }
+    fun pickTime(key: String, current: String) {
+        val parts = current.split(':').map(String::toInt)
+        TimePickerDialog(
+            context,
+            { _, hour, minute -> onTimeChanged(key, String.format(Locale.ROOT, "%02d:%02d", hour, minute)) },
+            parts[0],
+            parts[1],
+            true,
+        ).show()
+    }
+    fun setAllReminders(enabled: Boolean) {
+        settings.filter { it.enabled != enabled }.forEach { onAlarmEnabled(it.key, enabled) }
     }
     BackHandler(enabled = selectedSettingsSection != null) { backFromSection() }
     Column(modifier.fillMaxSize()) {
@@ -862,7 +1022,7 @@ private fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        if (selectedSettingsSection == "theme") {
+        if (selectedSettingsSection == "appearance" || selectedSettingsSection == "reading") {
             Box(
                 Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
                     .padding(horizontal = 16.dp, vertical = 4.dp),
@@ -885,66 +1045,76 @@ private fun SettingsScreen(
         ) {
             if (selectedSettingsSection == null) {
                 val categories = listOf(
-                    SettingsCategory("theme", R.string.ui_theme_appearance, R.string.ui_theme_appearance_help, R.drawable.ic_palette),
-                    SettingsCategory("preferences", R.string.ui_app_preferences, R.string.ui_app_preferences_help, R.drawable.ic_settings_gear),
-                    SettingsCategory("prayers", R.string.ui_prayer_schedule_settings, R.string.ui_prayer_schedule_help, R.drawable.ic_alarm),
-                    SettingsCategory("backup", R.string.ui_backup_section, R.string.ui_backup_section_help, R.drawable.ic_cloud),
-                    SettingsCategory("about", R.string.ui_about, R.string.ui_about_help, R.drawable.ic_info),
+                    SettingsCategory("appearance", R.string.ui_theme_appearance, R.drawable.ic_palette),
+                    SettingsCategory("reading", R.string.ui_reading_settings, R.drawable.ic_book),
+                    SettingsCategory("psalms", R.string.ui_psalms_settings, R.drawable.ic_music_note),
+                    SettingsCategory("reminders", R.string.ui_prayer_schedule_settings, R.drawable.ic_alarm),
+                    SettingsCategory("general", R.string.ui_app_preferences, R.drawable.ic_church),
+                    SettingsCategory("backup", R.string.ui_backup_section, R.drawable.ic_cloud),
                 )
-                val layoutStyle = readerFontSettings.layoutStyle
-                if (layoutStyle == AppLayoutStyle.DAY_CLOCK || layoutStyle == AppLayoutStyle.DASHBOARD) {
-                    item {
-                        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(stringResource(R.string.ui_app_layout), style = MaterialTheme.typography.titleMedium)
-                                LayoutChoices(layoutStyle, onLayoutStyleChanged, enabled = !saving)
-                                ThemeModeSwitch(readerFontSettings.themeMode, onThemeModeChanged, enabled = !saving)
-                            }
+                val showIcons = readerFontSettings.layoutStyle != AppLayoutStyle.MINIMAL
+                item {
+                    NextReminderCard(
+                        settings = settings,
+                        enabled = !saving,
+                        onOpen = { selectedSettingsSection = "reminders" },
+                        onAllEnabledChanged = ::setAllReminders,
+                    )
+                }
+                item {
+                    QuickSettingsCard(
+                        themeMode = readerFontSettings.themeMode,
+                        onThemeModeChanged = onThemeModeChanged,
+                        language = prayerLanguage,
+                        availableLanguages = availableLanguages,
+                        onLanguageChanged = onPrayerLanguageChanged,
+                        fontScale = readerFontSettings.scale,
+                        onFontScaleChanged = onReaderFontScaleChanged,
+                        enabled = !saving,
+                    )
+                }
+                item {
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        categories.forEachIndexed { index, category ->
+                            SettingsCategoryRow(
+                                category = category,
+                                showIcon = showIcons,
+                                onClick = { selectedSettingsSection = category.id },
+                            )
+                            if (index < categories.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                         }
                     }
                 }
-                if (layoutStyle == AppLayoutStyle.TODAY || layoutStyle == AppLayoutStyle.PRAYER_BOOK ||
-                    layoutStyle == AppLayoutStyle.MINIMAL || layoutStyle == AppLayoutStyle.DAY_CLOCK
-                ) {
-                    item {
-                        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                            categories.forEachIndexed { index, category ->
-                                SettingsCategoryRow(
-                                    category = category,
-                                    showIcon = layoutStyle != AppLayoutStyle.MINIMAL,
-                                    onClick = { selectedSettingsSection = category.id },
-                                )
-                                if (index < categories.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                            }
-                        }
+                item {
+                    val version = remember {
+                        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
                     }
-                } else items(categories.chunked(2)) { rowCategories ->
-                    Row(
-                        Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
-                    ) {
-                        rowCategories.forEach { category ->
-                            SettingsCategoryCard(
-                                category = category,
-                                modifier = Modifier.weight(1f).fillMaxHeight(),
-                                onClick = { selectedSettingsSection = category.id },
-                            )
-                        }
-                        if (rowCategories.size == 1) {
-                            Box(Modifier.weight(1f))
-                        }
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        SettingsCategoryRow(
+                            category = SettingsCategory("about", R.string.ui_about, R.drawable.ic_info),
+                            showIcon = showIcons,
+                            trailing = version?.let { stringResource(R.string.ui_about_version, it) },
+                            onClick = { selectedSettingsSection = "about" },
+                        )
                     }
                 }
             } else {
                 item {
                     SettingsSectionHeader(
-                        title = when (selectedSettingsSection) {
-                            "theme" -> stringResource(R.string.ui_theme_appearance)
-                            "preferences" -> stringResource(R.string.ui_app_preferences)
-                            "backup" -> stringResource(R.string.ui_backup_section)
-                            "about" -> stringResource(R.string.ui_about)
-                            else -> selectedPrayerKey?.let { PrayerCatalog.titleFor(it, context) }
-                                ?: stringResource(R.string.ui_prayer_schedule_settings)
+                        title = when {
+                            hourSection && selectedPrayerKey != null ->
+                                PrayerCatalog.titleFor(selectedPrayerKey!!, context)
+                            else -> stringResource(
+                                when (selectedSettingsSection) {
+                                    "appearance" -> R.string.ui_theme_appearance
+                                    "reading" -> R.string.ui_reading_settings
+                                    "psalms" -> R.string.ui_psalms_settings
+                                    "general" -> R.string.ui_app_preferences
+                                    "backup" -> R.string.ui_backup_section
+                                    "about" -> R.string.ui_about
+                                    else -> R.string.ui_prayer_schedule_settings
+                                },
+                            )
                         },
                     )
                 }
@@ -952,56 +1122,13 @@ private fun SettingsScreen(
             if (selectedSettingsSection == "about") {
                 item { AboutDeveloperCard() }
             }
-            if (selectedSettingsSection == "theme" ||
-                selectedSettingsSection == "preferences" ||
-                selectedSettingsSection == "backup"
-            ) {
-            item {
-                Column(
-                    Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
-                ) {
-                    if (selectedSettingsSection == "preferences") {
+            if (selectedSettingsSection == "general") {
+                item {
                             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                                 Column(
                                     Modifier.padding(18.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Text(stringResource(R.string.ui_app_language), style = MaterialTheme.typography.titleMedium)
-                                    PrayerLanguage.entries.forEach { language ->
-                                        val enabled = language in availableLanguages && !saving
-                                        Row(
-                                            Modifier.fillMaxWidth().clickable(enabled = enabled) {
-                                                onPrayerLanguageChanged(language)
-                                            },
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            RadioButton(
-                                                selected = prayerLanguage == language,
-                                                enabled = enabled,
-                                                onClick = { onPrayerLanguageChanged(language) },
-                                            )
-                                            Text(language.label)
-                                        }
-                                    }
-                                    if (PrayerLanguage.ENGLISH !in availableLanguages) {
-                                        Text(stringResource(R.string.ui_english_unavailable))
-                                    }
-                                    HorizontalDivider()
-                                    Text(stringResource(R.string.ui_reading_style), style = MaterialTheme.typography.titleMedium)
-                                    listOf(false to stringResource(R.string.ui_continuous_scroll), true to stringResource(R.string.ui_page_by_page)).forEach { (paged, label) ->
-                                        Row(
-                                            Modifier.fillMaxWidth().clickable { onPagedReadingChanged(paged) },
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            RadioButton(
-                                                selected = pagedReading == paged,
-                                                onClick = { onPagedReadingChanged(paged) },
-                                            )
-                                            Text(label)
-                                        }
-                                    }
-                                    HorizontalDivider()
                                     Text(stringResource(R.string.ui_home_prayers), style = MaterialTheme.typography.titleMedium)
                                     Text(stringResource(R.string.ui_home_prayers_help), style = MaterialTheme.typography.bodySmall)
                                     val hidden = readerFontSettings.hiddenPrayers
@@ -1029,8 +1156,14 @@ private fun SettingsScreen(
                                     }
                                 }
                             }
-                    }
-                    if (selectedSettingsSection == "theme") {
+                }
+            }
+            if (selectedSettingsSection == "appearance" || selectedSettingsSection == "reading") {
+                item {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
+                    ) {
                             val backgroundPalette by key(readerFontSettings.background) {
                                 produceState<List<Int>?>(initialValue = null) {
                                     try {
@@ -1048,6 +1181,14 @@ private fun SettingsScreen(
                             val suggestedColors = remember(backgroundPalette) {
                                 backgroundPalette?.let(::harmoniousBackgroundColors)
                             }
+                    if (selectedSettingsSection == "appearance") {
+                            LayoutPickerCard(
+                                selected = readerFontSettings.layoutStyle,
+                                onSelect = onLayoutStyleChanged,
+                                themeMode = readerFontSettings.themeMode,
+                                onThemeModeChanged = onThemeModeChanged,
+                                enabled = !saving,
+                            )
                             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                                 Column(
                                     Modifier.padding(18.dp),
@@ -1140,30 +1281,6 @@ private fun SettingsScreen(
                                     },
                                 )
                             }
-                            LayoutPickerCard(
-                                selected = readerFontSettings.layoutStyle,
-                                onSelect = onLayoutStyleChanged,
-                                themeMode = readerFontSettings.themeMode,
-                                onThemeModeChanged = onThemeModeChanged,
-                                enabled = !saving,
-                            )
-                            ThemeSectionLabel(stringResource(R.string.ui_reading_text_section))
-                            ReaderFontSettingsCard(
-                                settings = readerFontSettings,
-                                backgroundPalette = suggestedColors,
-                                onScaleChanged = onReaderFontScaleChanged,
-                                onFamilyChanged = onReaderFontFamilyChanged,
-                                onStyleChanged = onReaderFontStyleChanged,
-                                onColorChanged = onReaderFontColorChanged,
-                                onShadowColorChanged = onReaderShadowColorChanged,
-                                onShadowEnabledChanged = onReaderShadowEnabledChanged,
-                                onChooseFont = onChooseFont,
-                            )
-                            SuggestedReadingStyles(
-                                settings = readerFontSettings,
-                                backgroundPalette = backgroundPalette,
-                                onSelect = onSuggestedReadingStyle,
-                            )
                             ThemeSectionLabel(stringResource(R.string.ui_interface_colors))
                             SuggestedInterfaceThemes(
                                 settings = readerFontSettings,
@@ -1185,9 +1302,53 @@ private fun SettingsScreen(
                                 onSurfaceChanged = onSurfaceColorChanged,
                                 onCardChanged = onCardColorChanged,
                             )
+                    } else {
+                            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                                Column(
+                                    Modifier.padding(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(stringResource(R.string.ui_reading_style), style = MaterialTheme.typography.titleMedium)
+                                    listOf(false to stringResource(R.string.ui_continuous_scroll), true to stringResource(R.string.ui_page_by_page)).forEach { (paged, label) ->
+                                        Row(
+                                            Modifier.fillMaxWidth().clickable { onPagedReadingChanged(paged) },
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            RadioButton(
+                                                selected = pagedReading == paged,
+                                                onClick = { onPagedReadingChanged(paged) },
+                                            )
+                                            Text(label)
+                                        }
+                                    }
+                                }
+                            }
+                            ReaderFontSettingsCard(
+                                settings = readerFontSettings,
+                                backgroundPalette = suggestedColors,
+                                onScaleChanged = onReaderFontScaleChanged,
+                                onFamilyChanged = onReaderFontFamilyChanged,
+                                onStyleChanged = onReaderFontStyleChanged,
+                                onColorChanged = onReaderFontColorChanged,
+                                onShadowColorChanged = onReaderShadowColorChanged,
+                                onShadowEnabledChanged = onReaderShadowEnabledChanged,
+                                onChooseFont = onChooseFont,
+                            )
+                            SuggestedReadingStyles(
+                                settings = readerFontSettings,
+                                backgroundPalette = backgroundPalette,
+                                onSelect = onSuggestedReadingStyle,
+                            )
                     }
-                    if (selectedSettingsSection == "backup") {
-                            ReminderPermissionCard()
+                    }
+                }
+            }
+            if (selectedSettingsSection == "backup") {
+                item {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
+                    ) {
                             ContentSyncCard(contentStatus, contentSyncing, onRefreshContentStatus, onSyncContent)
                             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                                 Column(
@@ -1250,69 +1411,81 @@ private fun SettingsScreen(
                                 }
                                 }
                             }
-                            }
-                        }
+                    }
+                }
             }
-            }
-            if (selectedSettingsSection == "prayers") {
-            if (selectedPrayerKey == null) {
-                item {
-                    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                        val columns = ((maxWidth + LayoutSpacing.Section) / 166.dp).toInt().coerceAtLeast(1)
-                        Column(verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section)) {
-                            PrayerCatalog.canonicalPrayers.chunked(columns).forEach { prayers ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section)) {
-                                    prayers.forEach { prayer ->
-                                        PrayerHourCard(
-                                            prayer = prayer,
-                                            modifier = Modifier.weight(1f),
-                                            onClick = { selectedPrayerKey = prayer.key },
-                                        )
+            if (hourSection && selectedPrayerKey == null) {
+                if (selectedSettingsSection == "reminders") {
+                    item { ReminderPermissionCard() }
+                    item {
+                        RemindersListCard(
+                            settings = settings,
+                            enabled = !saving,
+                            onAllEnabledChanged = ::setAllReminders,
+                            onAlarmEnabled = onAlarmEnabled,
+                            onPickTime = ::pickTime,
+                            onOpen = { selectedPrayerKey = it },
+                        )
+                    }
+                } else {
+                    item {
+                        Text(
+                            stringResource(R.string.ui_psalms_page_help),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+                    item {
+                        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                            val columns = ((maxWidth + LayoutSpacing.Section) / 166.dp).toInt().coerceAtLeast(1)
+                            Column(verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section)) {
+                                PrayerCatalog.canonicalPrayers.chunked(columns).forEach { prayers ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section)) {
+                                        prayers.forEach { prayer ->
+                                            PrayerHourCard(
+                                                prayer = prayer,
+                                                modifier = Modifier.weight(1f),
+                                                onClick = { selectedPrayerKey = prayer.key },
+                                            )
+                                        }
+                                        repeat(columns - prayers.size) { Box(Modifier.weight(1f)) }
                                     }
-                                    repeat(columns - prayers.size) { Box(Modifier.weight(1f)) }
                                 }
                             }
                         }
                     }
                 }
-            } else {
-            items(
-                settings.filter { it.key == selectedPrayerKey },
-                key = PrayerPreference::key,
-            ) { preference ->
-                val prayer = PrayerCatalog.canonicalPrayers.first { it.key == preference.key }
-                PrayerSettingsCard(
-                    prayer = prayer,
-                    preference = preference,
-                    psalms = psalmsByPrayer[preference.key].orEmpty(),
-                    onAlarmEnabled = onAlarmEnabled,
-                    onVolumeChanged = onVolumeChanged,
-                    onPickSound = { onPickSound(preference) },
-                    onResetSound = { onResetSound(preference.key) },
-                    onPsalmModeChanged = onPsalmModeChanged,
-                    onPsalmCountChanged = onPsalmCountChanged,
-                    onSequentialGroupSelected = onSequentialGroupSelected,
-                    onFixedPsalmToggled = onFixedPsalmToggled,
-                    onResetPsalms = { onResetPsalms(preference.key) },
-                    onApplyToAll = { onApplyToAll(preference.key) },
-                    onPickTime = { current ->
-                        val parts = current.split(':').map(String::toInt)
-                        TimePickerDialog(
-                            context,
-                            { _, hour, minute ->
-                                onTimeChanged(
-                                    preference.key,
-                                    String.format(Locale.ROOT, "%02d:%02d", hour, minute),
-                                )
-                            },
-                            parts[0],
-                            parts[1],
-                            true,
-                        ).show()
-                    },
-                )
             }
-            }
+            if (hourSection && selectedPrayerKey != null) {
+                items(settings.filter { it.key == selectedPrayerKey }, key = PrayerPreference::key) { preference ->
+                    val prayer = PrayerCatalog.canonicalPrayers.first { it.key == preference.key }
+                    if (selectedSettingsSection == "reminders") {
+                        ReminderSettingsCard(
+                            prayer = prayer,
+                            preference = preference,
+                            onAlarmEnabled = onAlarmEnabled,
+                            onVolumeChanged = onVolumeChanged,
+                            onPickSound = { onPickSound(preference) },
+                            onResetSound = { onResetSound(preference.key) },
+                            onApplyToAll = { onApplyReminderToAll(preference.key) },
+                            onPickTime = { pickTime(preference.key, it) },
+                            onOpenPsalms = { selectedSettingsSection = "psalms" },
+                        )
+                    } else {
+                        PsalmSettingsCard(
+                            prayer = prayer,
+                            preference = preference,
+                            psalms = psalmsByPrayer[preference.key].orEmpty(),
+                            onPsalmModeChanged = onPsalmModeChanged,
+                            onPsalmCountChanged = onPsalmCountChanged,
+                            onSequentialGroupSelected = onSequentialGroupSelected,
+                            onFixedPsalmToggled = onFixedPsalmToggled,
+                            onResetPsalms = { onResetPsalms(preference.key) },
+                            onApplyToAll = { onApplyPsalmsToAll(preference.key) },
+                            onOpenReminder = { selectedSettingsSection = "reminders" },
+                        )
+                    }
+                }
             }
         }
     if (showAppearancePreview) {
@@ -1832,8 +2005,20 @@ private fun FullAppearancePreview(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        // Draw behind the status and navigation bars, like the app itself, instead of leaving them dimmed.
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        val dialogView = LocalView.current
+        val lightBars = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+        DisposableEffect(dialogView, lightBars) {
+            (dialogView.parent as? DialogWindowProvider)?.window?.let { window ->
+                WindowCompat.getInsetsController(window, dialogView).apply {
+                    isAppearanceLightStatusBars = lightBars
+                    isAppearanceLightNavigationBars = lightBars
+                }
+            }
+            onDispose {}
+        }
         Box(Modifier.fillMaxSize()) {
             Image(
                 painter = painterResource(settings.background.image),
@@ -1847,38 +2032,43 @@ private fun FullAppearancePreview(
                     Color(settings.overlayColor).copy(alpha = settings.backgroundTransparency),
                 ),
             )
-            Column(Modifier.fillMaxSize()) {
-                Row(
+            Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+                Column(
                     Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        stringResource(R.string.ui_full_preview),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_back)) }
-                }
-                Row(
-                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    listOf(R.string.ui_preview_home, R.string.ui_preview_reading).forEachIndexed { index, label ->
-                        FilterChip(
-                            selected = previewTab == index,
-                            onClick = { previewTab = index },
-                            label = { Text(stringResource(label)) },
-                        )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.ui_full_preview),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                stringResource(R.string.ui_preview_layout, stringResource(settings.layoutStyle.title)),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onDismiss,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                        ) { Text(stringResource(R.string.ui_back)) }
                     }
-                    Text(
-                        stringResource(settings.layoutStyle.title),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.align(Alignment.CenterVertically),
+                    PillChoices(
+                        options = listOf(
+                            0 to stringResource(R.string.ui_preview_home),
+                            1 to stringResource(R.string.ui_preview_reading),
+                        ),
+                        selected = previewTab,
+                        onChange = { previewTab = it },
+                        enabled = { true },
                     )
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -2331,45 +2521,40 @@ private fun ReminderPermissionCard() {
 }
 
 @Composable
-private fun PrayerSettingsCard(
+private fun HourLink(label: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick) { Text("$label ›") }
+}
+
+@Composable
+private fun ReminderSettingsCard(
     prayer: PrayerSpec,
     preference: PrayerPreference,
-    psalms: List<PrayerSection>,
     onAlarmEnabled: (String, Boolean) -> Unit,
     onVolumeChanged: (String, Float) -> Unit,
     onPickSound: () -> Unit,
     onResetSound: () -> Unit,
-    onPsalmModeChanged: (String, PsalmMode) -> Unit,
-    onPsalmCountChanged: (String, Int) -> Unit,
-    onSequentialGroupSelected: (String, Int) -> Unit,
-    onFixedPsalmToggled: (String, String) -> Unit,
-    onResetPsalms: () -> Unit,
     onApplyToAll: () -> Unit,
     onPickTime: (String) -> Unit,
+    onOpenPsalms: () -> Unit,
 ) {
     var sliderValue by remember(preference.volume) { mutableFloatStateOf(preference.volume) }
-    var countValue by remember(preference.psalmCount) { mutableFloatStateOf(preference.psalmCount.toFloat()) }
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                PrayerCatalog.titleFor(prayer.key, LocalContext.current),
-                style = MaterialTheme.typography.titleMedium,
-            )
             Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        TextButton(onClick = { onPickTime(preference.time) }) {
-                            Text(stringResource(R.string.ui_alarm_time, preference.time))
-                        }
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    TextButton(onClick = { onPickTime(preference.time) }) {
+                        Text(stringResource(R.string.ui_alarm_time, preference.time))
                     }
-                    Switch(
-                        checked = preference.enabled,
-                        onCheckedChange = { onAlarmEnabled(prayer.key, it) },
-                    )
                 }
+                Switch(
+                    checked = preference.enabled,
+                    onCheckedChange = { onAlarmEnabled(prayer.key, it) },
+                )
+            }
                 Text(stringResource(R.string.ui_alarm_volume, (sliderValue * 100).toInt()))
                 Slider(
                     value = sliderValue,
@@ -2425,7 +2610,31 @@ private fun PrayerSettingsCard(
                     }
                 }
                 HorizontalDivider()
-                Text(stringResource(R.string.ui_psalm_settings), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.ui_apply_reminder_all_help), style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = onApplyToAll) {
+                    Text(stringResource(R.string.ui_apply_to_all))
+                }
+                HourLink(stringResource(R.string.ui_hour_psalms_link), onOpenPsalms)
+        }
+    }
+}
+
+@Composable
+private fun PsalmSettingsCard(
+    prayer: PrayerSpec,
+    preference: PrayerPreference,
+    psalms: List<PrayerSection>,
+    onPsalmModeChanged: (String, PsalmMode) -> Unit,
+    onPsalmCountChanged: (String, Int) -> Unit,
+    onSequentialGroupSelected: (String, Int) -> Unit,
+    onFixedPsalmToggled: (String, String) -> Unit,
+    onResetPsalms: () -> Unit,
+    onApplyToAll: () -> Unit,
+    onOpenReminder: () -> Unit,
+) {
+    var countValue by remember(preference.psalmCount) { mutableFloatStateOf(preference.psalmCount.toFloat()) }
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PsalmSettings(
                     prayer = prayer,
                     preference = preference,
@@ -2442,13 +2651,11 @@ private fun PrayerSettingsCard(
                     onResetPsalms = onResetPsalms,
                 )
                 HorizontalDivider()
-                Text(
-                    stringResource(R.string.ui_apply_all_help),
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                Text(stringResource(R.string.ui_apply_psalms_all_help), style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onClick = onApplyToAll) {
                     Text(stringResource(R.string.ui_apply_to_all))
                 }
+                HourLink(stringResource(R.string.ui_hour_reminder_link), onOpenReminder)
         }
     }
 }

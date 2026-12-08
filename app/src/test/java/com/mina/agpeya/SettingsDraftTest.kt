@@ -57,7 +57,7 @@ class SettingsDraftTest {
     }
 
     @Test
-    fun applyToAllUsesUnsavedValuesAndPreservesTimesAndGroups() {
+    fun applyToAllSplitsRemindersFromPsalmsAndPreservesTimesAndGroups() {
         val saved = SettingsDraft(listOf(source, target), ReaderFontSettings())
         val edited = saved.updatePrayer("Prime") {
             it.copy(
@@ -69,12 +69,23 @@ class SettingsDraftTest {
                 fixedPsalmKeys = setOf("psalm_01"),
             )
         }
-        val applied = edited.applyToAll("Prime")
+        val reminders = edited.applyReminderToAll("Prime")
+        val psalms = edited.applyPsalmsToAll("Prime")
+        val source = edited.prayers.first()
 
-        assertEquals(edited.prayers.first(), applied.prayers.first())
+        assertEquals(source, reminders.prayers.first())
         assertEquals(
-            edited.prayers.first().copy(key = target.key, time = target.time, sequentialOffset = target.sequentialOffset),
-            applied.prayers.last(),
+            target.copy(enabled = source.enabled, volume = source.volume, soundUri = source.soundUri),
+            reminders.prayers.last(),
+        )
+        assertEquals(source, psalms.prayers.first())
+        assertEquals(
+            target.copy(psalmMode = source.psalmMode, psalmCount = source.psalmCount, fixedPsalmKeys = source.fixedPsalmKeys),
+            psalms.prayers.last(),
+        )
+        assertEquals(
+            source.copy(key = target.key, time = target.time, sequentialOffset = target.sequentialOffset),
+            reminders.applyPsalmsToAll("Prime").prayers.last(),
         )
         assertEquals(target, saved.prayers.last())
     }

@@ -29,6 +29,11 @@ class BootReceiver : BroadcastReceiver() {
                 Log.e(TAG, "Unable to restore prayer reminders after ${intent.action}", error)
             }
             try {
+                com.mina.agpeya.widget.WidgetRefresh.refreshAll(context)
+            } catch (error: Exception) {
+                Log.e(TAG, "Unable to refresh widgets after ${intent.action}", error)
+            }
+            try {
                 com.mina.agpeya.events.EventAlerts.restore(context)
             } catch (error: Exception) {
                 Log.e(TAG, "Unable to restore event reminders after ${intent.action}", error)
