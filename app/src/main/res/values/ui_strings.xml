@@ -258,6 +258,16 @@
     <string name="widget_reminder_description">موعد التنبيه القادم مع مفتاح لكل التنبيهات</string>
     <string name="widget_verse_name">آية الساعة</string>
     <string name="widget_verse_description">آية تناسب الساعة الحالية فوق صورتها</string>
+    <string name="widget_combined_name">أجبيتي</string>
+    <string name="widget_combined_description">اختر ما يعرضه: الساعة الحالية أو صلوات اليوم أو التنبيه القادم أو آية الساعة</string>
+    <string name="widget_style_title">ماذا يعرض هذا الويدجت؟</string>
+    <string name="widget_style_auto">تلقائي حسب الحجم</string>
+    <string name="widget_style_auto_description">التنبيه القادم في الشريط الرفيع، والساعة الحالية في المربع، وصلوات اليوم في الأعرض</string>
+    <string name="ui_widgets_section">الويدجت</string>
+    <string name="ui_widgets_help">اختر ما يعرضه كل ويدجت على الشاشة الرئيسية. يتغير فورًا.</string>
+    <string name="ui_widgets_none">لا يوجد ويدجت «أجبيتي» على الشاشة الرئيسية بعد.</string>
+    <string name="ui_widgets_add">أضف إلى الشاشة الرئيسية</string>
+    <string name="ui_widget_number">الويدجت %1$s</string>
     <string-array name="widget_hour_verses">
         <item>«يا رب، بالغداة تسمع صوتي. بالغداة أوجّه صلاتي نحوك وأنتظر.» (مز 5: 3)</item>
         <item>«قلبًا نقيًّا اخلق فيّ يا الله، وروحًا مستقيمًا جدّد في داخلي.» (مز 51: 10)</item>

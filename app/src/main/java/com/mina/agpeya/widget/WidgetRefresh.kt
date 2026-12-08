@@ -26,6 +26,7 @@ object WidgetRefresh {
         DayHoursWidgetReceiver::class.java to { DayHoursWidget() },
         NextReminderWidgetReceiver::class.java to { NextReminderWidget() },
         HourVerseWidgetReceiver::class.java to { HourVerseWidget() },
+        CombinedWidgetReceiver::class.java to { CombinedWidget() },
     )
 
     /** Redraws every placed widget and arms the alarm for the next hour change. */

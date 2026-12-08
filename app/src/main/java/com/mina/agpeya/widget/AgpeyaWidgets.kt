@@ -7,21 +7,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.Switch
 import androidx.glance.appwidget.SwitchDefaults
 import androidx.glance.appwidget.action.ToggleableStateKey
@@ -76,23 +80,26 @@ internal abstract class AgpeyaWidget : GlanceAppWidget() {
 /** W1 — the current hour: picture, name and the hour after it. */
 internal class CurrentHourWidget : AgpeyaWidget() {
     @Composable
-    override fun Content(context: Context, data: WidgetData) {
-        Box(
-            GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background))
-                .clickable(openPrayer(context, data.current.key)),
-        ) {
-            Column(GlanceModifier.fillMaxSize().padding(12.dp), horizontalAlignment = data.start) {
-                Image(
-                    provider = ImageProvider(data.current.image),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = GlanceModifier.fillMaxWidth().defaultWeight().cornerRadius(14.dp),
-                )
-                Spacer(GlanceModifier.height(8.dp))
-                Label(data, data.nowLabel, data.accent, 11.sp, bold = true)
-                Label(data, data.current.title, data.text, 14.sp, bold = true, maxLines = 2)
-                Label(data, "${data.nextLabel}: ${data.next.title} · ${data.next.time}", data.text, 11.sp, alpha = 0.7f, maxLines = 2)
-            }
+    override fun Content(context: Context, data: WidgetData) = CurrentHourContent(context, data)
+}
+
+@Composable
+private fun CurrentHourContent(context: Context, data: WidgetData) {
+    Box(
+        GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background))
+            .clickable(openPrayer(context, data.current.key)),
+    ) {
+        Column(GlanceModifier.fillMaxSize().padding(12.dp), horizontalAlignment = data.start) {
+            Image(
+                provider = ImageProvider(data.current.image),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = GlanceModifier.fillMaxWidth().defaultWeight().cornerRadius(14.dp),
+            )
+            Spacer(GlanceModifier.height(8.dp))
+            Label(data, data.nowLabel, data.accent, 11.sp, bold = true)
+            Label(data, data.current.title, data.text, 14.sp, bold = true, maxLines = 2)
+            Label(data, "${data.nextLabel}: ${data.next.title} · ${data.next.time}", data.text, 11.sp, alpha = 0.7f, maxLines = 2)
         }
     }
 }
@@ -100,40 +107,43 @@ internal class CurrentHourWidget : AgpeyaWidget() {
 /** W2 — today's hours in a row: done, now, and the times still to come. */
 internal class DayHoursWidget : AgpeyaWidget() {
     @Composable
-    override fun Content(context: Context, data: WidgetData) {
-        Column(
-            GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background)).padding(12.dp)
-                .clickable(openPrayer(context, data.current.key)),
-            horizontalAlignment = data.start,
-        ) {
-            Label(data, data.current.title, data.text, 15.sp, bold = true)
-            Label(data, "${data.nextLabel}: ${data.next.title} · ${data.next.time}", data.text, 12.sp, alpha = 0.7f)
-            Spacer(GlanceModifier.defaultWeight())
-            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                data.inOrder(data.hours).forEach { hour ->
-                    Column(
-                        GlanceModifier.defaultWeight().clickable(openPrayer(context, hour.key)),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+    override fun Content(context: Context, data: WidgetData) = DayHoursContent(context, data)
+}
+
+@Composable
+private fun DayHoursContent(context: Context, data: WidgetData) {
+    Column(
+        GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background)).padding(12.dp)
+            .clickable(openPrayer(context, data.current.key)),
+        horizontalAlignment = data.start,
+    ) {
+        Label(data, data.current.title, data.text, 15.sp, bold = true)
+        Label(data, "${data.nextLabel}: ${data.next.title} · ${data.next.time}", data.text, 12.sp, alpha = 0.7f)
+        Spacer(GlanceModifier.defaultWeight())
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            data.inOrder(data.hours).forEach { hour ->
+                Column(
+                    GlanceModifier.defaultWeight().clickable(openPrayer(context, hour.key)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    val ring = if (hour.state == HourState.NOW) 44.dp else 36.dp
+                    Box(
+                        GlanceModifier.size(ring).cornerRadius(ring / 2)
+                            .background(color(if (hour.state == HourState.NOW) data.accent else data.background)),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        val ring = if (hour.state == HourState.NOW) 44.dp else 36.dp
-                        Box(
-                            GlanceModifier.size(ring).cornerRadius(ring / 2)
-                                .background(color(if (hour.state == HourState.NOW) data.accent else data.background)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Image(
-                                provider = ImageProvider(hour.image),
-                                contentDescription = hour.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = GlanceModifier.size(ring - 6.dp).cornerRadius((ring - 6.dp) / 2),
-                            )
-                        }
-                        Spacer(GlanceModifier.height(4.dp))
-                        when (hour.state) {
-                            HourState.DONE -> Label(data, "✓", data.accent, 12.sp, bold = true)
-                            HourState.NOW -> Label(data, data.nowLabel, data.accent, 11.sp, bold = true)
-                            HourState.LATER -> Label(data, hour.time, data.text, 11.sp, alpha = 0.7f)
-                        }
+                        Image(
+                            provider = ImageProvider(hour.image),
+                            contentDescription = hour.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = GlanceModifier.size(ring - 6.dp).cornerRadius((ring - 6.dp) / 2),
+                        )
+                    }
+                    Spacer(GlanceModifier.height(4.dp))
+                    when (hour.state) {
+                        HourState.DONE -> Label(data, "✓", data.accent, 12.sp, bold = true)
+                        HourState.NOW -> Label(data, data.nowLabel, data.accent, 11.sp, bold = true)
+                        HourState.LATER -> Label(data, hour.time, data.text, 11.sp, alpha = 0.7f)
                     }
                 }
             }
@@ -144,76 +154,115 @@ internal class DayHoursWidget : AgpeyaWidget() {
 /** W3 — the next reminder and one switch for all reminders. */
 internal class NextReminderWidget : AgpeyaWidget() {
     @Composable
-    override fun Content(context: Context, data: WidgetData) {
-        val reminder = data.reminder
-        Row(
-            GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background))
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .clickable(openPrayer(context, reminder?.key ?: data.current.key)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val picture: @Composable () -> Unit = {
-                if (reminder != null) {
-                    Image(
-                        provider = ImageProvider(reminder.image),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = GlanceModifier.size(44.dp).cornerRadius(22.dp),
-                    )
-                }
-            }
-            val switch: @Composable () -> Unit = {
-                Switch(
-                    checked = data.remindersOn,
-                    onCheckedChange = actionRunCallback<ToggleRemindersAction>(),
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = color(data.onAccent),
-                        uncheckedThumbColor = color(data.text),
-                        checkedTrackColor = color(data.accent),
-                        uncheckedTrackColor = color(data.text, 0.3f),
-                    ),
+    override fun Content(context: Context, data: WidgetData) = NextReminderContent(context, data)
+}
+
+@Composable
+private fun NextReminderContent(context: Context, data: WidgetData) {
+    val reminder = data.reminder
+    Row(
+        GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background))
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .clickable(openPrayer(context, reminder?.key ?: data.current.key)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val picture: @Composable () -> Unit = {
+            if (reminder != null) {
+                Image(
+                    provider = ImageProvider(reminder.image),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = GlanceModifier.size(44.dp).cornerRadius(22.dp),
                 )
             }
-            if (data.mirror) switch() else picture()
-            Spacer(GlanceModifier.width(12.dp))
-            Column(GlanceModifier.defaultWeight(), horizontalAlignment = data.start) {
-                if (reminder != null) {
-                    Label(data, reminder.title, data.text, 14.sp, bold = true)
-                    Label(data, reminder.time, data.accent, 13.sp, bold = true)
-                } else {
-                    Label(data, data.remindersOffLabel, data.text, 14.sp, bold = true)
-                }
-            }
-            Spacer(GlanceModifier.width(12.dp))
-            if (data.mirror) picture() else switch()
         }
+        val switch: @Composable () -> Unit = {
+            Switch(
+                checked = data.remindersOn,
+                onCheckedChange = actionRunCallback<ToggleRemindersAction>(),
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = color(data.onAccent),
+                    uncheckedThumbColor = color(data.text),
+                    checkedTrackColor = color(data.accent),
+                    uncheckedTrackColor = color(data.text, 0.3f),
+                ),
+            )
+        }
+        if (data.mirror) switch() else picture()
+        Spacer(GlanceModifier.width(12.dp))
+        Column(GlanceModifier.defaultWeight(), horizontalAlignment = data.start) {
+            if (reminder != null) {
+                Label(data, reminder.title, data.text, 14.sp, bold = true)
+                Label(data, reminder.time, data.accent, 13.sp, bold = true)
+            } else {
+                Label(data, data.remindersOffLabel, data.text, 14.sp, bold = true)
+            }
+        }
+        Spacer(GlanceModifier.width(12.dp))
+        if (data.mirror) picture() else switch()
     }
 }
 
 /** W4 — a verse for the current hour over its picture. */
 internal class HourVerseWidget : AgpeyaWidget() {
     @Composable
-    override fun Content(context: Context, data: WidgetData) {
-        Box(
-            GlanceModifier.fillMaxSize().cornerRadius(20.dp).clickable(openPrayer(context, data.current.key)),
-            contentAlignment = Alignment.BottomStart,
+    override fun Content(context: Context, data: WidgetData) = HourVerseContent(context, data)
+}
+
+@Composable
+private fun HourVerseContent(context: Context, data: WidgetData) {
+    Box(
+        GlanceModifier.fillMaxSize().cornerRadius(20.dp).clickable(openPrayer(context, data.current.key)),
+        contentAlignment = Alignment.BottomStart,
+    ) {
+        Image(
+            provider = ImageProvider(data.current.image),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = GlanceModifier.fillMaxSize(),
+        )
+        Box(GlanceModifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))) {}
+        Column(
+            GlanceModifier.fillMaxSize().padding(16.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalAlignment = data.start,
         ) {
-            Image(
-                provider = ImageProvider(data.current.image),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = GlanceModifier.fillMaxSize(),
-            )
-            Box(GlanceModifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))) {}
-            Column(
-                GlanceModifier.fillMaxSize().padding(16.dp),
-                verticalAlignment = Alignment.Bottom,
-                horizontalAlignment = data.start,
-            ) {
-                Label(data, data.verse, VERSE_TEXT, 15.sp, bold = true, maxLines = 4)
-                Spacer(GlanceModifier.height(6.dp))
-                Label(data, data.current.title, VERSE_TEXT, 12.sp, alpha = 0.8f)
-            }
+            Label(data, data.verse, VERSE_TEXT, 15.sp, bold = true, maxLines = 4)
+            Spacer(GlanceModifier.height(6.dp))
+            Label(data, data.current.title, VERSE_TEXT, 12.sp, alpha = 0.8f)
+        }
+    }
+}
+
+/** What the combined widget shows; [AUTO] picks by the widget's size. */
+internal enum class WidgetStyle { AUTO, HOUR, DAY, REMINDER, VERSE }
+
+/** The combined widget's chosen [WidgetStyle], kept in that widget's own state. */
+internal val WidgetStyleKey = stringPreferencesKey("widget_style")
+
+internal fun widgetStyle(name: String?): WidgetStyle =
+    WidgetStyle.entries.firstOrNull { it.name == name } ?: WidgetStyle.AUTO
+
+/** A short strip shows the reminder, a narrow square the current hour, anything wider today's hours. */
+internal fun WidgetStyle.resolve(size: DpSize): WidgetStyle = when {
+    this != WidgetStyle.AUTO -> this
+    size.height < 100.dp -> WidgetStyle.REMINDER
+    size.width < 200.dp -> WidgetStyle.HOUR
+    else -> WidgetStyle.DAY
+}
+
+/** One widget that shows any of the four, chosen when it is placed and changeable later. */
+internal class CombinedWidget : AgpeyaWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
+
+    @Composable
+    override fun Content(context: Context, data: WidgetData) {
+        val style = widgetStyle(currentState<Preferences>()[WidgetStyleKey])
+        when (style.resolve(LocalSize.current)) {
+            WidgetStyle.HOUR -> CurrentHourContent(context, data)
+            WidgetStyle.REMINDER -> NextReminderContent(context, data)
+            WidgetStyle.VERSE -> HourVerseContent(context, data)
+            WidgetStyle.DAY, WidgetStyle.AUTO -> DayHoursContent(context, data)
         }
     }
 }
@@ -263,6 +312,10 @@ class NextReminderWidgetReceiver : AgpeyaWidgetReceiver() {
 
 class HourVerseWidgetReceiver : AgpeyaWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = HourVerseWidget()
+}
+
+class CombinedWidgetReceiver : AgpeyaWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = CombinedWidget()
 }
 
 private const val VERSE_TEXT = 0xFFFFFFFF.toInt()
