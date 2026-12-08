@@ -258,6 +258,16 @@
     <string name="widget_reminder_description">When the next reminder rings, with a switch for all reminders</string>
     <string name="widget_verse_name">Verse of the hour</string>
     <string name="widget_verse_description">A verse for the current hour over its picture</string>
+    <string name="widget_combined_name">Agpeyaty</string>
+    <string name="widget_combined_description">Choose what it shows: the current hour, today\'s hours, the next reminder or the verse of the hour</string>
+    <string name="widget_style_title">What should this widget show?</string>
+    <string name="widget_style_auto">Automatic by size</string>
+    <string name="widget_style_auto_description">The next reminder when short, the current hour when square, today\'s hours when wide</string>
+    <string name="ui_widgets_section">Widgets</string>
+    <string name="ui_widgets_help">Choose what each widget on your home screen shows. Changes apply right away.</string>
+    <string name="ui_widgets_none">There is no Agpeyaty widget on your home screen yet.</string>
+    <string name="ui_widgets_add">Add to home screen</string>
+    <string name="ui_widget_number">Widget %1$s</string>
     <string-array name="widget_hour_verses">
         <item>“My voice shalt thou hear in the morning, O LORD; in the morning will I direct my prayer unto thee, and will look up.” (Ps 5:3)</item>
         <item>“Create in me a clean heart, O God; and renew a right spirit within me.” (Ps 51:10)</item>

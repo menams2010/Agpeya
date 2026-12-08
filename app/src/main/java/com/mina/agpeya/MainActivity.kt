@@ -1051,6 +1051,7 @@ private fun SettingsScreen(
                     SettingsCategory("reminders", R.string.ui_prayer_schedule_settings, R.drawable.ic_alarm),
                     SettingsCategory("general", R.string.ui_app_preferences, R.drawable.ic_church),
                     SettingsCategory("backup", R.string.ui_backup_section, R.drawable.ic_cloud),
+                    SettingsCategory("widgets", R.string.ui_widgets_section, R.drawable.ic_widgets),
                 )
                 val showIcons = readerFontSettings.layoutStyle != AppLayoutStyle.MINIMAL
                 item {
@@ -1111,6 +1112,7 @@ private fun SettingsScreen(
                                     "psalms" -> R.string.ui_psalms_settings
                                     "general" -> R.string.ui_app_preferences
                                     "backup" -> R.string.ui_backup_section
+                                    "widgets" -> R.string.ui_widgets_section
                                     "about" -> R.string.ui_about
                                     else -> R.string.ui_prayer_schedule_settings
                                 },
@@ -1121,6 +1123,9 @@ private fun SettingsScreen(
             }
             if (selectedSettingsSection == "about") {
                 item { AboutDeveloperCard() }
+            }
+            if (selectedSettingsSection == "widgets") {
+                item { com.mina.agpeya.widget.WidgetsSettingsCard(enabled = !saving) }
             }
             if (selectedSettingsSection == "general") {
                 item {
