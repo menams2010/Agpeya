@@ -213,6 +213,7 @@ dependencies {
     implementation(libs.androidx.work)
     implementation(libs.play.app.update)
     implementation(libs.play.review)
+    implementation(libs.glance.appwidget)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.config)

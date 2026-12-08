@@ -17,14 +17,12 @@
     <string name="ui_save">حفظ</string>
     <string name="ui_cancel">إلغاء</string>
     <string name="ui_saved_settings">الإعدادات المحفوظة</string>
-    <string name="ui_app_preferences">تفضيلات التطبيق</string>
-    <string name="ui_app_preferences_help">اختر لغة التطبيق وأسلوب القراءة.</string>
-    <string name="ui_theme_appearance">المظهر والألوان</string>
-    <string name="ui_theme_appearance_help">خصص ألوان التطبيق وخطوط القراءة والخلفيات في مكان واحد.</string>
+    <string name="ui_app_preferences">صلوات السواعي</string>
+    <string name="ui_theme_appearance">المظهر</string>
     <string name="ui_backup_section">النسخ الاحتياطي والمزامنة</string>
-    <string name="ui_backup_section_help">إدارة دقة التذكيرات والنسخ السحابي.</string>
-    <string name="ui_prayer_schedule_settings">تذكيرات الصلاة</string>
-    <string name="ui_prayer_schedule_help">اضبط المواعيد والأصوات واختيارات المزامير لكل صلاة.</string>
+    <string name="ui_prayer_schedule_settings">التنبيهات</string>
+    <string name="ui_reading_settings">القراءة</string>
+    <string name="ui_psalms_settings">مزامير الساعات</string>
     <string name="ui_theme_studio">استوديو الألوان</string>
     <string name="ui_theme_studio_help">أنشئ لوحة ألوان للتطبيق من خلفية القراءة أو صورة.</string>
     <string name="ui_theme_choose_source">اختيار مصدر الألوان</string>
@@ -160,7 +158,8 @@
     <string name="ui_psalm_range">%1$s - %2$s</string>
     <string name="ui_sync_description">حفظ الإعدادات في مساحة التطبيق الخاصة في Google Drive أو استعادتها. أصوات التنبيه الخاصة بالجهاز لا تُنقل. الاستعادة تحتاج حفظاً لتطبيقها.</string>
     <string name="ui_automatic_backup_help">اختر حساب Google مرة واحدة. بعد تفعيل النسخ التلقائي، تُنسخ التغييرات إلى الحساب نفسه كلما ضغطت حفظ، وعند توفر الإنترنت. إلغاء لا ينسخ التعديلات.</string>
-    <string name="ui_apply_all_help">تطبيق الصوت ومستواه وتفعيل التنبيه واختيارات المزامير على باقي الصلوات، دون تغيير المواعيد أو المجموعة الحالية.</string>
+    <string name="ui_apply_reminder_all_help">تطبيق تفعيل التنبيه والصوت ومستواه على باقي الصلوات، دون تغيير مواعيدها.</string>
+    <string name="ui_apply_psalms_all_help">تطبيق اختيارات المزامير على باقي الصلوات، دون تغيير المجموعة الحالية لكل صلاة.</string>
     <string name="ui_app_layout">تصميم التطبيق</string>
     <string name="ui_app_layout_help">اختر شكل الصفحة الرئيسية والقراءة والإعدادات. كل تصميم يطبق ألوانه الأصلية، ويمكنك تعديل أي لون بعد ذلك. خطوطك تبقى كما اخترتها.</string>
     <string name="ui_layout_grid">الشبكة</string>
@@ -222,7 +221,6 @@
     <string name="ui_picked_alarm_sound">اختيار صوت من الهاتف</string>
     <string name="ui_picked_alarm_sound_unknown">صوت مختار</string>
     <string name="ui_about">عن التطبيق</string>
-    <string name="ui_about_help">الإصدار وبيانات التواصل مع المطور.</string>
     <string name="ui_about_version">الإصدار %1$s</string>
     <string name="ui_about_developer">المطور</string>
     <string-array name="ui_daily_verses">
@@ -239,4 +237,37 @@
     <string name="ui_update_later">لاحقًا</string>
     <string name="ui_update_ready">تم تنزيل التحديث.</string>
     <string name="ui_update_restart">إعادة التشغيل</string>
+    <string name="ui_next_reminder">التنبيه القادم: %1$s</string>
+    <string name="ui_reminders_summary">%1$s · %2$d من %3$d تنبيهات مفعّلة</string>
+    <string name="ui_reminders_all_off">كل التنبيهات متوقفة</string>
+    <string name="ui_all_reminders">كل التنبيهات</string>
+    <string name="ui_theme_mode">الوضع</string>
+    <string name="ui_text_size">حجم الخط</string>
+    <string name="ui_smaller_text">تصغير الخط</string>
+    <string name="ui_larger_text">تكبير الخط</string>
+    <string name="ui_reminder_off">متوقف</string>
+    <string name="ui_psalms_page_help">اختر الصلاة لتحديد مزاميرها. مواعيد التنبيه لها صفحة التنبيهات.</string>
+    <string name="ui_hour_psalms_link">مزامير هذه الساعة</string>
+    <string name="ui_hour_reminder_link">تنبيه هذه الساعة</string>
+    <string name="ui_preview_layout">التصميم: %1$s</string>
+    <string name="widget_hour_name">الساعة الحالية</string>
+    <string name="widget_hour_description">صورة الساعة الحالية واسمها والصلاة التالية</string>
+    <string name="widget_day_name">صلوات اليوم</string>
+    <string name="widget_day_description">ساعات اليوم: ما صليته والآن والمواعيد القادمة</string>
+    <string name="widget_reminder_name">التنبيه القادم</string>
+    <string name="widget_reminder_description">موعد التنبيه القادم مع مفتاح لكل التنبيهات</string>
+    <string name="widget_verse_name">آية الساعة</string>
+    <string name="widget_verse_description">آية تناسب الساعة الحالية فوق صورتها</string>
+    <string-array name="widget_hour_verses">
+        <item>«يا رب، بالغداة تسمع صوتي. بالغداة أوجّه صلاتي نحوك وأنتظر.» (مز 5: 3)</item>
+        <item>«قلبًا نقيًّا اخلق فيّ يا الله، وروحًا مستقيمًا جدّد في داخلي.» (مز 51: 10)</item>
+        <item>«الساكن في ستر العلي، في ظل القدير يبيت.» (مز 91: 1)</item>
+        <item>«هلمّ نسجد ونركع ونجثو أمام الرب خالقنا.» (مز 95: 6)</item>
+        <item>«لتستقم صلاتي كالبخور قدامك. ليكن رفع يدي كذبيحة مسائية.» (مز 141: 2)</item>
+        <item>«بسلامة أضطجع بل أيضًا أنام، لأنك أنت يا رب منفردًا في طمأنينة تسكنني.» (مز 4: 8)</item>
+        <item>«في نصف الليل أقوم لأحمدك على أحكام برك.» (مز 119: 62)</item>
+        <item>«ارفعوا أيديكم نحو القدس وباركوا الرب.» (مز 134: 2)</item>
+        <item>«نفسي تنتظر الرب أكثر من المراقبين الصبح.» (مز 130: 6)</item>
+        <item>«إنه لا ينعس ولا ينام حافظ إسرائيل.» (مز 121: 4)</item>
+    </string-array>
 </resources>

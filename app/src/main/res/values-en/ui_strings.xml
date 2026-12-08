@@ -17,14 +17,12 @@
     <string name="ui_save">Save</string>
     <string name="ui_cancel">Cancel</string>
     <string name="ui_saved_settings">Settings saved</string>
-    <string name="ui_app_preferences">App preferences</string>
-    <string name="ui_app_preferences_help">Choose app language and reading style.</string>
-    <string name="ui_theme_appearance">Theme and appearance</string>
-    <string name="ui_theme_appearance_help">Set app colors, reading fonts, and backgrounds in one place.</string>
+    <string name="ui_app_preferences">Liturgy Hours</string>
+    <string name="ui_theme_appearance">Appearance</string>
     <string name="ui_backup_section">Backup and sync</string>
-    <string name="ui_backup_section_help">Manage reminder accuracy and cloud backups.</string>
-    <string name="ui_prayer_schedule_settings">Prayer reminders</string>
-    <string name="ui_prayer_schedule_help">Set times, sounds, and psalm choices for each prayer.</string>
+    <string name="ui_prayer_schedule_settings">Reminders</string>
+    <string name="ui_reading_settings">Reading</string>
+    <string name="ui_psalms_settings">Psalms of the hours</string>
     <string name="ui_theme_studio">Theme Studio</string>
     <string name="ui_theme_studio_help">Build an app color palette from your reading background or a photo.</string>
     <string name="ui_theme_choose_source">Choose a palette source</string>
@@ -160,7 +158,8 @@
     <string name="ui_psalm_range">%1$s - %2$s</string>
     <string name="ui_sync_description">Back up or restore settings in the app\'s private Google Drive space. Device-specific alarm sounds are not transferred. Restored settings must be saved to apply them.</string>
     <string name="ui_automatic_backup_help">Choose a Google account once. When automatic backup is enabled, changes are backed up to that account whenever you tap Save and internet is available. Cancel does not back up changes.</string>
-    <string name="ui_apply_all_help">Apply the sound, volume, alarm enablement, and psalm selections to the other prayers, without changing their times or current group.</string>
+    <string name="ui_apply_reminder_all_help">Apply the reminder switch, sound, and volume to the other prayers, without changing their times.</string>
+    <string name="ui_apply_psalms_all_help">Apply the psalm choices to the other prayers, without changing each prayer\'s current group.</string>
     <string name="ui_app_layout">App layout</string>
     <string name="ui_app_layout_help">Choose how home, reading and settings look. Each layout applies its original colors; you can change any color afterwards. Fonts stay as you chose them.</string>
     <string name="ui_layout_grid">Grid</string>
@@ -222,7 +221,6 @@
     <string name="ui_picked_alarm_sound">Pick a sound from the phone</string>
     <string name="ui_picked_alarm_sound_unknown">Picked sound</string>
     <string name="ui_about">About</string>
-    <string name="ui_about_help">Version and how to contact the developer.</string>
     <string name="ui_about_version">Version %1$s</string>
     <string name="ui_about_developer">Developer</string>
     <string-array name="ui_daily_verses">
@@ -239,4 +237,37 @@
     <string name="ui_update_later">Later</string>
     <string name="ui_update_ready">The update has been downloaded.</string>
     <string name="ui_update_restart">Restart</string>
+    <string name="ui_next_reminder">Next reminder: %1$s</string>
+    <string name="ui_reminders_summary">%1$s · %2$d of %3$d reminders on</string>
+    <string name="ui_reminders_all_off">All reminders are off</string>
+    <string name="ui_all_reminders">All reminders</string>
+    <string name="ui_theme_mode">Mode</string>
+    <string name="ui_text_size">Text size</string>
+    <string name="ui_smaller_text">Smaller text</string>
+    <string name="ui_larger_text">Larger text</string>
+    <string name="ui_reminder_off">Off</string>
+    <string name="ui_psalms_page_help">Choose a prayer to set its psalms. Reminder times are on the Reminders page.</string>
+    <string name="ui_hour_psalms_link">Psalms for this hour</string>
+    <string name="ui_hour_reminder_link">Reminder for this hour</string>
+    <string name="ui_preview_layout">Layout: %1$s</string>
+    <string name="widget_hour_name">Current hour</string>
+    <string name="widget_hour_description">The current hour\'s picture and name, and the next prayer</string>
+    <string name="widget_day_name">Today\'s hours</string>
+    <string name="widget_day_description">Today\'s hours: prayed, now, and the times still to come</string>
+    <string name="widget_reminder_name">Next reminder</string>
+    <string name="widget_reminder_description">When the next reminder rings, with a switch for all reminders</string>
+    <string name="widget_verse_name">Verse of the hour</string>
+    <string name="widget_verse_description">A verse for the current hour over its picture</string>
+    <string-array name="widget_hour_verses">
+        <item>“My voice shalt thou hear in the morning, O LORD; in the morning will I direct my prayer unto thee, and will look up.” (Ps 5:3)</item>
+        <item>“Create in me a clean heart, O God; and renew a right spirit within me.” (Ps 51:10)</item>
+        <item>“He that dwelleth in the secret place of the most High shall abide under the shadow of the Almighty.” (Ps 91:1)</item>
+        <item>“O come, let us worship and bow down: let us kneel before the LORD our maker.” (Ps 95:6)</item>
+        <item>“Let my prayer be set forth before thee as incense; and the lifting up of my hands as the evening sacrifice.” (Ps 141:2)</item>
+        <item>“I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety.” (Ps 4:8)</item>
+        <item>“At midnight I will rise to give thanks unto thee because of thy righteous judgments.” (Ps 119:62)</item>
+        <item>“Lift up your hands in the sanctuary, and bless the LORD.” (Ps 134:2)</item>
+        <item>“My soul waiteth for the Lord more than they that watch for the morning.” (Ps 130:6)</item>
+        <item>“Behold, he that keepeth Israel shall neither slumber nor sleep.” (Ps 121:4)</item>
+    </string-array>
 </resources>

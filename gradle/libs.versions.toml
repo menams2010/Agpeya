@@ -19,6 +19,7 @@ work = "2.12.0"
 firebaseBom = "34.7.0"
 appUpdate = "2.1.0"
 playReview = "2.0.2"
+glance = "1.2.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -45,6 +46,7 @@ firebase-auth = { module = "com.google.firebase:firebase-auth" }
 firebase-config = { module = "com.google.firebase:firebase-config" }
 kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 play-app-update = { module = "com.google.android.play:app-update", version.ref = "appUpdate" }
+glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 play-review = { module = "com.google.android.play:review", version.ref = "playReview" }
 #noinspection LoginCredentials
 play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }

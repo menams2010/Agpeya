@@ -1065,29 +1065,49 @@ internal fun LayoutPickerCard(
 /** Auto / Light / Dark segmented switch for the layout colors. */
 @Composable
 internal fun ThemeModeSwitch(mode: ThemeMode, onChange: (ThemeMode) -> Unit, enabled: Boolean) {
-    val options = listOf(
-        ThemeMode.AUTO to ("◐  " to R.string.ui_theme_mode_auto),
-        ThemeMode.LIGHT to ("☀  " to R.string.ui_theme_mode_light),
-        ThemeMode.DARK to ("☾  " to R.string.ui_theme_mode_dark),
+    PillChoices(
+        options = listOf(
+            ThemeMode.AUTO to "◐  " + stringResource(R.string.ui_theme_mode_auto),
+            ThemeMode.LIGHT to "☀  " + stringResource(R.string.ui_theme_mode_light),
+            ThemeMode.DARK to "☾  " + stringResource(R.string.ui_theme_mode_dark),
+        ),
+        selected = mode,
+        onChange = onChange,
+        enabled = { enabled },
     )
+}
+
+/** A row of pill-shaped choices with one selected, as used for the theme mode and the language. */
+@Composable
+internal fun <T> PillChoices(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onChange: (T) -> Unit,
+    enabled: (T) -> Boolean,
+) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        options.forEach { (value, labels) ->
-            val selected = value == mode
+        options.forEach { (value, label) ->
+            val isSelected = value == selected
+            val isEnabled = enabled(value)
             Box(
                 Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(50))
-                    .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = { onChange(value) }),
+                    .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .selectable(selected = isSelected, enabled = isEnabled, role = Role.RadioButton, onClick = { onChange(value) }),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    labels.first + stringResource(labels.second),
-                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                    fontWeight = if (selected) FontWeight.Bold else null,
+                    label,
+                    color = when {
+                        isSelected -> MaterialTheme.colorScheme.onPrimary
+                        isEnabled -> MaterialTheme.colorScheme.onSurface
+                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA)
+                    },
+                    fontWeight = if (isSelected) FontWeight.Bold else null,
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                 )

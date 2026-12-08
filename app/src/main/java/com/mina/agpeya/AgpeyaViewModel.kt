@@ -38,11 +38,13 @@ import com.mina.agpeya.data.PrayerSpec
 import com.mina.agpeya.data.PsalmMode
 import com.mina.agpeya.alarm.PrayerAlarmScheduler
 import com.mina.agpeya.domain.PsalmSelector
+import com.mina.agpeya.widget.WidgetRefresh
 import java.util.Calendar
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -449,6 +451,17 @@ class AgpeyaViewModel(
                 }
             }
         }
+        viewModelScope.launch {
+            // Any saved change the widgets show — times, reminders, colors, hours, language — redraws them.
+            combine(repository.settings, repository.readerFontSettings, repository.prayerLanguage) { _, _, _ -> }
+                .collect {
+                    try {
+                        WidgetRefresh.refreshAll(getApplication())
+                    } catch (error: Exception) {
+                        reportError("Unable to refresh widgets", error)
+                    }
+                }
+        }
     }
 
     /**
@@ -675,8 +688,12 @@ class AgpeyaViewModel(
         }
     }
 
-    fun applyToAll(prayerKey: String) = editDraft {
-        it.applyToAll(prayerKey)
+    fun applyReminderToAll(prayerKey: String) = editDraft {
+        it.applyReminderToAll(prayerKey)
+    }
+
+    fun applyPsalmsToAll(prayerKey: String) = editDraft {
+        it.applyPsalmsToAll(prayerKey)
     }
 
     fun clearError() {
