@@ -20,6 +20,8 @@ object AgpeyaRemoteConfig {
     const val EVENTS_AUTO_REFRESH_MINUTES = "events_auto_refresh_minutes"
     const val EVENTS_MANUAL_REFRESH_SECONDS = "events_manual_refresh_seconds"
     const val CONTENT_SYNC_ENABLED = "content_sync_enabled"
+    /** Installs below this Android version code must update before using the app. */
+    const val MIN_VERSION_CODE = "min_version_code"
     private const val FETCH_INTERVAL_SECONDS = 3_600L
 
     private fun instance(context: Context): FirebaseRemoteConfig? =

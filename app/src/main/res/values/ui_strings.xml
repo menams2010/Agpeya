@@ -232,4 +232,11 @@
         <item>«مساءً وصباحًا وظهرًا أشكو وأنوح فيسمع صوتي.» (مز 55: 17)</item>
         <item>«في نصف الليل أقوم لأحمدك على أحكام برك.» (مز 119: 62)</item>
     </string-array>
+    <string name="ui_update_title">يوجد إصدار جديد</string>
+    <string name="ui_update_body">نزل إصدار أحدث من أجبيتي على جوجل بلاي. حدّث الآن للحصول على آخر التحسينات.</string>
+    <string name="ui_update_required">هذا الإصدار لم يعد مدعومًا. حدّث التطبيق للمتابعة.</string>
+    <string name="ui_update_now">تحديث</string>
+    <string name="ui_update_later">لاحقًا</string>
+    <string name="ui_update_ready">تم تنزيل التحديث.</string>
+    <string name="ui_update_restart">إعادة التشغيل</string>
 </resources>

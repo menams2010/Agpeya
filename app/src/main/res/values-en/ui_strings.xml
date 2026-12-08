@@ -232,4 +232,11 @@
         <item>“Evening, and morning, and at noon, will I pray, and cry aloud: and he shall hear my voice.” (Ps 55:17)</item>
         <item>“At midnight I will rise to give thanks unto thee because of thy righteous judgments.” (Ps 119:62)</item>
     </string-array>
+    <string name="ui_update_title">New version available</string>
+    <string name="ui_update_body">A newer version of Agpeyaty is on Google Play. Update now to get the latest improvements.</string>
+    <string name="ui_update_required">This version is no longer supported. Update the app to continue.</string>
+    <string name="ui_update_now">Update</string>
+    <string name="ui_update_later">Later</string>
+    <string name="ui_update_ready">The update has been downloaded.</string>
+    <string name="ui_update_restart">Restart</string>
 </resources>

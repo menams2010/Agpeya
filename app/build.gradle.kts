@@ -211,6 +211,8 @@ dependencies {
     //noinspection AndroidLintLoginCredentials,AndroidLintUseTomlInstead
     implementation(libs.play.services.auth)
     implementation(libs.androidx.work)
+    implementation(libs.play.app.update)
+    implementation(libs.play.review)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.config)

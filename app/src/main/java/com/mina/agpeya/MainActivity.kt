@@ -131,6 +131,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import com.mina.agpeya.alarm.PrayerNotification
 import com.mina.agpeya.data.AppLayoutStyle
 import com.mina.agpeya.data.ThemeMode
@@ -157,6 +158,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private val viewModel: AgpeyaViewModel by viewModels()
     private val eventsViewModel: EventsViewModel by viewModels()
+    private lateinit var appUpdates: AppUpdates
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(com.mina.agpeya.data.localizedContext(newBase))
@@ -166,12 +168,31 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         viewModel.refreshSchedules()
         eventsViewModel.refresh()
+        lifecycleScope.launch { appUpdates.resume() }
+    }
+
+    override fun onDestroy() {
+        appUpdates.close()
+        super.onDestroy()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         java.util.Locale.setDefault(resources.configuration.locales[0])
         com.mina.agpeya.data.PrayerContentSync.schedule(this)
+        appUpdates = AppUpdates(this)
+        if (savedInstanceState == null) lifecycleScope.launch { appUpdates.check() }
+        val appReview = AppReview(this)
+        lifecycleScope.launch {
+            var wasReading = viewModel.reading.value != null
+            viewModel.reading.collect { reading ->
+                // Never stack the rating sheet on top of the update dialog.
+                if (wasReading && reading == null && appUpdates.state.value == AppUpdateState.None) {
+                    appReview.onPrayerClosed()
+                }
+                wasReading = reading != null
+            }
+        }
         setContent {
             val language by viewModel.appLanguage.collectAsState()
             val appearance by viewModel.readerFontSettings.collectAsState()
@@ -204,6 +225,7 @@ class MainActivity : ComponentActivity() {
                     initialEvents = intent.getBooleanExtra(EventAlerts.EXTRA_OPEN_EVENTS, false),
                     fontUnavailable = fontUnavailable,
                 )
+                AppUpdatePrompt(appUpdates)
             }
         }
     }
