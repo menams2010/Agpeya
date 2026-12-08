@@ -259,10 +259,9 @@
     <string name="widget_verse_name">Verse of the hour</string>
     <string name="widget_verse_description">A verse for the current hour over its picture</string>
     <string name="widget_combined_name">Agpeyaty</string>
-    <string name="widget_combined_description">Choose what it shows: the current hour, today\'s hours, the next reminder or the verse of the hour</string>
-    <string name="widget_style_title">What should this widget show?</string>
-    <string name="widget_style_auto">Automatic by size</string>
-    <string name="widget_style_auto_description">The next reminder when short, the current hour when square, today\'s hours when wide</string>
+    <string name="widget_combined_description">Choose what it shows: any of the current hour, today\'s hours, the next reminder and the verse of the hour</string>
+    <string name="widget_items_title">What should this widget show?</string>
+    <string name="widget_items_help">Pick one or more. They show in this order and shrink to fit the widget; on a very small widget, the ones that still don\'t fit are left out.</string>
     <string name="ui_widgets_section">Widgets</string>
     <string name="ui_widgets_help">Choose what each widget on your home screen shows. Changes apply right away.</string>
     <string name="ui_widgets_none">There is no Agpeyaty widget on your home screen yet.</string>

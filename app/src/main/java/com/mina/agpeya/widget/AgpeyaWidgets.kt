@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -14,7 +15,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -64,6 +65,9 @@ internal val WidgetTickKey = longPreferencesKey("widget_tick")
 
 /** Loads [WidgetData] once per refresh tick and hands it to [content]. */
 internal abstract class AgpeyaWidget : GlanceAppWidget() {
+    // Each widget lays out for its real size, so pictures can grow, shrink or hide with it.
+    override val sizeMode: SizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val initial = WidgetData.load(context)
         provideContent {
@@ -89,20 +93,43 @@ private fun CurrentHourContent(context: Context, data: WidgetData) {
         GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background))
             .clickable(openPrayer(context, data.current.key)),
     ) {
-        Column(GlanceModifier.fillMaxSize().padding(12.dp), horizontalAlignment = data.start) {
-            Image(
-                provider = ImageProvider(data.current.image),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = GlanceModifier.fillMaxWidth().defaultWeight().cornerRadius(14.dp),
+        Column(
+            GlanceModifier.fillMaxSize().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // The picture takes what the text leaves, up to a cap, and goes when that is too little.
+            val size = LocalSize.current
+            val picture = hourPictureSize(
+                minOf(size.height - CURRENT_HOUR_TEXT_HEIGHT, size.width - 24.dp),
+                CURRENT_HOUR_PICTURE_MAX,
             )
-            Spacer(GlanceModifier.height(8.dp))
-            Label(data, data.nowLabel, data.accent, 11.sp, bold = true)
-            Label(data, data.current.title, data.text, 14.sp, bold = true, maxLines = 2)
-            Label(data, "${data.nextLabel}: ${data.next.title} · ${data.next.time}", data.text, 11.sp, alpha = 0.7f, maxLines = 2)
+            if (picture != null) {
+                Image(
+                    provider = ImageProvider(data.current.image),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = GlanceModifier.size(picture).cornerRadius(14.dp),
+                )
+                Spacer(GlanceModifier.height(8.dp))
+            }
+            Label(data, data.nowLabel, data.accent, 11.sp, bold = true, center = true)
+            Label(data, data.current.title, data.text, 14.sp, bold = true, maxLines = 2, center = true)
+            Label(data, "${data.nextLabel}: ${data.next.title} · ${data.next.time}", data.text, 11.sp, alpha = 0.7f, maxLines = 2, center = true)
         }
     }
 }
+
+/** Room the current hour's three lines of text and the padding need, below its picture. */
+private val CURRENT_HOUR_TEXT_HEIGHT = 120.dp
+// No cap of its own: the current hour picture takes all the room the widget leaves, bounded by its width.
+private val CURRENT_HOUR_PICTURE_MAX = Dp.Infinity
+private val ROW_PICTURE_MAX = 44.dp
+private val PICTURE_MIN = 32.dp
+private val ROW_PICTURE_MIN_WIDTH = 180.dp
+
+/** The current hour's picture side for [room], at most [max]; null when below the minimum, so it is hidden. */
+internal fun hourPictureSize(room: Dp, max: Dp): Dp? = if (room < PICTURE_MIN) null else minOf(room, max)
 
 /** W2 — today's hours in a row: done, now, and the times still to come. */
 internal class DayHoursWidget : AgpeyaWidget() {
@@ -120,31 +147,38 @@ private fun DayHoursContent(context: Context, data: WidgetData) {
         Label(data, data.current.title, data.text, 15.sp, bold = true)
         Label(data, "${data.nextLabel}: ${data.next.title} · ${data.next.time}", data.text, 12.sp, alpha = 0.7f)
         Spacer(GlanceModifier.defaultWeight())
-        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            data.inOrder(data.hours).forEach { hour ->
-                Column(
-                    GlanceModifier.defaultWeight().clickable(openPrayer(context, hour.key)),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+        HoursRow(context, data)
+    }
+}
+
+/** Today's hours as circles: done, now, and the times still to come; each opens its hour. */
+@Composable
+private fun HoursRow(context: Context, data: WidgetData, scale: Float = 1f) {
+    // Every hour the same size, grown with [scale] but never wider than a seventh of the widget.
+    val ring = minOf(40.dp * scale, (LocalSize.current.width - 24.dp) / 7 - 4.dp).coerceAtLeast(24.dp)
+    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        data.inOrder(data.hours).forEach { hour ->
+            Column(
+                GlanceModifier.defaultWeight().clickable(openPrayer(context, hour.key)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    GlanceModifier.size(ring).cornerRadius(ring / 2)
+                        .background(color(if (hour.state == HourState.NOW) data.accent else data.background)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    val ring = if (hour.state == HourState.NOW) 44.dp else 36.dp
-                    Box(
-                        GlanceModifier.size(ring).cornerRadius(ring / 2)
-                            .background(color(if (hour.state == HourState.NOW) data.accent else data.background)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Image(
-                            provider = ImageProvider(hour.image),
-                            contentDescription = hour.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = GlanceModifier.size(ring - 6.dp).cornerRadius((ring - 6.dp) / 2),
-                        )
-                    }
-                    Spacer(GlanceModifier.height(4.dp))
-                    when (hour.state) {
-                        HourState.DONE -> Label(data, "✓", data.accent, 12.sp, bold = true)
-                        HourState.NOW -> Label(data, data.nowLabel, data.accent, 11.sp, bold = true)
-                        HourState.LATER -> Label(data, hour.time, data.text, 11.sp, alpha = 0.7f)
-                    }
+                    Image(
+                        provider = ImageProvider(hour.image),
+                        contentDescription = hour.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = GlanceModifier.size(ring - 6.dp).cornerRadius((ring - 6.dp) / 2),
+                    )
+                }
+                Spacer(GlanceModifier.height(4.dp))
+                when (hour.state) {
+                    HourState.DONE -> Label(data, "✓", data.accent, (12 * scale).sp, bold = true)
+                    HourState.NOW -> Label(data, data.nowLabel, data.accent, (11 * scale).sp, bold = true)
+                    HourState.LATER -> Label(data, hour.time, data.text, (11 * scale).sp, alpha = 0.7f)
                 }
             }
         }
@@ -159,11 +193,20 @@ internal class NextReminderWidget : AgpeyaWidget() {
 
 @Composable
 private fun NextReminderContent(context: Context, data: WidgetData) {
+    ReminderRow(
+        context,
+        data,
+        GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
+}
+
+/** The next reminder's picture, name and time, with the switch for all reminders. */
+@Composable
+private fun ReminderRow(context: Context, data: WidgetData, modifier: GlanceModifier, scale: Float = 1f) {
     val reminder = data.reminder
     Row(
-        GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .clickable(openPrayer(context, reminder?.key ?: data.current.key)),
+        modifier.clickable(openPrayer(context, reminder?.key ?: data.current.key)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val picture: @Composable () -> Unit = {
@@ -172,7 +215,7 @@ private fun NextReminderContent(context: Context, data: WidgetData) {
                     provider = ImageProvider(reminder.image),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = GlanceModifier.size(44.dp).cornerRadius(22.dp),
+                    modifier = GlanceModifier.size(44.dp * scale).cornerRadius(22.dp * scale),
                 )
             }
         }
@@ -192,10 +235,10 @@ private fun NextReminderContent(context: Context, data: WidgetData) {
         Spacer(GlanceModifier.width(12.dp))
         Column(GlanceModifier.defaultWeight(), horizontalAlignment = data.start) {
             if (reminder != null) {
-                Label(data, reminder.title, data.text, 14.sp, bold = true)
-                Label(data, reminder.time, data.accent, 13.sp, bold = true)
+                Label(data, reminder.title, data.text, (14 * scale).sp, bold = true)
+                Label(data, reminder.time, data.accent, (13 * scale).sp, bold = true)
             } else {
-                Label(data, data.remindersOffLabel, data.text, 14.sp, bold = true)
+                Label(data, data.remindersOffLabel, data.text, (14 * scale).sp, bold = true)
             }
         }
         Spacer(GlanceModifier.width(12.dp))
@@ -234,35 +277,182 @@ private fun HourVerseContent(context: Context, data: WidgetData) {
     }
 }
 
-/** What the combined widget shows; [AUTO] picks by the widget's size. */
-internal enum class WidgetStyle { AUTO, HOUR, DAY, REMINDER, VERSE }
-
-/** The combined widget's chosen [WidgetStyle], kept in that widget's own state. */
-internal val WidgetStyleKey = stringPreferencesKey("widget_style")
-
-internal fun widgetStyle(name: String?): WidgetStyle =
-    WidgetStyle.entries.firstOrNull { it.name == name } ?: WidgetStyle.AUTO
-
-/** A short strip shows the reminder, a narrow square the current hour, anything wider today's hours. */
-internal fun WidgetStyle.resolve(size: DpSize): WidgetStyle = when {
-    this != WidgetStyle.AUTO -> this
-    size.height < 100.dp -> WidgetStyle.REMINDER
-    size.width < 200.dp -> WidgetStyle.HOUR
-    else -> WidgetStyle.DAY
+/** The parts the combined widget can show, top to bottom in this order. */
+internal enum class WidgetItem(val height: Dp, val compactHeight: Dp) {
+    // Compact: the hour without its picture, and the verse on two lines instead of three.
+    // Measured on a device; the compact ones are a little tighter, as text and switch sit closer.
+    HOUR(52.dp, 36.dp),
+    DAY(70.dp, 64.dp),
+    REMINDER(44.dp, 40.dp),
+    VERSE(60.dp, 40.dp),
 }
 
-/** One widget that shows any of the four, chosen when it is placed and changeable later. */
-internal class CombinedWidget : AgpeyaWidget() {
-    override val sizeMode: SizeMode = SizeMode.Exact
+/** The combined widget's chosen [WidgetItem]s, kept in that widget's own state. */
+internal val WidgetItemsKey = stringSetPreferencesKey("widget_items")
 
+/** The saved items, or null when none were chosen yet. */
+internal fun widgetItems(names: Set<String>?): Set<WidgetItem>? =
+    names?.mapNotNull { name -> WidgetItem.entries.firstOrNull { it.name == name } }?.toSet()?.ifEmpty { null }
+
+/** Shown, and ticked in the choice screen, until the person picks their own. */
+internal val DEFAULT_WIDGET_ITEMS = setOf(WidgetItem.HOUR, WidgetItem.DAY)
+
+private val STACK_PADDING = 12.dp
+private val STACK_GAP = 8.dp
+
+/** The chosen items in [WidgetItem] order, top to bottom. */
+internal fun orderedItems(items: Set<WidgetItem>): List<WidgetItem> = WidgetItem.entries.filter { it in items }
+
+/**
+ * How the stacked items are drawn, never with a scroll bar: grown up to [MAX_STACK_SCALE] on a tall widget; compact
+ * and shrunk down to [MIN_STACK_SCALE] on a short one; and only when even that is too tall, the items that fit at
+ * that size from the top of the list, always at least the first.
+ */
+internal data class StackLayout(val shown: List<WidgetItem>, val scale: Float, val compact: Boolean)
+
+internal fun stackLayout(items: List<WidgetItem>, size: DpSize): StackLayout {
+    val room = size.height - STACK_PADDING * 2
+    val natural = stackHeight(items)
+    if (natural.value <= 0f) return StackLayout(items, 1f, false)
+    // Growth is limited by the width too, so a tall, narrow widget doesn't grow text that no longer fits a line.
+    val maxScale = (size.width / GROWTH_WIDTH).coerceIn(1f, MAX_STACK_SCALE)
+    if (room >= natural) return StackLayout(items, (room / natural).coerceAtMost(maxScale), false)
+    val compact = room / stackHeight(items, compact = true)
+    if (compact >= MIN_STACK_SCALE) return StackLayout(items, compact, true)
+    // The top of the list, up to the first item that no longer fits.
+    val shown = items.take(1) + items.drop(1).withIndex()
+        .takeWhile { (index, _) -> stackHeight(items.take(index + 2), compact = true) * MIN_STACK_SCALE <= room }
+        .map { it.value }
+    // The items kept are then sized for the room they have, so their text is as large as it can be.
+    return if (shown.size < items.size) stackLayout(shown, size) else StackLayout(shown, MIN_STACK_SCALE, true)
+}
+
+/** The stacked [items] and the gaps between them, at scale 1. */
+private fun stackHeight(items: List<WidgetItem>, compact: Boolean = false): Dp =
+    items.fold(0.dp) { used, item -> used + if (compact) item.compactHeight else item.height } +
+        STACK_GAP * (items.size - 1).coerceAtLeast(0)
+
+/**
+ * The side of the large, centred current-hour picture above a stack, from the room the scaled items leave in
+ * [size]; null when that room is too small, and the hour keeps its small picture beside its name.
+ */
+internal fun stackPictureSize(items: List<WidgetItem>, size: DpSize, scale: Float): Dp? {
+    if (WidgetItem.HOUR !in items) return null
+    val room = size.height - STACK_PADDING * 2 - stackHeight(items) * scale - STACK_GAP * scale - 8.dp
+    return hourPictureSize(minOf(room, size.width - STACK_PADDING * 2), CURRENT_HOUR_PICTURE_MAX)
+        ?.takeIf { it >= LARGE_PICTURE_MIN }
+}
+
+/** Below this, a picture above the stack would look like a stray icon; the small one beside the name is used. */
+private val LARGE_PICTURE_MIN = 56.dp
+
+internal const val MAX_STACK_SCALE = 1.5f
+
+/** Width at which the items may grow by the full [MAX_STACK_SCALE]: a 4-column widget on a phone. */
+private val GROWTH_WIDTH = 240.dp
+
+/** Below this the text would be too small to read; the stack scrolls instead. */
+internal const val MIN_STACK_SCALE = 0.65f
+
+/** One widget that shows the items chosen for it, when it is placed or later from settings. */
+internal class CombinedWidget : AgpeyaWidget() {
     @Composable
     override fun Content(context: Context, data: WidgetData) {
-        val style = widgetStyle(currentState<Preferences>()[WidgetStyleKey])
-        when (style.resolve(LocalSize.current)) {
-            WidgetStyle.HOUR -> CurrentHourContent(context, data)
-            WidgetStyle.REMINDER -> NextReminderContent(context, data)
-            WidgetStyle.VERSE -> HourVerseContent(context, data)
-            WidgetStyle.DAY, WidgetStyle.AUTO -> DayHoursContent(context, data)
+        val items = orderedItems(widgetItems(currentState<Preferences>()[WidgetItemsKey]) ?: DEFAULT_WIDGET_ITEMS)
+        // A single item gets its full layout; several share one card, stacked, and scroll when they don't fit.
+        when (items.singleOrNull()) {
+            WidgetItem.HOUR -> CurrentHourContent(context, data)
+            WidgetItem.DAY -> DayHoursContent(context, data)
+            WidgetItem.REMINDER -> NextReminderContent(context, data)
+            WidgetItem.VERSE -> HourVerseContent(context, data)
+            null -> {
+                val size = LocalSize.current
+                val layout = stackLayout(items, size)
+                val picture = if (layout.compact) null else stackPictureSize(items, size, layout.scale)
+                StackedContent(context, data, layout, picture)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StackedContent(
+    context: Context,
+    data: WidgetData,
+    layout: StackLayout,
+    picture: Dp?,
+) {
+    val scale = layout.scale
+    val items = layout.shown
+    val card = GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background))
+    val item: @Composable (Int, WidgetItem) -> Unit = { index, item ->
+        Column(GlanceModifier.fillMaxWidth(), horizontalAlignment = data.start) {
+            if (index > 0) Spacer(GlanceModifier.height(STACK_GAP * scale))
+            when (item) {
+                // When room is short, the hour's picture goes first; with room to spare it is large and centred
+                // above the stack instead.
+                WidgetItem.HOUR -> HourRow(context, data, scale, showPicture = !layout.compact && picture == null, titleLines = if (scale > 1f) 2 else 1)
+                WidgetItem.DAY -> HoursRow(context, data, scale)
+                WidgetItem.REMINDER -> ReminderRow(context, data, GlanceModifier.fillMaxWidth(), scale)
+                WidgetItem.VERSE -> Column(
+                    GlanceModifier.fillMaxWidth().clickable(openPrayer(context, data.current.key)),
+                    horizontalAlignment = data.start,
+                ) { Label(data, data.verse, data.text, (13 * scale).sp, bold = true, maxLines = if (layout.compact) 2 else 3) }
+            }
+        }
+    }
+    // The items stay together; room they can't use by growing is left above and below them.
+    Column(
+        card.padding(STACK_PADDING).clickable(openPrayer(context, data.current.key)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = data.start,
+    ) {
+        if (picture != null) {
+            Box(GlanceModifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Image(
+                    provider = ImageProvider(data.current.image),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = GlanceModifier.size(picture).cornerRadius(14.dp),
+                )
+            }
+            Spacer(GlanceModifier.height(STACK_GAP * scale))
+        }
+        items.forEachIndexed { index, entry -> item(index, entry) }
+    }
+}
+
+/** The current hour in one line: its picture, name and the hour after it. */
+@Composable
+private fun HourRow(context: Context, data: WidgetData, scale: Float, showPicture: Boolean, titleLines: Int) {
+    // Grows with [scale]; none when room is short or the widget is too narrow to keep the name readable beside it.
+    val side = if (!showPicture || LocalSize.current.width < ROW_PICTURE_MIN_WIDTH) null else ROW_PICTURE_MAX * scale
+    val picture: @Composable () -> Unit = {
+        if (side != null) {
+            Image(
+                provider = ImageProvider(data.current.image),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = GlanceModifier.size(side).cornerRadius(10.dp),
+            )
+        }
+    }
+    Row(
+        GlanceModifier.fillMaxWidth().clickable(openPrayer(context, data.current.key)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!data.mirror && side != null) {
+            picture()
+            Spacer(GlanceModifier.width(12.dp))
+        }
+        Column(GlanceModifier.defaultWeight(), horizontalAlignment = data.start) {
+            // A second line only when the items have grown into spare room, so it can't push the next line out.
+            Label(data, "${data.nowLabel} · ${data.current.title}", data.text, (14 * scale).sp, bold = true, maxLines = titleLines)
+            Label(data, "${data.nextLabel}: ${data.next.title} · ${data.next.time}", data.text, (11 * scale).sp, alpha = 0.7f)
+        }
+        if (data.mirror && side != null) {
+            Spacer(GlanceModifier.width(12.dp))
+            picture()
         }
     }
 }
@@ -346,6 +536,7 @@ private fun Label(
     bold: Boolean = false,
     alpha: Float = 1f,
     maxLines: Int = 1,
+    center: Boolean = false,
 ) {
     // A leading direction mark keeps text that opens with a quote or a digit in the app's direction.
     Text(
@@ -355,7 +546,11 @@ private fun Label(
             color = color(argb, alpha),
             fontSize = size,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-            textAlign = if (data.mirror) TextAlign.End else TextAlign.Start,
+            textAlign = when {
+                center -> TextAlign.Center
+                data.mirror -> TextAlign.End
+                else -> TextAlign.Start
+            },
         ),
     )
 }

@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
-import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -53,10 +52,10 @@ internal fun WidgetsSettingsCard(enabled: Boolean) {
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    val placed by produceState<List<Pair<GlanceId, WidgetStyle>>?>(null, visits) {
+    val placed by produceState<List<Pair<GlanceId, Set<WidgetItem>>>?>(null, visits) {
         value = placedCombinedWidgets(context)
     }
-    var changed by remember { mutableStateOf(emptyMap<GlanceId, WidgetStyle>()) }
+    var changed by remember { mutableStateOf(emptyMap<GlanceId, Set<WidgetItem>>()) }
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.widget_combined_name), style = MaterialTheme.typography.titleMedium)
@@ -74,12 +73,12 @@ internal fun WidgetsSettingsCard(enabled: Boolean) {
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    StyleOptionList(
+                    ItemOptionList(
                         selected = changed[id] ?: saved,
                         enabled = enabled,
-                        onSelect = { style ->
-                            changed = changed + (id to style)
-                            scope.launch { applyStyle(context, id, style) }
+                        onChange = { items ->
+                            changed = changed + (id to items)
+                            scope.launch { saveWidgetItems(context, id, items) }
                         },
                     )
                 }
@@ -93,16 +92,10 @@ internal fun WidgetsSettingsCard(enabled: Boolean) {
     }
 }
 
-private suspend fun placedCombinedWidgets(context: Context): List<Pair<GlanceId, WidgetStyle>> =
+private suspend fun placedCombinedWidgets(context: Context): List<Pair<GlanceId, Set<WidgetItem>>> =
     GlanceAppWidgetManager(context).getGlanceIds(CombinedWidget::class.java).map { id ->
-        id to widgetStyle(getAppWidgetState(context, PreferencesGlanceStateDefinition, id)[WidgetStyleKey])
+        id to (widgetItems(getAppWidgetState(context, PreferencesGlanceStateDefinition, id)[WidgetItemsKey]) ?: DEFAULT_WIDGET_ITEMS)
     }
-
-private suspend fun applyStyle(context: Context, id: GlanceId, style: WidgetStyle) {
-    val app = context.applicationContext
-    updateAppWidgetState(app, id) { it[WidgetStyleKey] = style.name }
-    CombinedWidget().update(app, id)
-}
 
 private fun canPinWidgets(context: Context): Boolean =
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
