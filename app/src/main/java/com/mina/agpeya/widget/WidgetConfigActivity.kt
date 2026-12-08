@@ -17,13 +17,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -75,9 +75,9 @@ class WidgetConfigActivity : ComponentActivity() {
         val glanceId = GlanceAppWidgetManager(this).getGlanceIdBy(appWidgetId)
         val repository = PrayerSettingsRepository(this)
         lifecycleScope.launch {
-            val saved = widgetStyle(
-                getAppWidgetState(this@WidgetConfigActivity, PreferencesGlanceStateDefinition, glanceId)[WidgetStyleKey],
-            )
+            val saved = widgetItems(
+                getAppWidgetState(this@WidgetConfigActivity, PreferencesGlanceStateDefinition, glanceId)[WidgetItemsKey],
+            ) ?: DEFAULT_WIDGET_ITEMS
             setContent {
                 val font by repository.readerFontSettings.collectAsState(ReaderFontSettings())
                 AgpeyaTheme(
@@ -87,14 +87,12 @@ class WidgetConfigActivity : ComponentActivity() {
                     cardColor = font.cardColor?.let(::Color),
                 ) {
                     val scope = rememberCoroutineScope()
-                    StylePicker(
+                    ItemPicker(
                         initial = saved,
                         onCancel = ::finish,
-                        onSave = { style ->
+                        onSave = { items ->
                             scope.launch {
-                                val app = applicationContext
-                                updateAppWidgetState(app, glanceId) { it[WidgetStyleKey] = style.name }
-                                CombinedWidget().update(app, glanceId)
+                                saveWidgetItems(applicationContext, glanceId, items)
                                 setResult(RESULT_OK, result)
                                 finish()
                             }
@@ -106,29 +104,39 @@ class WidgetConfigActivity : ComponentActivity() {
     }
 }
 
-internal val styleOptions = listOf(
-    Triple(WidgetStyle.AUTO, R.string.widget_style_auto, R.string.widget_style_auto_description),
-    Triple(WidgetStyle.HOUR, R.string.widget_hour_name, R.string.widget_hour_description),
-    Triple(WidgetStyle.DAY, R.string.widget_day_name, R.string.widget_day_description),
-    Triple(WidgetStyle.REMINDER, R.string.widget_reminder_name, R.string.widget_reminder_description),
-    Triple(WidgetStyle.VERSE, R.string.widget_verse_name, R.string.widget_verse_description),
+internal val itemOptions = listOf(
+    Triple(WidgetItem.HOUR, R.string.widget_hour_name, R.string.widget_hour_description),
+    Triple(WidgetItem.DAY, R.string.widget_day_name, R.string.widget_day_description),
+    Triple(WidgetItem.REMINDER, R.string.widget_reminder_name, R.string.widget_reminder_description),
+    Triple(WidgetItem.VERSE, R.string.widget_verse_name, R.string.widget_verse_description),
 )
 
+internal suspend fun saveWidgetItems(context: Context, glanceId: GlanceId, items: Set<WidgetItem>) {
+    val app = context.applicationContext
+    updateAppWidgetState(app, glanceId) { state -> state[WidgetItemsKey] = items.map { it.name }.toSet() }
+    CombinedWidget().update(app, glanceId)
+}
+
 @Composable
-private fun StylePicker(initial: WidgetStyle, onCancel: () -> Unit, onSave: (WidgetStyle) -> Unit) {
+private fun ItemPicker(initial: Set<WidgetItem>, onCancel: () -> Unit, onSave: (Set<WidgetItem>) -> Unit) {
     var selected by remember { mutableStateOf(initial) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.safeDrawingPadding().padding(16.dp)) {
             Text(
-                stringResource(R.string.widget_style_title),
+                stringResource(R.string.widget_items_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            Text(
+                stringResource(R.string.widget_items_help),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(Modifier.height(16.dp))
             Card(Modifier.fillMaxWidth().weight(1f, fill = false)) {
-                StyleOptionList(
+                ItemOptionList(
                     selected = selected,
-                    onSelect = { selected = it },
+                    onChange = { selected = it },
                     modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
                 )
             }
@@ -141,23 +149,30 @@ private fun StylePicker(initial: WidgetStyle, onCancel: () -> Unit, onSave: (Wid
     }
 }
 
-/** The five choices as radio rows; shared by the choice screen and the Widgets settings page. */
+/**
+ * The four items as checkbox rows; shared by the choice screen and the Widgets settings page.
+ * The last ticked item stays on, so a widget never shows nothing.
+ */
 @Composable
-internal fun StyleOptionList(
-    selected: WidgetStyle,
-    onSelect: (WidgetStyle) -> Unit,
+internal fun ItemOptionList(
+    selected: Set<WidgetItem>,
+    onChange: (Set<WidgetItem>) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Column(modifier.selectableGroup()) {
-        styleOptions.forEach { (style, title, description) ->
+    Column(modifier) {
+        itemOptions.forEach { (item, title, description) ->
+            val checked = item in selected
+            val canToggle = enabled && !(checked && selected.size == 1)
             Row(
                 Modifier.fillMaxWidth()
-                    .selectable(selected = selected == style, enabled = enabled, role = Role.RadioButton) { onSelect(style) }
+                    .toggleable(value = checked, enabled = canToggle, role = Role.Checkbox) { on ->
+                        onChange(if (on) selected + item else selected - item)
+                    }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = selected == style, onClick = null, enabled = enabled)
+                Checkbox(checked = checked, onCheckedChange = null, enabled = canToggle)
                 Column(Modifier.padding(start = 12.dp)) {
                     Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
                     Text(

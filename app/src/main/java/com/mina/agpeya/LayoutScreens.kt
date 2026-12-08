@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
@@ -273,13 +276,17 @@ private fun TodayHome(
             ReadablePanel {
                 Text(stringResource(R.string.ui_todays_hours), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(LayoutSpacing.Text))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
-                    items(schedule.keys) { key ->
+                // Cards in a row share the tallest one's height, so a one-line name doesn't make a shorter card.
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+                ) {
+                    schedule.keys.forEach { key ->
                         val current = key == schedule.currentKey
                         Card(
                             onClick = { onOpenPrayer(key) },
                             border = if (current) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-                            modifier = Modifier.width(112.dp),
+                            modifier = Modifier.width(112.dp).fillMaxHeight(),
                         ) {
                             Column(
                                 Modifier.fillMaxWidth().padding(LayoutSpacing.Item),
@@ -585,7 +592,7 @@ private fun DashboardHome(
                 ) {
                     PrayerThumb(key, 40, key == schedule.currentKey)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(prayerTitle(key), style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(prayerTitle(key), style = MaterialTheme.typography.labelLarge, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(schedule.times[key].orEmpty(), style = MaterialTheme.typography.labelMedium)
                     }
                 }
@@ -860,15 +867,19 @@ private fun GoldNightHome(
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(LayoutSpacing.Text))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
-                    items(schedule.keys) { key ->
+                // Cards in a row share the tallest one's height, so a one-line name doesn't make a shorter card.
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+                ) {
+                    schedule.keys.forEach { key ->
                         val current = key == schedule.currentKey
                         val passed = key in schedule.passedKeys
                         Card(
                             onClick = { onOpenPrayer(key) },
                             shape = RoundedCornerShape(24.dp),
                             border = if (current) BorderStroke(2.dp, gold) else goldBorder,
-                            modifier = Modifier.width(150.dp),
+                            modifier = Modifier.width(150.dp).fillMaxHeight(),
                         ) {
                             Column(
                                 Modifier.fillMaxWidth().padding(LayoutSpacing.Item),

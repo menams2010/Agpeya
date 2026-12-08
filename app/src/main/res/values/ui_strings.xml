@@ -259,10 +259,9 @@
     <string name="widget_verse_name">آية الساعة</string>
     <string name="widget_verse_description">آية تناسب الساعة الحالية فوق صورتها</string>
     <string name="widget_combined_name">أجبيتي</string>
-    <string name="widget_combined_description">اختر ما يعرضه: الساعة الحالية أو صلوات اليوم أو التنبيه القادم أو آية الساعة</string>
-    <string name="widget_style_title">ماذا يعرض هذا الويدجت؟</string>
-    <string name="widget_style_auto">تلقائي حسب الحجم</string>
-    <string name="widget_style_auto_description">التنبيه القادم في الشريط الرفيع، والساعة الحالية في المربع، وصلوات اليوم في الأعرض</string>
+    <string name="widget_combined_description">اختر ما يعرضه: الساعة الحالية وصلوات اليوم والتنبيه القادم وآية الساعة، واحدًا أو أكثر</string>
+    <string name="widget_items_title">ماذا يعرض هذا الويدجت؟</string>
+    <string name="widget_items_help">اختر عنصرًا أو أكثر. تظهر بهذا الترتيب وتصغر لتناسب حجم الويدجت؛ وفي الويدجت الصغير جدًا يُترك منها ما لا يتسع.</string>
     <string name="ui_widgets_section">الويدجت</string>
     <string name="ui_widgets_help">اختر ما يعرضه كل ويدجت على الشاشة الرئيسية. يتغير فورًا.</string>
     <string name="ui_widgets_none">لا يوجد ويدجت «أجبيتي» على الشاشة الرئيسية بعد.</string>
