@@ -29,6 +29,8 @@ internal data class WidgetHour(
 /** One snapshot of everything the home-screen widgets show, read from the saved settings. */
 internal data class WidgetData(
     val background: Int,
+    /** How opaque the widget backgrounds are, 1 = solid; set in Settings > Widgets. */
+    val backgroundAlpha: Float = 1f,
     val text: Int,
     val accent: Int,
     val onAccent: Int,
@@ -96,11 +98,21 @@ internal data class WidgetData(
                 ThemeMode.AUTO -> systemDark
             }
             val background = font.cardColor ?: font.surfaceColor ?: if (dark) DARK_BACKGROUND else LIGHT_BACKGROUND
-            val text = font.uiTextColor ?: if (isDarkColor(background)) DARK_TEXT else LIGHT_TEXT
+            val backgroundAlpha = 1f - widgetTransparency(context)
+            // A see-through card shows the wallpaper, so the text must read on that mix too.
+            val text = readableText(
+                text = font.uiTextColor ?: if (isDarkColor(background)) DARK_TEXT else LIGHT_TEXT,
+                background = background,
+                alpha = backgroundAlpha,
+                wallpaper = if (backgroundAlpha < 1f) wallpaperColor(context) else null,
+                light = DARK_TEXT,
+                dark = LIGHT_TEXT,
+            )
             val verses = strings.resources.getStringArray(R.array.widget_hour_verses)
             val canonicalIndex = PrayerCatalog.canonicalPrayers.indexOfFirst { it.key == schedule.currentKey }
             return WidgetData(
                 background = background,
+                backgroundAlpha = backgroundAlpha,
                 text = text,
                 accent = font.accentColor,
                 onAccent = if (isDarkColor(font.accentColor)) DARK_TEXT else LIGHT_TEXT,

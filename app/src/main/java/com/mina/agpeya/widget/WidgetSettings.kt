@@ -12,10 +12,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -34,6 +36,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mina.agpeya.R
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
@@ -56,36 +59,58 @@ internal fun WidgetsSettingsCard(enabled: Boolean) {
         value = placedCombinedWidgets(context)
     }
     var changed by remember { mutableStateOf(emptyMap<GlanceId, Set<WidgetItem>>()) }
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.widget_combined_name), style = MaterialTheme.typography.titleMedium)
-            val widgets = placed ?: return@Column
-            if (widgets.isEmpty()) {
-                Text(stringResource(R.string.ui_widgets_none), style = MaterialTheme.typography.bodySmall)
-            } else {
-                Text(stringResource(R.string.ui_widgets_help), style = MaterialTheme.typography.bodySmall)
-                widgets.forEachIndexed { index, (id, saved) ->
-                    if (widgets.size > 1) {
-                        if (index > 0) HorizontalDivider()
-                        Text(
-                            stringResource(R.string.ui_widget_number, (index + 1).toString()),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
+    var transparency by remember { mutableFloatStateOf(widgetTransparency(context)) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // One transparency for every Agpeya widget, saved and drawn when the slider is let go.
+        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.ui_background_transparency), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.ui_percentage, (transparency * 100).roundToInt()))
+                Slider(
+                    value = transparency,
+                    onValueChange = { transparency = it },
+                    onValueChangeFinished = {
+                        // Saved in whole percents, the steps the label shows.
+                        transparency = (transparency * 100).roundToInt() / 100f
+                        scope.launch { saveWidgetTransparency(context, transparency) }
+                    },
+                    valueRange = 0f..1f,
+                    enabled = enabled,
+                )
+                Text(stringResource(R.string.ui_widget_transparency_help), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.widget_combined_name), style = MaterialTheme.typography.titleMedium)
+                val widgets = placed ?: return@Column
+                if (widgets.isEmpty()) {
+                    Text(stringResource(R.string.ui_widgets_none), style = MaterialTheme.typography.bodySmall)
+                } else {
+                    Text(stringResource(R.string.ui_widgets_help), style = MaterialTheme.typography.bodySmall)
+                    widgets.forEachIndexed { index, (id, saved) ->
+                        if (widgets.size > 1) {
+                            if (index > 0) HorizontalDivider()
+                            Text(
+                                stringResource(R.string.ui_widget_number, (index + 1).toString()),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        ItemOptionList(
+                            selected = changed[id] ?: saved,
+                            enabled = enabled,
+                            onChange = { items ->
+                                changed = changed + (id to items)
+                                scope.launch { saveWidgetItems(context, id, items) }
+                            },
                         )
                     }
-                    ItemOptionList(
-                        selected = changed[id] ?: saved,
-                        enabled = enabled,
-                        onChange = { items ->
-                            changed = changed + (id to items)
-                            scope.launch { saveWidgetItems(context, id, items) }
-                        },
-                    )
                 }
-            }
-            if (canPinWidgets(context)) {
-                OutlinedButton(onClick = { pinCombinedWidget(context) }, enabled = enabled) {
-                    Text(stringResource(R.string.ui_widgets_add))
+                if (canPinWidgets(context)) {
+                    OutlinedButton(onClick = { pinCombinedWidget(context) }, enabled = enabled) {
+                        Text(stringResource(R.string.ui_widgets_add))
+                    }
                 }
             }
         }

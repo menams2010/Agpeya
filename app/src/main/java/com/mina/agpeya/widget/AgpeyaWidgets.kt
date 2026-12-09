@@ -90,7 +90,7 @@ internal class CurrentHourWidget : AgpeyaWidget() {
 @Composable
 private fun CurrentHourContent(context: Context, data: WidgetData) {
     Box(
-        GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background))
+        GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background, data.backgroundAlpha))
             .clickable(openPrayer(context, data.current.key)),
     ) {
         Column(
@@ -142,7 +142,7 @@ internal class DayHoursWidget : AgpeyaWidget() {
 @Composable
 private fun DayHoursContent(context: Context, data: WidgetData) {
     Column(
-        GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background)).padding(12.dp)
+        GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background, data.backgroundAlpha)).padding(12.dp)
             .clickable(openPrayer(context, data.current.key)),
         horizontalAlignment = data.start,
     ) {
@@ -185,9 +185,11 @@ private fun HoursRow(
                 GlanceModifier.defaultWeight().clickable(openPrayer(context, hour.key)),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                // Only the current hour has a ring; the others sit straight on the card, so a
+                // see-through card shows no second layer around them.
+                val ringModifier = GlanceModifier.size(ring).cornerRadius(ring / 2)
                 Box(
-                    GlanceModifier.size(ring).cornerRadius(ring / 2)
-                        .background(color(if (hour.state == HourState.NOW) data.accent else data.background)),
+                    if (hour.state == HourState.NOW) ringModifier.background(color(data.accent)) else ringModifier,
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
@@ -225,7 +227,7 @@ private fun NextReminderContent(context: Context, data: WidgetData) {
     ReminderRow(
         context,
         data,
-        GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background))
+        GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background, data.backgroundAlpha))
             .padding(horizontal = 12.dp, vertical = 8.dp),
         scale = minOf(size.height / REMINDER_NATURAL_HEIGHT, size.width / GROWTH_WIDTH).coerceIn(1f, MAX_STACK_SCALE),
     )
@@ -294,13 +296,16 @@ private fun HourVerseContent(context: Context, data: WidgetData) {
         GlanceModifier.fillMaxSize().cornerRadius(20.dp).clickable(openPrayer(context, data.current.key)),
         contentAlignment = Alignment.BottomStart,
     ) {
+        // The picture is this widget's background, so it fades with the transparency setting; the
+        // shade under the verse keeps some strength so the white text stays readable.
         Image(
             provider = ImageProvider(data.current.image),
             contentDescription = null,
+            alpha = data.backgroundAlpha,
             contentScale = ContentScale.Crop,
             modifier = GlanceModifier.fillMaxSize(),
         )
-        Box(GlanceModifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))) {}
+        Box(GlanceModifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f * data.backgroundAlpha.coerceAtLeast(0.6f)))) {}
         Column(
             GlanceModifier.fillMaxSize().padding(16.dp),
             verticalAlignment = Alignment.Bottom,
@@ -435,7 +440,7 @@ private fun StackedContent(
 ) {
     val scale = layout.scale
     val items = layout.shown
-    val card = GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background))
+    val card = GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background, data.backgroundAlpha))
     val item: @Composable (Int, WidgetItem) -> Unit = { index, item ->
         Column(GlanceModifier.fillMaxWidth(), horizontalAlignment = data.start) {
             if (index > 0) Spacer(GlanceModifier.height(STACK_GAP * scale))
@@ -561,7 +566,7 @@ class CombinedWidgetReceiver : AgpeyaWidgetReceiver() {
 
 private const val VERSE_TEXT = 0xFFFFFFFF.toInt()
 
-private fun color(argb: Int, alpha: Float = 1f) = ColorProvider(Color(argb).copy(alpha = alpha))
+private fun color(argb: Int, alpha: Float = 1f) = ColorProvider(Color(argb).let { it.copy(alpha = it.alpha * alpha) })
 
 /** Opens the app straight on [prayerKey], replacing whatever screen it was on. */
 private fun openPrayer(context: Context, prayerKey: String): Action = actionStartActivity(
