@@ -263,6 +263,7 @@
     <string name="widget_items_title">ماذا يعرض هذا الويدجت؟</string>
     <string name="widget_items_help">اختر عنصرًا أو أكثر. تظهر بهذا الترتيب وتصغر لتناسب حجم الويدجت؛ وفي الويدجت الصغير جدًا يُترك منها ما لا يتسع.</string>
     <string name="ui_widgets_section">الويدجت</string>
+    <string name="ui_widget_transparency_help">تنطبق على كل ويدجت أجبيتي على الشاشة الرئيسية. 0٪: خلفية كاملة — 100٪: شفافة تمامًا</string>
     <string name="ui_widgets_help">اختر ما يعرضه كل ويدجت على الشاشة الرئيسية. يتغير فورًا.</string>
     <string name="ui_widgets_none">لا يوجد ويدجت «أجبيتي» على الشاشة الرئيسية بعد.</string>
     <string name="ui_widgets_add">أضف إلى الشاشة الرئيسية</string>
