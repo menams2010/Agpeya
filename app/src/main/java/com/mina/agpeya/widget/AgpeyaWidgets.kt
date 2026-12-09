@@ -113,7 +113,8 @@ private fun CurrentHourContent(context: Context, data: WidgetData) {
                 )
                 Spacer(GlanceModifier.height(8.dp))
             }
-            Label(data, data.nowLabel, data.accent, 11.sp, bold = true, center = true)
+            // A one-row widget has room for the title and the next prayer only.
+            if (size.height >= CURRENT_HOUR_NOW_MIN_HEIGHT) Label(data, data.nowLabel, data.accent, 11.sp, bold = true, center = true)
             Label(data, data.current.title, data.text, 14.sp, bold = true, maxLines = 2, center = true)
             Label(data, "${data.nextLabel}: ${data.next.title} · ${data.next.time}", data.text, 11.sp, alpha = 0.7f, maxLines = 2, center = true)
         }
@@ -121,7 +122,8 @@ private fun CurrentHourContent(context: Context, data: WidgetData) {
 }
 
 /** Room the current hour's three lines of text and the padding need, below its picture. */
-private val CURRENT_HOUR_TEXT_HEIGHT = 120.dp
+private val CURRENT_HOUR_TEXT_HEIGHT = 140.dp
+private val CURRENT_HOUR_NOW_MIN_HEIGHT = 100.dp
 // No cap of its own: the current hour picture takes all the room the widget leaves, bounded by its width.
 private val CURRENT_HOUR_PICTURE_MAX = Dp.Infinity
 private val ROW_PICTURE_MAX = 44.dp
@@ -144,18 +146,39 @@ private fun DayHoursContent(context: Context, data: WidgetData) {
             .clickable(openPrayer(context, data.current.key)),
         horizontalAlignment = data.start,
     ) {
+        val height = LocalSize.current.height
         Label(data, data.current.title, data.text, 15.sp, bold = true)
-        Label(data, "${data.nextLabel}: ${data.next.title} · ${data.next.time}", data.text, 12.sp, alpha = 0.7f)
-        Spacer(GlanceModifier.defaultWeight())
-        HoursRow(context, data)
+        if (height >= DAY_FULL_HEIGHT) {
+            Label(data, "${data.nextLabel}: ${data.next.title} · ${data.next.time}", data.text, 12.sp, alpha = 0.7f)
+            Spacer(GlanceModifier.defaultWeight())
+            HoursRow(context, data)
+        } else {
+            // One row: the circles take what the title leaves, without the labels under them.
+            Spacer(GlanceModifier.defaultWeight())
+            HoursRow(context, data, maxRing = height - DAY_SHORT_TEXT_HEIGHT, labels = false)
+        }
     }
 }
 
+/** Below this height today's hours drop the next prayer and the labels under the circles. */
+private val DAY_FULL_HEIGHT = 120.dp
+/** The padding and title of a one-row today's hours widget. */
+private val DAY_SHORT_TEXT_HEIGHT = 50.dp
+/** Narrower hour columns than this show the hour alone ("15") instead of "15:00". */
+private val HOUR_COLUMN_FOR_MINUTES = 34.dp
+
 /** Today's hours as circles: done, now, and the times still to come; each opens its hour. */
 @Composable
-private fun HoursRow(context: Context, data: WidgetData, scale: Float = 1f) {
+private fun HoursRow(
+    context: Context,
+    data: WidgetData,
+    scale: Float = 1f,
+    maxRing: Dp = Dp.Infinity,
+    labels: Boolean = true,
+) {
+    val column = (LocalSize.current.width - 24.dp) / 7
     // Every hour the same size, grown with [scale] but never wider than a seventh of the widget.
-    val ring = minOf(40.dp * scale, (LocalSize.current.width - 24.dp) / 7 - 4.dp).coerceAtLeast(24.dp)
+    val ring = minOf(40.dp * scale, column - 4.dp, maxRing).coerceAtLeast(20.dp)
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         data.inOrder(data.hours).forEach { hour ->
             Column(
@@ -174,11 +197,16 @@ private fun HoursRow(context: Context, data: WidgetData, scale: Float = 1f) {
                         modifier = GlanceModifier.size(ring - 6.dp).cornerRadius((ring - 6.dp) / 2),
                     )
                 }
-                Spacer(GlanceModifier.height(4.dp))
-                when (hour.state) {
-                    HourState.DONE -> Label(data, "✓", data.accent, (12 * scale).sp, bold = true)
-                    HourState.NOW -> Label(data, data.nowLabel, data.accent, (11 * scale).sp, bold = true)
-                    HourState.LATER -> Label(data, hour.time, data.text, (11 * scale).sp, alpha = 0.7f)
+                if (labels) {
+                    Spacer(GlanceModifier.height(4.dp))
+                    when (hour.state) {
+                        HourState.DONE -> Label(data, "✓", data.accent, (12 * scale).sp, bold = true)
+                        HourState.NOW -> Label(data, data.nowLabel, data.accent, (11 * scale).sp, bold = true)
+                        HourState.LATER -> {
+                            val time = if (column < HOUR_COLUMN_FOR_MINUTES) hour.time.removeSuffix(":00") else hour.time
+                            Label(data, time, data.text, (11 * scale).sp, alpha = 0.7f)
+                        }
+                    }
                 }
             }
         }
@@ -193,13 +221,19 @@ internal class NextReminderWidget : AgpeyaWidget() {
 
 @Composable
 private fun NextReminderContent(context: Context, data: WidgetData) {
+    val size = LocalSize.current
     ReminderRow(
         context,
         data,
         GlanceModifier.fillMaxSize().cornerRadius(20.dp).background(color(data.background))
             .padding(horizontal = 12.dp, vertical = 8.dp),
+        scale = minOf(size.height / REMINDER_NATURAL_HEIGHT, size.width / GROWTH_WIDTH).coerceIn(1f, MAX_STACK_SCALE),
     )
 }
+
+/** The height the next reminder needs at its natural size; taller widgets grow it. */
+private val REMINDER_NATURAL_HEIGHT = 90.dp
+private val REMINDER_PICTURE_MIN_WIDTH = 220.dp
 
 /** The next reminder's picture, name and time, with the switch for all reminders. */
 @Composable
@@ -209,8 +243,10 @@ private fun ReminderRow(context: Context, data: WidgetData, modifier: GlanceModi
         modifier.clickable(openPrayer(context, reminder?.key ?: data.current.key)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // A narrow widget leaves the picture out, so the hour's name has room.
+        val showPicture = reminder != null && LocalSize.current.width >= REMINDER_PICTURE_MIN_WIDTH
         val picture: @Composable () -> Unit = {
-            if (reminder != null) {
+            if (reminder != null && showPicture) {
                 Image(
                     provider = ImageProvider(reminder.image),
                     contentDescription = null,
@@ -232,16 +268,16 @@ private fun ReminderRow(context: Context, data: WidgetData, modifier: GlanceModi
             )
         }
         if (data.mirror) switch() else picture()
-        Spacer(GlanceModifier.width(12.dp))
+        if (data.mirror || showPicture) Spacer(GlanceModifier.width(12.dp))
         Column(GlanceModifier.defaultWeight(), horizontalAlignment = data.start) {
             if (reminder != null) {
-                Label(data, reminder.title, data.text, (14 * scale).sp, bold = true)
+                Label(data, reminder.title, data.text, (14 * scale).sp, bold = true, maxLines = 2)
                 Label(data, reminder.time, data.accent, (13 * scale).sp, bold = true)
             } else {
-                Label(data, data.remindersOffLabel, data.text, (14 * scale).sp, bold = true)
+                Label(data, data.remindersOffLabel, data.text, (14 * scale).sp, bold = true, maxLines = 2)
             }
         }
-        Spacer(GlanceModifier.width(12.dp))
+        if (!data.mirror || showPicture) Spacer(GlanceModifier.width(12.dp))
         if (data.mirror) picture() else switch()
     }
 }
@@ -270,12 +306,27 @@ private fun HourVerseContent(context: Context, data: WidgetData) {
             verticalAlignment = Alignment.Bottom,
             horizontalAlignment = data.start,
         ) {
-            Label(data, data.verse, VERSE_TEXT, 15.sp, bold = true, maxLines = 4)
-            Spacer(GlanceModifier.height(6.dp))
-            Label(data, data.current.title, VERSE_TEXT, 12.sp, alpha = 0.8f)
+            val size = LocalSize.current
+            val scale = minOf(size.width / GROWTH_WIDTH, size.height / VERSE_NATURAL_HEIGHT).coerceIn(1f, MAX_STACK_SCALE)
+            val showTitle = size.height >= VERSE_TITLE_MIN_HEIGHT
+            val room = size.height - 32.dp - if (showTitle) VERSE_TITLE_HEIGHT * scale else 0.dp
+            val lines = (room / (VERSE_LINE_HEIGHT * scale)).toInt().coerceIn(1, 4)
+            Label(data, data.verse, VERSE_TEXT, (15 * scale).sp, bold = true, maxLines = lines)
+            if (showTitle) {
+                Spacer(GlanceModifier.height(6.dp))
+                Label(data, data.current.title, VERSE_TEXT, (12 * scale).sp, alpha = 0.8f)
+            }
         }
     }
 }
+
+/** One line of the verse at 15sp, and the hour's name under it with its gap. */
+private val VERSE_LINE_HEIGHT = 24.dp
+private val VERSE_TITLE_HEIGHT = 24.dp
+/** Below this the verse widget shows the verse alone. */
+private val VERSE_TITLE_MIN_HEIGHT = 100.dp
+/** The height at which the verse starts to grow. */
+private val VERSE_NATURAL_HEIGHT = 200.dp
 
 /** The parts the combined widget can show, top to bottom in this order. */
 internal enum class WidgetItem(val height: Dp, val compactHeight: Dp) {
