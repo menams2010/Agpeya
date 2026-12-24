@@ -12,7 +12,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -36,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mina.agpeya.R
+import com.mina.agpeya.ValueSlider
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -66,7 +66,7 @@ internal fun WidgetsSettingsCard(enabled: Boolean) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.ui_background_transparency), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.ui_percentage, (transparency * 100).roundToInt()))
-                Slider(
+                ValueSlider(
                     value = transparency,
                     onValueChange = { transparency = it },
                     onValueChangeFinished = {

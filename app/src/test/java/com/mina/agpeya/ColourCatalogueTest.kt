@@ -74,7 +74,7 @@ class ColourCatalogueTest {
         val settings = ReaderFontSettings(designColours = mapOf(style.name to DesignColours(paletteId = other.id)))
         val applied = applyLayoutPalette(settings, style, dark = false)
         assertEquals(other.light!!.accent, applied.accentColor)
-        assertEquals(other.light!!.surface, applied.surfaceColor)
+        assertEquals(other.light.surface, applied.surfaceColor)
         val elsewhere = applyLayoutPalette(settings, AppLayoutStyle.GRID, dark = false)
         assertEquals(layoutPalette(AppLayoutStyle.GRID, false).accent, elsewhere.accentColor)
     }

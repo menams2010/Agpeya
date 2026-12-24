@@ -141,7 +141,7 @@ class AppUpdates(private val activity: ComponentActivity) {
 
     private fun start(type: Int) {
         val found = info ?: return
-        runCatching {
+        val _ = runCatching {
             manager.startUpdateFlowForResult(found, launcher, AppUpdateOptions.newBuilder(type).build())
         }
     }
@@ -152,7 +152,7 @@ class AppUpdates(private val activity: ComponentActivity) {
     }.getOrDefault(Long.MAX_VALUE)
 
     private suspend fun requiredVersionCode(): Long {
-        runCatching { AgpeyaRemoteConfig.fetch(activity) }
+        val _ = runCatching { AgpeyaRemoteConfig.fetch(activity) }
         return AgpeyaRemoteConfig.long(activity, AgpeyaRemoteConfig.MIN_VERSION_CODE, 0L).coerceAtLeast(0L)
     }
 

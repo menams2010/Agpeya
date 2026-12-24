@@ -122,7 +122,7 @@
         <item quantity="one">%1$d day to Christmas</item>
         <item quantity="other">%1$d days to Christmas</item>
     </plurals>
-    <string name="ui_today_prayed">%1$d of %2$d prayed today</string>
+    <string name="ui_today_prayed">Prayed today: %1$d of %2$d</string>
     <plurals name="ui_streak_days">
         <item quantity="one">%1$d day in a row</item>
         <item quantity="other">%1$d days in a row</item>

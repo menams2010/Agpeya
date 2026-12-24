@@ -35,7 +35,7 @@ class AppReview(private val activity: ComponentActivity) {
             putLong(KEY_ASKED_AT, now)
             putInt(KEY_PRAYERS, 0)
         }
-        runCatching {
+        val _ = runCatching {
             val request = manager.requestReviewFlow().await()
             manager.launchReviewFlow(activity, request).await()
         }

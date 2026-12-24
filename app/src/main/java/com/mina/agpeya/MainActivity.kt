@@ -73,7 +73,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -1525,7 +1524,7 @@ private fun SettingsScreen(
                                     ) { Text(stringResource(R.string.ui_reset_overlay_color)) }
                                     Text(stringResource(R.string.ui_background_transparency), style = MaterialTheme.typography.titleMedium)
                                     Text(stringResource(R.string.ui_percentage, (readerFontSettings.backgroundTransparency * 100).toInt()))
-                                    Slider(
+                                    ValueSlider(
                                         value = readerFontSettings.backgroundTransparency,
                                         onValueChange = onBackgroundTransparencyChanged,
                                         valueRange = 0f..1f,
@@ -1535,7 +1534,7 @@ private fun SettingsScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                     Text(stringResource(R.string.ui_background_contrast, (readerFontSettings.backgroundContrast * 100).toInt()))
-                                    Slider(
+                                    ValueSlider(
                                         value = readerFontSettings.backgroundContrast,
                                         onValueChange = onBackgroundContrastChanged,
                                         valueRange = 0.5f..2f,
@@ -2162,7 +2161,7 @@ private fun ReaderFontSettingsCard(
             Text(stringResource(R.string.ui_reading_font), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.ui_font_settings_help))
             Text(stringResource(R.string.ui_font_size, (scale * 100).toInt()))
-            Slider(
+            ValueSlider(
                 value = scale,
                 onValueChange = {
                     scale = it
@@ -2662,7 +2661,7 @@ private fun ColorGradientSlider(
                 }
                 drawRect(Brush.horizontalGradient(listOf(startColor, endColor)))
             }
-            Slider(
+            ValueSlider(
                 value = value,
                 onValueChange = onValueChange,
                 colors = SliderDefaults.colors(
@@ -2823,7 +2822,7 @@ private fun ReminderPermissionCard() {
                 else stringResource(R.string.ui_exact_alarms_prompt),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            if (!exactAlarmsAllowed) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !exactAlarmsAllowed) {
                 OutlinedButton(
                     onClick = {
                         context.startActivity(
@@ -2877,7 +2876,7 @@ private fun ReminderSettingsCard(
                 )
             }
                 Text(stringResource(R.string.ui_alarm_volume, (sliderValue * 100).toInt()))
-                Slider(
+                ValueSlider(
                     value = sliderValue,
                     onValueChange = {
                         sliderValue = it
@@ -3023,7 +3022,7 @@ private fun PsalmSettings(
         ) {
             val selectedCount = countValue.toInt().coerceIn(1, psalms.size)
             Text(stringResource(R.string.ui_psalm_count, selectedCount))
-            Slider(
+            ValueSlider(
                 value = countValue.coerceIn(1f, psalms.size.toFloat()),
                 onValueChange = onCountValueChanged,
                 onValueChangeFinished = onCountChangeFinished,

@@ -25,7 +25,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
@@ -108,7 +108,7 @@ class LayoutAppearanceTest {
             compose.onRoot(useUnmergedTree = true).fetchSemanticsNode().allNodes().forEach { node ->
                 val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") ?: return@forEach
                 val layouts = mutableListOf<TextLayoutResult>()
-                node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                val _ = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
                 val layout = layouts.firstOrNull() ?: return@forEach
                 val bounds = node.boundsInRoot
                 if (bounds.width < 1f || bounds.height < 1f || bounds.right <= 0f || bounds.bottom <= 0f ||

@@ -961,6 +961,7 @@ private fun HangingChurchHome(ctx: HomeContext, modifier: Modifier) {
                             val gap = LayoutSpacing.Text
                             val tallest = tuneDp("window.maxHeight", 110.dp)
                             val whole = maxHeight
+                            val across = maxWidth
                             fun rowHeight(top: Dp) = ((whole - top - gap * (side + 1)) / side).coerceAtMost(tallest)
                             val under = rowHeight(TowerTop)
                             // On the lowest pages the windows need the height of the tower tops.
@@ -971,7 +972,7 @@ private fun HangingChurchHome(ctx: HomeContext, modifier: Modifier) {
                                 ChurchTower(ctx, hours.take(side), row, topped, Modifier.weight(wide))
                                 if (door) {
                                     // Half a circle, or flatter on a low page.
-                                    val domeWide = this@BoxWithConstraints.maxWidth * (1f - wide * 2) * (tuneCount("dome.widthPercent", 75, 40..100) / 100f)
+                                    val domeWide = across * (1f - wide * 2) * (tuneCount("dome.widthPercent", 75, 40..100) / 100f)
                                     val domeHigh = domeWide / 2
                                     // The cross over the middle ends where the narrow storeys of the towers end.
                                     val foot = whole - TowerTop + ChurchWall
@@ -1076,7 +1077,7 @@ private fun FamilyMap(ctx: HomeContext, sea: Dp, modifier: Modifier) {
                 val right = (i % 2 == 0) == firstRight
                 Offset(center.x + river.toPx() / 2 * if (right) 1 else -1, top + step.toPx() * (i + 1))
             }
-            points.zipWithNext { a, b -> drawLine(route, a, b, 3.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))) }
+            points.zipWithNext().forEach { (a, b) -> drawLine(route, a, b, 3.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))) }
             points.forEachIndexed { i, point ->
                 // The family stands on the current stop's dot.
                 if (i == current) return@forEachIndexed

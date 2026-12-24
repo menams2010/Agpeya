@@ -221,7 +221,7 @@
     <string name="ui_update_ready">The update has been downloaded.</string>
     <string name="ui_update_restart">Restart</string>
     <string name="ui_next_reminder">Next reminder: %1$s</string>
-    <string name="ui_reminders_summary">%1$s · %2$d of %3$d reminders on</string>
+    <string name="ui_reminders_summary">%1$s · Reminders on: %2$d of %3$d</string>
     <string name="ui_reminders_all_off">All reminders are off</string>
     <string name="ui_all_reminders">All reminders</string>
     <string name="ui_theme_mode">Mode</string>

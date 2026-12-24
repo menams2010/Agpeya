@@ -24,7 +24,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -297,7 +296,7 @@ private fun DesignAdjustCard(
                 start = stringResource(R.string.ui_tone_lighter_end),
                 end = stringResource(R.string.ui_tone_darker_end),
             ) {
-                Slider(
+                ValueSlider(
                     value = choice.tone,
                     onValueChange = { onChange(choice.copy(tone = it)) },
                     valueRange = -1f..1f,
@@ -312,7 +311,7 @@ private fun DesignAdjustCard(
                 start = stringResource(R.string.ui_strength_softer),
                 end = stringResource(R.string.ui_strength_stronger),
             ) {
-                Slider(
+                ValueSlider(
                     value = choice.strength,
                     onValueChange = { onChange(choice.copy(strength = it)) },
                     valueRange = DesignColours.MIN_STRENGTH..DesignColours.MAX_STRENGTH,
