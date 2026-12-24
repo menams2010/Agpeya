@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -313,6 +314,8 @@ private fun AgpeyaApp(
     }
     var selectedTab by rememberSaveable { mutableIntStateOf(if (initialEvents) 2 else 0) }
     var settingsPrayer by rememberSaveable { mutableStateOf<String?>(null) }
+    // The design pages name themselves in the top bar, which leaves their pictures more room.
+    var settingsTitle by remember { mutableStateOf<String?>(null) }
     var pendingPrayer by rememberSaveable { mutableStateOf(initialPrayerKey) }
     var pendingSoundPrayer by rememberSaveable { mutableStateOf<String?>(null) }
     var photoPalette by remember { mutableStateOf(emptyList<Int>()) }
@@ -477,7 +480,7 @@ private fun AgpeyaApp(
                                 Text(
                                     when {
                                         reading != null -> reading!!.prayer.title
-                                        selectedTab == 1 -> stringResource(R.string.ui_settings)
+                                        selectedTab == 1 -> settingsTitle ?: stringResource(R.string.ui_settings)
                                         else -> stringResource(R.string.ui_agpeya)
                                     },
                                 )
@@ -676,6 +679,7 @@ private fun AgpeyaApp(
                                 onBackup = { viewModel.requestSettingsSync(SettingsSyncAction.BACKUP) },
                                 onRestore = { viewModel.requestSettingsSync(SettingsSyncAction.RESTORE) },
                                 prayerKey = settingsPrayer,
+                                onTitleChanged = { settingsTitle = it },
                                 onLayoutStyleChanged = { viewModel.setLayoutStyle(it, systemDark) },
                                 onThemeModeChanged = { viewModel.setThemeMode(it, systemDark) },
                                 onDesignColoursChanged = { viewModel.setDesignColours(it, systemDark) },
@@ -923,7 +927,15 @@ private fun SettingsSectionHeader(title: String) {
 
 /** The Save bar at the bottom of the Designs and Colours pages; it reads «No changes» until something changes. */
 @Composable
-private fun DesignSaveBar(changed: Boolean, saving: Boolean, syncing: Boolean, onSave: () -> Unit, onCancel: () -> Unit) {
+private fun DesignSaveBar(
+    changed: Boolean,
+    saving: Boolean,
+    syncing: Boolean,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+    saveLabel: Int = R.string.ui_save,
+    unchangedLabel: Int = R.string.ui_no_changes,
+) {
     val active = changed && !saving
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
@@ -939,8 +951,8 @@ private fun DesignSaveBar(changed: Boolean, saving: Boolean, syncing: Boolean, o
             Text(
                 when {
                     saving && !syncing -> stringResource(R.string.ui_saving)
-                    changed -> stringResource(R.string.ui_save)
-                    else -> stringResource(R.string.ui_no_changes)
+                    changed -> stringResource(saveLabel)
+                    else -> stringResource(unchangedLabel)
                 },
             )
         }
@@ -1108,6 +1120,7 @@ private fun SettingsScreen(
     onBackup: () -> Unit,
     onRestore: () -> Unit,
     prayerKey: String?,
+    onTitleChanged: (String?) -> Unit,
     onLayoutStyleChanged: (AppLayoutStyle) -> Unit,
     onThemeModeChanged: (ThemeMode) -> Unit,
     onDesignColoursChanged: (DesignColours) -> Unit,
@@ -1136,9 +1149,24 @@ private fun SettingsScreen(
     var showOverlayColorPicker by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     LaunchedEffect(selectedSettingsSection, selectedPrayerKey) { listState.scrollToItem(0) }
+    // The design being looked at in the gallery; the app keeps its own design until Save.
+    var shownDesign by rememberSaveable { mutableStateOf<AppLayoutStyle?>(null) }
+    var shownDark by rememberSaveable { mutableStateOf(false) }
+    val galleryState = rememberLazyGridState()
+    val gallery = selectedSettingsSection == "designs"
+    val detail = shownDesign.takeIf { gallery }
+    val pageTitle = when {
+        detail != null -> stringResource(detail.title)
+        gallery -> stringResource(R.string.ui_designs)
+        else -> null
+    }
+    LaunchedEffect(pageTitle) { onTitleChanged(pageTitle) }
+    DisposableEffect(Unit) { onDispose { onTitleChanged(null) } }
     val hourSection = selectedSettingsSection == "reminders" || selectedSettingsSection == "psalms"
     fun backFromSection() {
-        if (hourSection && selectedPrayerKey != null && !openedFromPrayer) {
+        if (detail != null) {
+            shownDesign = null
+        } else if (hourSection && selectedPrayerKey != null && !openedFromPrayer) {
             selectedPrayerKey = null
         } else {
             selectedSettingsSection = null
@@ -1163,7 +1191,7 @@ private fun SettingsScreen(
     val designPage = selectedSettingsSection == "designs" || selectedSettingsSection == "colours"
     Column(modifier.fillMaxSize()) {
         if (designPage) {
-            if (changed) DesignPreviewBanner(readerFontSettings)
+            if (changed && detail == null) DesignPreviewBanner(readerFontSettings)
         } else Row(
             Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1198,7 +1226,29 @@ private fun SettingsScreen(
                 }
             }
         }
-        LazyColumn(
+        if (detail != null) {
+            DesignDetail(
+                style = detail,
+                dark = shownDark,
+                settings = readerFontSettings,
+                enabled = !saving,
+                onStyle = { shownDesign = it },
+                onDark = { shownDark = it },
+                onFullScreen = { showAppearancePreview = true },
+                modifier = Modifier.weight(1f),
+            )
+        } else if (gallery) {
+            DesignGallery(
+                settings = readerFontSettings,
+                enabled = !saving,
+                state = galleryState,
+                onOpen = {
+                    shownDark = readerFontSettings.hasDarkColors
+                    shownDesign = it
+                },
+                modifier = Modifier.weight(1f),
+            )
+        } else LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             state = listState,
             userScrollEnabled = !saving,
@@ -1328,7 +1378,6 @@ private fun SettingsScreen(
                                 PrayerCatalog.titleFor(selectedPrayerKey!!, context)
                             else -> stringResource(
                                 when (selectedSettingsSection) {
-                                    "designs" -> R.string.ui_designs
                                     "colours" -> R.string.ui_colours
                                     "reading" -> R.string.ui_reading_settings
                                     "psalms" -> R.string.ui_psalms_settings
@@ -1408,15 +1457,7 @@ private fun SettingsScreen(
                             val suggestedColors = remember(backgroundPalette) {
                                 backgroundPalette?.let(::harmoniousBackgroundColors)
                             }
-                    if (selectedSettingsSection == "designs") {
-                            DesignBrowserCard(
-                                selected = readerFontSettings.layoutStyle,
-                                onSelect = onLayoutStyleChanged,
-                                enabled = !saving,
-                                settings = readerFontSettings,
-                                onFullScreen = { showAppearancePreview = true },
-                            )
-                    } else if (selectedSettingsSection == "colours") {
+                    if (selectedSettingsSection == "colours") {
                             DesignColoursPage(
                                 settings = readerFontSettings,
                                 enabled = !saving,
@@ -1736,21 +1777,42 @@ private fun SettingsScreen(
                 }
             }
         }
-        if (designPage) {
+        if (detail != null) {
+            val other = detail != readerFontSettings.layoutStyle
+            DesignSaveBar(
+                changed = changed || other, saving = saving, syncing = syncing,
+                saveLabel = R.string.ui_save_design, unchangedLabel = R.string.ui_your_design_now,
+                onSave = {
+                    onLayoutStyleChanged(detail)
+                    onSave()
+                },
+                onCancel = { shownDesign = null },
+            )
+        } else if (designPage && (changed || !gallery)) {
             DesignSaveBar(changed = changed, saving = saving, syncing = syncing, onSave = onSave, onCancel = onCancel)
         }
     if (showAppearancePreview) {
-        FullAppearancePreview(
-            settings = readerFontSettings,
-            prayers = settings,
-            onDismiss = { showAppearancePreview = false },
+        val look = detail?.let {
+            designLook(it, readerFontSettings.designColours[it.name] ?: DesignColours(), shownDark, readerFontSettings)
+        } ?: readerFontSettings
+        val preview = @Composable {
+            FullAppearancePreview(settings = look, prayers = settings, onDismiss = { showAppearancePreview = false })
+        }
+        // A design that is only being looked at brings its own colours; the one in use already has the app's.
+        if (look == readerFontSettings) preview() else MaterialTheme(
+            colorScheme = appColorScheme(
+                Color(look.uiTextColor ?: look.color), Color(look.accentColor), look.surfaceColor?.let(::Color), look.cardColor?.let(::Color),
+            ),
+            typography = MaterialTheme.typography,
+            shapes = MaterialTheme.shapes,
+            content = preview,
         )
     }
 }
 }
 
 /** Sections whose changes the full preview button shows. */
-private val COLOUR_PREVIEW_SECTIONS = setOf("designs", "colours", "reading")
+private val COLOUR_PREVIEW_SECTIONS = setOf("colours", "reading")
 
 @Composable
 private fun ThemeSectionLabel(title: String) {

@@ -270,11 +270,10 @@
     <string name="ui_colour_tone_darker">%1$d%% darker</string>
     <string name="ui_colour_strength">Color strength</string>
     <string name="ui_advanced_colours">Advanced</string>
-    <string name="ui_design_preview">Design preview</string>
     <string name="ui_full_screen">Full screen</string>
+    <string name="ui_your_design_now">Your design now</string>
+    <string name="ui_save_design">Save this design</string>
     <string name="ui_position_of">%1$d of %2$d</string>
-    <string name="ui_previous_design">Previous design</string>
-    <string name="ui_next_design">Next design</string>
     <string name="ui_current_design_colours">Current design colors</string>
     <string name="ui_change_design">Change design</string>
     <string name="ui_live_preview">Live preview</string>

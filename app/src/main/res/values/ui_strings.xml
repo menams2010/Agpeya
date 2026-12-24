@@ -270,11 +270,10 @@
     <string name="ui_colour_tone_darker">أغمق بنسبة %1$d٪</string>
     <string name="ui_colour_strength">قوة اللون</string>
     <string name="ui_advanced_colours">تخصيص متقدم</string>
-    <string name="ui_design_preview">معاينة التصميم</string>
     <string name="ui_full_screen">ملء الشاشة</string>
+    <string name="ui_your_design_now">تصميمك الآن</string>
+    <string name="ui_save_design">حفظ هذا التصميم</string>
     <string name="ui_position_of">%1$d من %2$d</string>
-    <string name="ui_previous_design">التصميم السابق</string>
-    <string name="ui_next_design">التصميم التالي</string>
     <string name="ui_current_design_colours">ألوان التصميم الحالي</string>
     <string name="ui_change_design">تغيير التصميم</string>
     <string name="ui_live_preview">معاينة حيّة</string>

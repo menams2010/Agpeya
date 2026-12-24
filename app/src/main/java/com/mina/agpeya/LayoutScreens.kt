@@ -1357,95 +1357,6 @@ private fun StandardBottomBar(
     }
 }
 
-@Composable
-internal fun DesignBrowserCard(
-    selected: AppLayoutStyle,
-    onSelect: (AppLayoutStyle) -> Unit,
-    enabled: Boolean,
-    settings: ReaderFontSettings,
-    onFullScreen: () -> Unit,
-) {
-    val all = AppLayoutStyle.entries
-    val index = all.indexOf(selected)
-    val choice = settings.designColours[selected.name] ?: DesignColours()
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.ui_design_preview),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onFullScreen, enabled = enabled) { Text(stringResource(R.string.ui_full_screen)) }
-            }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StepArrowButton(forward = false, label = stringResource(R.string.ui_previous_design), enabled = enabled) {
-                    onSelect(all[(index - 1 + all.size) % all.size])
-                }
-                listOf(false, true).forEach { dark ->
-                    Column(
-                        Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        DesignPreview(
-                            selected, choice, dark, settings,
-                            Modifier.fillMaxWidth().aspectRatio(PREVIEW_ASPECT)
-                                .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small),
-                        )
-                        Text(
-                            stringResource(if (dark) R.string.ui_theme_mode_dark else R.string.ui_theme_mode_light),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }
-                StepArrowButton(forward = true, label = stringResource(R.string.ui_next_design), enabled = enabled) {
-                    onSelect(all[(index + 1) % all.size])
-                }
-            }
-            Text(
-                stringResource(selected.title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            StepProgress(index, all.size)
-            Text(
-                stringResource(selected.description),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-/** "3 of 63" and a thin bar under it, for stepping through a list with the arrows. */
-@Composable
-internal fun StepProgress(index: Int, count: Int) {
-    Column(
-        Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(R.string.ui_position_of, index + 1, count), style = MaterialTheme.typography.bodySmall)
-        Box(
-            Modifier.fillMaxWidth(0.7f).height(4.dp).clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            Box(
-                Modifier.fillMaxWidth((index + 1f) / count.coerceAtLeast(1)).fillMaxHeight()
-                    .clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary),
-            )
-        }
-    }
-}
-
 /** A large round arrow; back points to the reading start, so it sits on the right in Arabic. */
 @Composable
 internal fun StepArrowButton(forward: Boolean, label: String, enabled: Boolean, onClick: () -> Unit) {
@@ -1522,6 +1433,11 @@ internal fun <T> PillChoices(
     }
 }
 
+/** The settings as the app looks with a design: the one in use as it is, another one as it would be once chosen. */
+internal fun designLook(style: AppLayoutStyle, choice: DesignColours, dark: Boolean, settings: ReaderFontSettings): ReaderFontSettings =
+    if (style == settings.layoutStyle && dark == settings.hasDarkColors) settings
+    else applyLayoutPalette(settings.copy(designColours = settings.designColours + (style.name to choice)), style, dark)
+
 /** A design's real home screen in [choice] colours, light or dark, drawn small over the photo of [settings]; taps go to the picker, not the preview. */
 @Composable
 internal fun DesignPreview(style: AppLayoutStyle, choice: DesignColours, dark: Boolean, settings: ReaderFontSettings, modifier: Modifier) {
@@ -1529,8 +1445,7 @@ internal fun DesignPreview(style: AppLayoutStyle, choice: DesignColours, dark: B
     val scheme = appColorScheme(Color(palette.text), Color(palette.accent), Color(palette.surface), Color(palette.card))
     BoxWithConstraints(modifier.clip(MaterialTheme.shapes.small).background(scheme.surface).clearAndSetSemantics {}) {
         val scale = maxWidth.value / 360f
-        // As the app looks: the design in use as it is, another one as it would be once chosen.
-        val look = if (style == settings.layoutStyle && dark == settings.hasDarkColors) settings else applyLayoutPalette(settings.copy(designColours = settings.designColours + (style.name to choice)), style, dark)
+        val look = designLook(style, choice, dark, settings)
         AppBackground(look)
         Box(
             Modifier.align(Alignment.Center).requiredSize(360.dp, 600.dp)
