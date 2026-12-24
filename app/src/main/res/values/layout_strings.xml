@@ -126,7 +126,14 @@
         <item quantity="other">%1$d يوم على عيد الميلاد</item>
     </plurals>
     <string name="ui_today_prayed">صلّيت %1$d من %2$d اليوم</string>
-    <string name="ui_streak_days">%1$d يوم متواصل</string>
+    <plurals name="ui_streak_days">
+        <item quantity="zero">لا أيام متواصلة</item>
+        <item quantity="one">يوم واحد متواصل</item>
+        <item quantity="two">يومان متواصلان</item>
+        <item quantity="few">%1$d أيام متواصلة</item>
+        <item quantity="many">%1$d يومًا متواصلًا</item>
+        <item quantity="other">%1$d يوم متواصل</item>
+    </plurals>
     <string name="ui_continue_where">أكمل من حيث توقفت</string>
     <string name="ui_part_of">الجزء %1$d من %2$d</string>
     <string name="ui_no_results">لا نتائج</string>
@@ -223,7 +230,6 @@
         <item>الصلاة في البستان</item>
     </string-array>
     <string name="ui_current_prayer">الصلاة الحاضرة</string>
-    <string name="ui_events_follow_up">متابعة اللقاءات</string>
     <string name="ui_left_until">باقي على %1$s</string>
     <string name="ui_east_right">الشرق على يمينك بـ\u00A0\u2066%1$d°\u2069</string>
     <string name="ui_east_left">الشرق على يسارك بـ\u00A0\u2066%1$d°\u2069</string>
@@ -233,9 +239,7 @@
     <string name="ui_south">جنوب</string>
     <string name="ui_west">غرب</string>
     <string name="ui_east_short">شرق</string>
-    <string name="ui_window_lit">النافذة المضيئة هي صلاة الوقت</string>
     <string name="ui_sky_changes">لون الشاشة يتغير مع كل ساعة من اليوم</string>
-    <string name="ui_continue_reading">كمّل القراءة</string>
     <string name="ui_psalms_short">المزامير</string>
     <string name="ui_hour_verse">آية الساعة</string>
     <string name="ui_prayed">صلّيتها</string>
@@ -265,7 +269,6 @@
     <string name="ui_tune_passion">حزايني</string>
     <string name="ui_ordinary_day">يوم عادي</string>
     <string name="ui_book_of_hours">كتاب صلوات السواعي</string>
-    <string name="ui_open">افتح</string>
     <string name="ui_cave_sub">منحوتة في الصخر مثل كنائس المقطم</string>
     <string name="ui_bell_sub">جرس الساعة يدق عندما يأتي موعدها</string>
     <string name="ui_numerals_sub">كل ساعة برقمها بالحروف القبطية</string>
@@ -273,22 +276,6 @@
     <string name="ui_hanging_sub">واجهة الكنيسة المعلقة: كل نافذة ساعة، والباب للساعة الحالية</string>
     <string name="ui_family_stop">محطة %1$d من رحلة العائلة المقدسة</string>
     <string name="ui_curtain_sub">ستر الهيكل المطرز ينفتح على الساعة الحالية</string>
-    <string-array name="holy_family_stops">
-        <item>الفرما</item>
-        <item>تل بسطا</item>
-        <item>سمنود</item>
-        <item>وادي النطرون</item>
-        <item>المطرية</item>
-        <item>مصر القديمة</item>
-        <item>المعادي</item>
-        <item>البهنسا</item>
-        <item>جبل الطير</item>
-        <item>جبل قسقام</item>
-    </string-array>
-    <string name="ui_turn_page">اقلب الصفحة ←</string>
-    <string name="ui_thumb_sub">مثل فهرس الأصابع في الكتاب: لكل ساعة لسان يفتح عليها</string>
-    <string name="ui_salvation_title">أحداث الخلاص على مدار اليوم</string>
-    <string name="ui_salvation_sub">كل ساعة تذكر حدثًا من آلام المسيح وقيامته</string>
     <string name="ui_favourite">مفضلة</string>
     <string name="ui_remind">تذكير</string>
     <string name="ui_swipe_up_next">اسحب لأعلى للساعة التالية</string>
@@ -328,5 +315,4 @@
     <string name="prayer_short_midnight_2">نصف الليل ٢</string>
     <string name="prayer_short_midnight_3">نصف الليل ٣</string>
     <string name="prayer_short_veil">الستار</string>
-    <string name="ui_hour_follow_open">متابعة اللقاءات المفتوحة</string>
 </resources>

@@ -58,6 +58,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -350,7 +351,7 @@ internal fun ProgressLine(ctx: HomeContext, history: HistorySnapshot, modifier: 
     val streak = history.streak()
     Text(
         stringResource(R.string.ui_today_prayed, prayed, ctx.keys.size) +
-            if (streak > 0) " · " + stringResource(R.string.ui_streak_days, streak) else "",
+            if (streak > 0) " · " + pluralStringResource(R.plurals.ui_streak_days, streak, streak) else "",
         modifier,
         style = MaterialTheme.typography.labelLarge,
     )

@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.core.content.edit
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.mina.agpeya.data.AppLayoutStyle
 import com.mina.agpeya.data.dayKey
@@ -951,7 +952,7 @@ private fun SnowModeHome(ctx: HomeContext, modifier: Modifier) {
                             .toggleable(always, enabled = !ctx.preview, role = Role.Switch) {
                                 always = it
                                 used = true
-                                prefs.edit().putBoolean(SNOW_ALWAYS, it).apply()
+                                prefs.edit { putBoolean(SNOW_ALWAYS, it) }
                             }.heightIn(min = 48.dp).padding(horizontal = LayoutSpacing.CardPadding, vertical = LayoutSpacing.Text),
                         horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
                         verticalAlignment = Alignment.CenterVertically,

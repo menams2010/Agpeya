@@ -1,6 +1,7 @@
 package com.mina.agpeya.widget
 
 import android.content.Context
+import androidx.core.content.edit
 
 private const val PREFERENCES = "agpeya_widgets"
 private const val TRANSPARENCY = "background_transparency"
@@ -11,8 +12,8 @@ internal fun widgetTransparency(context: Context): Float =
 
 /** Saves the transparency and redraws the placed widgets with it. */
 internal suspend fun saveWidgetTransparency(context: Context, transparency: Float) {
-    context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
-        .putFloat(TRANSPARENCY, transparency.coerceIn(0f, 1f)).apply()
+    context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        .edit { putFloat(TRANSPARENCY, transparency.coerceIn(0f, 1f)) }
     WidgetRefresh.refreshAll(context)
 }
 

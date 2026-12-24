@@ -20,6 +20,8 @@ fun savedAppLanguage(context: Context): PrayerLanguage =
 suspend fun cacheAppLanguage(context: Context, language: PrayerLanguage) = withContext(Dispatchers.IO) {
     val preferences = context.getSharedPreferences("app_locale", Context.MODE_PRIVATE)
     if (preferences.getString("language", null) != language.name) {
+        // The KTX edit does not say whether the commit succeeded.
+        @Suppress("UseKtx")
         check(preferences.edit().putString("language", language.name).commit()) {
             "Unable to persist application locale"
         }

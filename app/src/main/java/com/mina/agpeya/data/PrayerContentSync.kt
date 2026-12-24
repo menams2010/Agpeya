@@ -304,7 +304,7 @@ class PrayerContentSyncWorker(context: Context, parameters: WorkerParameters) :
     private fun reject(preferences: SharedPreferences, version: Long, error: Exception): Result {
         // Never download a rejected version again; a fixed publish needs a new version number.
         Log.e(TAG, "Rejected prayer content $version", error)
-        preferences.edit().putLong(REJECTED_VERSION, version).apply()
+        preferences.edit { putLong(REJECTED_VERSION, version) }
         return Result.success(workDataOf(PrayerContentSync.RESULT_KEY to PrayerContentSync.RESULT_FAILED))
     }
 

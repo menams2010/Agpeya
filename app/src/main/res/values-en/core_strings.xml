@@ -45,7 +45,7 @@
     <string name="backup_new_changes">Waiting to back up new changes.</string>
     <string name="backup_waiting_network">Waiting for an internet connection to back up settings.</string>
     <string name="backup_queue_failed">Settings were saved locally, but automatic backup could not start. Reopen the app to retry.</string>
-    <string name="backup_uploading">Backing up settings to Google Drive...</string>
+    <string name="backup_uploading">Backing up settings to Google Drive…</string>
     <string name="backup_reconnect">Reconnect your Google account. Open settings and select the account again.</string>
     <string name="backup_complete">Your latest saved settings are backed up to Google Drive.</string>
     <string name="backup_retry">Backup is temporarily unavailable. It will retry automatically.</string>

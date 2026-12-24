@@ -29,6 +29,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
@@ -70,7 +72,7 @@ internal fun EventEditor(
     val context = LocalContext.current
     var title by rememberSaveable(previous?.id) { mutableStateOf(previous?.title ?: "") }
     var startsAt by rememberSaveable(previous?.id) {
-        mutableStateOf(previous?.startsAt ?: Calendar.getInstance().apply {
+        mutableLongStateOf(previous?.startsAt ?: Calendar.getInstance().apply {
             add(Calendar.HOUR_OF_DAY, 1)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
@@ -79,7 +81,7 @@ internal fun EventEditor(
     var prayers by rememberSaveable(previous?.id, stateSaver = prayersSaver) {
         mutableStateOf(previous?.prayers ?: emptyList<EventPrayer>().adding(PrayerCatalog.gatheringPrayers.first().key))
     }
-    var reminder by rememberSaveable(previous?.id) { mutableStateOf(previous?.eventReminderMinutes ?: 15) }
+    var reminder by rememberSaveable(previous?.id) { mutableIntStateOf(previous?.eventReminderMinutes ?: 15) }
     var prayerAlerts by rememberSaveable(previous?.id) { mutableStateOf(previous?.prayerReminders ?: true) }
     var error by rememberSaveable { mutableStateOf<Int?>(null) }
     var adding by remember { mutableStateOf(false) }

@@ -1,6 +1,7 @@
 package com.mina.agpeya.data
 
 import android.content.Context
+import androidx.core.content.edit
 import java.util.Calendar
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -115,7 +116,7 @@ object PrayerHistory {
     fun toggleFavourite(context: Context, prayerKey: String) {
         val current = state.value ?: load(context)
         val favourites = if (prayerKey in current.favourites) current.favourites - prayerKey else current.favourites + prayerKey
-        preferences(context).edit().putStringSet(FAVOURITES, favourites).apply()
+        preferences(context).edit { putStringSet(FAVOURITES, favourites) }
         state.value = current.copy(favourites = favourites)
     }
 }

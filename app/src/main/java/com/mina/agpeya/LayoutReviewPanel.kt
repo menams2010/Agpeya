@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import com.mina.agpeya.data.AppLayoutStyle
 
 /**
@@ -62,7 +63,7 @@ internal fun LayoutReviewPanel(
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).pointerInput(Unit) {
                 detectDragGestures(
-                    onDragEnd = { prefs.edit().putFloat("x", dragX).putFloat("y", dragY).apply() },
+                    onDragEnd = { prefs.edit { putFloat("x", dragX).putFloat("y", dragY) } },
                 ) { change, drag ->
                     change.consume()
                     // In RTL the offset is mirrored, so the horizontal drag must be flipped.

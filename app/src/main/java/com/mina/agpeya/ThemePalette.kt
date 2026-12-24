@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.core.graphics.get
 import com.mina.agpeya.data.AppLayoutStyle
 import com.mina.agpeya.data.CATALOGUE_MIN_CONTRAST
 import com.mina.agpeya.data.ColourCatalogues
@@ -417,7 +418,7 @@ private fun Bitmap.usePalette(): List<Int> = try {
     val step = maxOf(1, maxOf(width, height) / 96)
     val pixels = buildList {
         for (y in 0 until height step step) {
-            for (x in 0 until width step step) add(getPixel(x, y))
+            for (x in 0 until width step step) add(this@usePalette[x, y])
         }
     }
     colorPaletteFromPixels(pixels.toIntArray())

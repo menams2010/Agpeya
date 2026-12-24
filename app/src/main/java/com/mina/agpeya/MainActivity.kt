@@ -1130,7 +1130,7 @@ private fun SettingsScreen(
         val page = selectedSettingsSection
         if ((page == "designs" || page == "colours") && page !in seenHubPages) {
             seenHubPages = seenHubPages + page
-            hubPrefs.edit().putStringSet("seen", seenHubPages).apply()
+            hubPrefs.edit { putStringSet("seen", seenHubPages) }
         }
     }
     var showOverlayColorPicker by rememberSaveable { mutableStateOf(false) }

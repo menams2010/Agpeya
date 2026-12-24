@@ -123,7 +123,10 @@
         <item quantity="other">%1$d days to Christmas</item>
     </plurals>
     <string name="ui_today_prayed">%1$d of %2$d prayed today</string>
-    <string name="ui_streak_days">%1$d days in a row</string>
+    <plurals name="ui_streak_days">
+        <item quantity="one">%1$d day in a row</item>
+        <item quantity="other">%1$d days in a row</item>
+    </plurals>
     <string name="ui_continue_where">Continue where you stopped</string>
     <string name="ui_part_of">Part %1$d of %2$d</string>
     <string name="ui_no_results">No results</string>
@@ -216,7 +219,6 @@
         <item>The prayer in the garden</item>
     </string-array>
     <string name="ui_current_prayer">The present prayer</string>
-    <string name="ui_events_follow_up">Prayer gatherings</string>
     <string name="ui_left_until">Until %1$s</string>
     <string name="ui_east_right">East is %1$d° to your right</string>
     <string name="ui_east_left">East is %1$d° to your left</string>
@@ -226,9 +228,7 @@
     <string name="ui_south">S</string>
     <string name="ui_west">W</string>
     <string name="ui_east_short">E</string>
-    <string name="ui_window_lit">The lit window is the prayer of this hour</string>
     <string name="ui_sky_changes">The screen color changes with each hour of the day</string>
-    <string name="ui_continue_reading">Continue reading</string>
     <string name="ui_psalms_short">Psalms</string>
     <string name="ui_hour_verse">Verse of the hour</string>
     <string name="ui_prayed">Prayed</string>
@@ -258,7 +258,6 @@
     <string name="ui_tune_passion">Passion</string>
     <string name="ui_ordinary_day">Ordinary day</string>
     <string name="ui_book_of_hours">Book of the Hours</string>
-    <string name="ui_open">Open</string>
     <string name="ui_cave_sub">Carved into the rock like the Mokattam churches</string>
     <string name="ui_bell_sub">The hour\'s bell rings when its time comes</string>
     <string name="ui_numerals_sub">Each hour with its number in Coptic letters</string>
@@ -266,22 +265,6 @@
     <string name="ui_hanging_sub">The Hanging Church: each window an hour, the door the current one</string>
     <string name="ui_family_stop">Stop %1$d of the Holy Family\'s journey</string>
     <string name="ui_curtain_sub">The embroidered sanctuary curtain opens on the current hour</string>
-    <string-array name="holy_family_stops">
-        <item>Pelusium</item>
-        <item>Tell Basta</item>
-        <item>Samanoud</item>
-        <item>Wadi El Natrun</item>
-        <item>Matariya</item>
-        <item>Old Cairo</item>
-        <item>Maadi</item>
-        <item>Bahnasa</item>
-        <item>Gabal El Tair</item>
-        <item>Mount Qusqam</item>
-    </string-array>
-    <string name="ui_turn_page">Turn the page →</string>
-    <string name="ui_thumb_sub">Like a book\'s thumb index: each hour has a tab that opens it</string>
-    <string name="ui_salvation_title">The events of salvation through the day</string>
-    <string name="ui_salvation_sub">Each hour remembers an event of Christ\'s passion and resurrection</string>
     <string name="ui_favourite">Favourite</string>
     <string name="ui_remind">Reminder</string>
     <string name="ui_swipe_up_next">Swipe up for the next hour</string>
@@ -321,5 +304,4 @@
     <string name="prayer_short_midnight_2">Midnight 2</string>
     <string name="prayer_short_midnight_3">Midnight 3</string>
     <string name="prayer_short_veil">Veil</string>
-    <string name="ui_hour_follow_open">Open prayer gatherings</string>
 </resources>

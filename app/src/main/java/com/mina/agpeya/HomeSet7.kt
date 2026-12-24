@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
 import com.mina.agpeya.data.AppLayoutStyle
 import com.mina.agpeya.data.dayKey
 import kotlin.math.ceil
@@ -334,7 +335,7 @@ private fun LargeTextHome(ctx: HomeContext, modifier: Modifier) {
             Modifier.size(tuneDp("size.button", 48.dp)).clip(MaterialTheme.shapes.small).border(2.dp, shade, MaterialTheme.shapes.small)
                 .clickable(enabled = enabled, role = Role.Button) {
                     scale = to
-                    prefs.edit().putFloat(LARGE_SCALE, to).apply()
+                    prefs.edit { putFloat(LARGE_SCALE, to) }
                 }.semantics {
                     contentDescription = about
                     stateDescription = "${(from * 100).roundToInt()}%"

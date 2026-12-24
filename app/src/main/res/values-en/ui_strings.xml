@@ -12,7 +12,7 @@
     <string name="ui_nav_events">Gatherings</string>
     <string name="ui_settings">Settings</string>
     <string name="ui_choose_alarm_sound">Choose alarm sound</string>
-    <string name="ui_saving">Saving...</string>
+    <string name="ui_saving">Saving…</string>
     <string name="ui_save">Save</string>
     <string name="ui_cancel">Cancel</string>
     <string name="ui_saved_settings">Settings saved</string>
@@ -21,8 +21,6 @@
     <string name="ui_prayer_schedule_settings">Reminders</string>
     <string name="ui_reading_settings">Reading</string>
     <string name="ui_psalms_settings">Psalms of the hours</string>
-    <string name="ui_theme_studio">Theme Studio</string>
-    <string name="ui_theme_studio_help">Build an app color palette from your reading background or a photo.</string>
     <string name="ui_theme_choose_source">Choose a palette source</string>
     <string name="ui_theme_reading_background">Reading background</string>
     <string name="ui_theme_photo">Photo</string>
@@ -56,7 +54,6 @@
     <string name="ui_continuous_scroll">Continuous scrolling</string>
     <string name="ui_page_by_page">Page by page</string>
     <string name="ui_choose_background">Choose background</string>
-    <string name="ui_reading_text_section">Reading text</string>
     <string name="ui_reading_font">Font and text appearance</string>
     <string name="ui_reset_overlay_color">Reset overlay color</string>
     <string name="ui_background_number">Background %1$d</string>
@@ -69,7 +66,7 @@
     <string name="ui_default_contrast">Default contrast (100%)</string>
     <string name="ui_cloud_sync">Cloud sync</string>
     <string name="ui_save_before_sync">Save or cancel your changes before syncing.</string>
-    <string name="ui_connecting_drive">Connecting to Google Drive...</string>
+    <string name="ui_connecting_drive">Connecting to Google Drive…</string>
     <string name="ui_backup_account">Automatic backup account: %1$s</string>
     <string name="ui_choose_backup_account">Choose an account and enable automatic backup</string>
     <string name="ui_change_backup_account">Change or reconnect account</string>
@@ -91,7 +88,6 @@
     <string name="ui_font_italic">Italic</string>
     <string name="ui_font_bold_italic">Bold italic</string>
     <string name="ui_font_color">Font color</string>
-    <string name="ui_font_color_presets">Suggested colors</string>
     <string name="ui_font_color_visibility_help">For clear text over the image, choose an opaque color and adjust the background transparency and contrast. Preview changes before saving.</string>
     <string name="ui_interface_colors">Interface colors</string>
     <string name="ui_interface_colors_help">Choose colors that contrast so text remains readable. Control text on accent colors is chosen automatically.</string>
@@ -105,12 +101,6 @@
     <string name="ui_import_font_help">Choose a TTF or OTF file (up to 16 MB). The font stays on this device and is not included in cloud backups.</string>
     <string name="ui_font_import_error">Could not load this font. Choose a valid TTF or OTF file under 16 MB.</string>
     <string name="ui_font_unavailable">The imported font is unavailable. Choose a font again in Settings.</string>
-    <string name="ui_color_ivory">Ivory</string>
-    <string name="ui_color_white">White</string>
-    <string name="ui_color_gold">Gold</string>
-    <string name="ui_color_ink">Ink</string>
-    <string name="ui_color_brown">Brown</string>
-    <string name="ui_color_blue">Blue</string>
     <string name="ui_choose_color">Choose color</string>
     <string name="ui_hex_rgb">Hex color (RRGGBB)</string>
     <string name="ui_hex_argb">Hex color (AARRGGBB)</string>
@@ -132,7 +122,6 @@
     <string name="ui_alarm_time">Alarm time: %1$s</string>
     <string name="ui_alarm_volume">Alarm volume: %1$d%%</string>
     <string name="ui_change_alarm_sound">Change alarm sound</string>
-    <string name="ui_psalm_settings">Psalm settings</string>
     <string name="ui_apply_to_all">Apply to all</string>
     <string name="ui_psalm_random">Random</string>
     <string name="ui_psalm_sequential">Sequential</string>
@@ -156,8 +145,6 @@
     <string name="ui_automatic_backup_help">Choose a Google account once. When automatic backup is enabled, changes are backed up to that account whenever you tap Save and internet is available. Cancel does not back up changes.</string>
     <string name="ui_apply_reminder_all_help">Apply the reminder switch, sound, and volume to the other prayers, without changing their times.</string>
     <string name="ui_apply_psalms_all_help">Apply the psalm choices to the other prayers, without changing each prayer\'s current group.</string>
-    <string name="ui_app_layout">App layout</string>
-    <string name="ui_app_layout_help">Choose how home, reading and settings look. Each layout shows the colors you chose for it; you can adjust them on the Colors page. Fonts stay as you chose them.</string>
     <string name="ui_layout_grid">Grid</string>
     <string name="ui_layout_grid_help">Hour cards in a grid, like the current design.</string>
     <string name="ui_layout_today">Today first</string>
@@ -179,7 +166,6 @@
     <string name="ui_layout_gold_night_help">Dark with gold accents: next prayer, greeting, prayer of the hour and a row of today\'s hours.</string>
     <string name="ui_good_morning">Good morning</string>
     <string name="ui_good_evening">Good evening</string>
-    <string name="ui_prayer_of_hour">Prayer of the hour</string>
     <string name="ui_now">Now</string>
     <string name="ui_start_prayer">Start prayer</string>
     <string name="ui_pray_now">Pray now</string>
@@ -188,8 +174,6 @@
     <string name="ui_next_prayer_at">%1$s at %2$s</string>
     <string name="ui_time_left">in %1$d h %2$d min</string>
     <string name="ui_duration">%1$d h %2$d min</string>
-    <string name="ui_done">Done</string>
-    <string name="ui_upcoming">Upcoming</string>
     <string name="ui_today_progress">Today\'s progress</string>
     <string name="ui_progress_count">%1$d of %2$d</string>
     <string name="ui_verse_of_day">Verse of the day</string>
@@ -281,15 +265,10 @@
     </string-array>
     <string name="ui_designs">Designs</string>
     <string name="ui_colours">Colors</string>
-    <string name="ui_design_palettes">%1$s colors</string>
-    <string name="ui_design_palettes_help">Each design has its own colors. What you choose here applies to this design only.</string>
     <string name="ui_colour_tone">Background tone</string>
     <string name="ui_colour_tone_lighter">%1$d%% lighter</string>
     <string name="ui_colour_tone_darker">%1$d%% darker</string>
-    <string name="ui_colour_tone_as_designed">As designed</string>
     <string name="ui_colour_strength">Color strength</string>
-    <string name="ui_colour_adjust_help">Text and buttons stay readable whatever you adjust.</string>
-    <string name="ui_reset_colour_adjustments">Reset adjustments</string>
     <string name="ui_advanced_colours">Advanced</string>
     <string name="ui_design_preview">Design preview</string>
     <string name="ui_full_screen">Full screen</string>

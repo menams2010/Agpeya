@@ -163,6 +163,4 @@
         <item quantity="one">and %1$d more prayer</item>
         <item quantity="other">and %1$d more prayers</item>
     </plurals>
-    <string name="events_status_cancelled">Gathering cancelled</string>
-    <string name="events_status_ended">Gathering ended</string>
 </resources>

@@ -610,7 +610,7 @@ internal fun LiveEventCard(
     events: List<PrayerEvent>,
     schedule: DaySchedule,
     onOpenEvents: () -> Unit,
-    modifier: Modifier = Modifier.fillMaxWidth(),
+    modifier: Modifier = Modifier,
     containerColor: Color? = null,
     showNext: Boolean = false,
     flat: Boolean = false,
@@ -635,7 +635,7 @@ internal fun LiveEventCard(
     if (flat) {
         Text(
             text,
-            modifier = modifier.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onOpenEvents)
+            modifier = modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onOpenEvents)
                 .padding(vertical = LayoutSpacing.Text),
             color = if (none) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.bodyLarge,
@@ -647,7 +647,7 @@ internal fun LiveEventCard(
         return
     }
     val colors = if (containerColor == null) CardDefaults.cardColors() else CardDefaults.cardColors(containerColor = containerColor)
-    Card(onClick = onOpenEvents, modifier = modifier, colors = colors) {
+    Card(onClick = onOpenEvents, modifier = modifier.fillMaxWidth(), colors = colors) {
         Text(
             text,
             modifier = Modifier.padding(LayoutSpacing.CardPadding),

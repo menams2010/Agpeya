@@ -26,7 +26,9 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
-import java.time.LocalDate
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Entity(tableName = "catalogues")
 data class StoredCatalogue(
@@ -175,7 +177,7 @@ object ColourCatalogueSync {
     }
 
     private fun takeDailyRead(preferences: android.content.SharedPreferences): Boolean {
-        val today = LocalDate.now().toString()
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
         val count = if (preferences.getString("day", null) == today) preferences.getInt("reads", 0) else 0
         if (count >= DAILY_LIMIT) return false
         preferences.edit { putString("day", today).putInt("reads", count + 1) }

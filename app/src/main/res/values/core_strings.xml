@@ -45,7 +45,7 @@
     <string name="backup_new_changes">بانتظار نسخ التغييرات الجديدة.</string>
     <string name="backup_waiting_network">بانتظار اتصال الإنترنت لنسخ الإعدادات.</string>
     <string name="backup_queue_failed">تم حفظ الإعدادات محلياً، لكن تعذر بدء النسخ التلقائي. أعد فتح التطبيق للمحاولة.</string>
-    <string name="backup_uploading">جارٍ نسخ الإعدادات إلى Google Drive...</string>
+    <string name="backup_uploading">جارٍ نسخ الإعدادات إلى Google Drive…</string>
     <string name="backup_reconnect">يلزم إعادة ربط حساب Google. افتح الإعدادات واختر الحساب مجدداً.</string>
     <string name="backup_complete">تم نسخ آخر إعدادات محفوظة إلى Google Drive.</string>
     <string name="backup_retry">تعذر النسخ الآن. ستتم إعادة المحاولة تلقائياً.</string>

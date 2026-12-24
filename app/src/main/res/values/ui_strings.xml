@@ -12,7 +12,7 @@
     <string name="ui_nav_events">لقاءات الصلاة</string>
     <string name="ui_settings">الإعدادات</string>
     <string name="ui_choose_alarm_sound">اختيار صوت التنبيه</string>
-    <string name="ui_saving">جارٍ الحفظ...</string>
+    <string name="ui_saving">جارٍ الحفظ…</string>
     <string name="ui_save">حفظ</string>
     <string name="ui_cancel">إلغاء</string>
     <string name="ui_saved_settings">الإعدادات المحفوظة</string>
@@ -21,8 +21,6 @@
     <string name="ui_prayer_schedule_settings">التنبيهات</string>
     <string name="ui_reading_settings">القراءة</string>
     <string name="ui_psalms_settings">مزامير الساعات</string>
-    <string name="ui_theme_studio">استوديو الألوان</string>
-    <string name="ui_theme_studio_help">أنشئ لوحة ألوان للتطبيق من خلفية القراءة أو صورة.</string>
     <string name="ui_theme_choose_source">اختيار مصدر الألوان</string>
     <string name="ui_theme_reading_background">خلفية القراءة</string>
     <string name="ui_theme_photo">صورة</string>
@@ -56,7 +54,6 @@
     <string name="ui_continuous_scroll">تمرير متصل</string>
     <string name="ui_page_by_page">صفحة بصفحة</string>
     <string name="ui_choose_background">اختيار الخلفية</string>
-    <string name="ui_reading_text_section">نص القراءة</string>
     <string name="ui_reading_font">الخط ومظهر النص</string>
     <string name="ui_reset_overlay_color">استعادة لون التغطية</string>
     <string name="ui_background_number">الخلفية %1$d</string>
@@ -69,7 +66,7 @@
     <string name="ui_default_contrast">التباين الافتراضي (١٠٠٪)</string>
     <string name="ui_cloud_sync">المزامنة السحابية</string>
     <string name="ui_save_before_sync">احفظ التغييرات أو ألغها قبل المزامنة.</string>
-    <string name="ui_connecting_drive">جارٍ الاتصال بـ Google Drive...</string>
+    <string name="ui_connecting_drive">جارٍ الاتصال بـ Google Drive…</string>
     <string name="ui_backup_account">حساب النسخ التلقائي: %1$s</string>
     <string name="ui_choose_backup_account">اختيار حساب وتفعيل النسخ التلقائي</string>
     <string name="ui_change_backup_account">تغيير الحساب أو إعادة ربطه</string>
@@ -91,7 +88,6 @@
     <string name="ui_font_italic">مائل</string>
     <string name="ui_font_bold_italic">عريض ومائل</string>
     <string name="ui_font_color">لون الخط</string>
-    <string name="ui_font_color_presets">ألوان مقترحة</string>
     <string name="ui_font_color_visibility_help">لوضوح النص فوق الصورة، اختر لونًا غير شفاف واضبط شفافية الخلفية والتباين. عاين التغييرات قبل الحفظ.</string>
     <string name="ui_interface_colors">ألوان واجهة التطبيق</string>
     <string name="ui_interface_colors_help">اختر ألوانًا متباينة حتى يظل النص واضحًا. يُختار لون النص فوق لون التمييز تلقائيًا.</string>
@@ -105,12 +101,6 @@
     <string name="ui_import_font_help">اختر ملف TTF أو OTF بحجم لا يزيد عن ١٦ ميغابايت. يبقى الخط على هذا الجهاز ولا يُدرج في النسخ السحابي.</string>
     <string name="ui_font_import_error">تعذر تحميل الخط. اختر ملف TTF أو OTF صالحًا يقل حجمه عن ١٦ ميغابايت.</string>
     <string name="ui_font_unavailable">الخط المستورد غير متاح. اختر الخط مجددًا من الإعدادات.</string>
-    <string name="ui_color_ivory">عاجي</string>
-    <string name="ui_color_white">أبيض</string>
-    <string name="ui_color_gold">ذهبي</string>
-    <string name="ui_color_ink">حبر</string>
-    <string name="ui_color_brown">بني</string>
-    <string name="ui_color_blue">أزرق</string>
     <string name="ui_choose_color">اختيار اللون</string>
     <string name="ui_hex_rgb">اللون بالنظام السداسي (RRGGBB)</string>
     <string name="ui_hex_argb">اللون بالنظام السداسي (AARRGGBB)</string>
@@ -132,7 +122,6 @@
     <string name="ui_alarm_time">موعد التنبيه: %1$s</string>
     <string name="ui_alarm_volume">مستوى صوت التنبيه: %1$d٪</string>
     <string name="ui_change_alarm_sound">تغيير صوت التنبيه</string>
-    <string name="ui_psalm_settings">إعدادات المزامير</string>
     <string name="ui_apply_to_all">تطبيق على الكل</string>
     <string name="ui_psalm_random">عشوائي</string>
     <string name="ui_psalm_sequential">تتابعي</string>
@@ -156,8 +145,6 @@
     <string name="ui_automatic_backup_help">اختر حساب Google مرة واحدة. بعد تفعيل النسخ التلقائي، تُنسخ التغييرات إلى الحساب نفسه كلما ضغطت حفظ، وعند توفر الإنترنت. إلغاء لا ينسخ التعديلات.</string>
     <string name="ui_apply_reminder_all_help">تطبيق تفعيل التنبيه والصوت ومستواه على باقي الصلوات، دون تغيير مواعيدها.</string>
     <string name="ui_apply_psalms_all_help">تطبيق اختيارات المزامير على باقي الصلوات، دون تغيير المجموعة الحالية لكل صلاة.</string>
-    <string name="ui_app_layout">تصميم التطبيق</string>
-    <string name="ui_app_layout_help">اختر شكل الصفحة الرئيسية والقراءة والإعدادات. كل تصميم يظهر بالألوان التي اخترتها له، ويمكنك ضبطها من صفحة الألوان. خطوطك تبقى كما اخترتها.</string>
     <string name="ui_layout_grid">الشبكة</string>
     <string name="ui_layout_grid_help">بطاقات الساعات في شبكة، كالتصميم الحالي.</string>
     <string name="ui_layout_today">اليوم أولاً</string>
@@ -179,7 +166,6 @@
     <string name="ui_layout_gold_night_help">خلفية داكنة بلمسات ذهبية: الصلاة التالية، تحية اليوم، صلاة الساعة وشريط ساعات اليوم.</string>
     <string name="ui_good_morning">صباح الخير</string>
     <string name="ui_good_evening">مساء الخير</string>
-    <string name="ui_prayer_of_hour">صلاة الساعة</string>
     <string name="ui_now">الآن</string>
     <string name="ui_start_prayer">ابدأ الصلاة</string>
     <string name="ui_pray_now">صلِّ الآن</string>
@@ -188,8 +174,6 @@
     <string name="ui_next_prayer_at">%1$s الساعة %2$s</string>
     <string name="ui_time_left">بعد %1$d س %2$d د</string>
     <string name="ui_duration">%1$d س %2$d د</string>
-    <string name="ui_done">تمت</string>
-    <string name="ui_upcoming">قادمة</string>
     <string name="ui_today_progress">تقدم اليوم</string>
     <string name="ui_progress_count">%1$d من %2$d</string>
     <string name="ui_verse_of_day">آية اليوم</string>
@@ -281,15 +265,10 @@
     </string-array>
     <string name="ui_designs">التصميمات</string>
     <string name="ui_colours">الألوان</string>
-    <string name="ui_design_palettes">ألوان تصميم «%1$s»</string>
-    <string name="ui_design_palettes_help">لكل تصميم ألوانه. اختيارك هنا يخص هذا التصميم وحده.</string>
     <string name="ui_colour_tone">درجة الخلفية</string>
     <string name="ui_colour_tone_lighter">أفتح بنسبة %1$d٪</string>
     <string name="ui_colour_tone_darker">أغمق بنسبة %1$d٪</string>
-    <string name="ui_colour_tone_as_designed">كما صُمِّمت</string>
     <string name="ui_colour_strength">قوة اللون</string>
-    <string name="ui_colour_adjust_help">تبقى النصوص والأزرار واضحة مهما عدّلت.</string>
-    <string name="ui_reset_colour_adjustments">استعادة الضبط الأصلي</string>
     <string name="ui_advanced_colours">تخصيص متقدم</string>
     <string name="ui_design_preview">معاينة التصميم</string>
     <string name="ui_full_screen">ملء الشاشة</string>

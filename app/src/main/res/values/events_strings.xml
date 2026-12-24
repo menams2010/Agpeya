@@ -195,6 +195,4 @@
         <item quantity="many">و%1$d صلاة أخرى</item>
         <item quantity="other">و%1$d صلاة أخرى</item>
     </plurals>
-    <string name="events_status_cancelled">تم إلغاء اللقاء</string>
-    <string name="events_status_ended">انتهى اللقاء</string>
 </resources>
