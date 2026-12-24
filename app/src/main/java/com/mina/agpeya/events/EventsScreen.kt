@@ -204,6 +204,7 @@ private fun EventList(
     val (coming, past) = remember(events, now) {
         events.sortedBy { it.event.startsAt }.partition { !it.event.cancelled && it.event.endsAt > now }
     }
+    val (notificationsAllowed, exactAllowed) = rememberReminderPermissions()
     val createLabel = @Composable {
         Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(20.dp))
         Text(stringResource(R.string.events_create), Modifier.padding(start = LayoutSpacing.Text), maxLines = 1)
@@ -251,7 +252,7 @@ private fun EventList(
         if (viewModel.paused) item { EventActionCard {
             EventReadingText(stringResource(R.string.events_paused), fontSettings, onCard = true)
         } }
-        item { EventPermissionCards(fontSettings) }
+        if (!notificationsAllowed || !exactAllowed) item { EventPermissionCards(notificationsAllowed, exactAllowed, fontSettings) }
         if (coming.isEmpty()) item {
             Column(
                 Modifier.fillMaxWidth().padding(vertical = LayoutSpacing.Bottom),
@@ -323,24 +324,19 @@ private fun FeaturedEvent(
     val event = joined.event
     val live = event.startsAt <= now
     val prayer = event.prayerAt(now)
-    Card(
-        onClick = { onOpen(joined) },
-        modifier = Modifier.fillMaxWidth(),
-        border = if (live) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-    ) {
-        Column(Modifier.padding(LayoutSpacing.CardPadding), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
-                    EventBadge(eventStartsIn(event.startsAt, now) ?: stringResource(R.string.events_live), filled = live)
-                    EventReadingText(event.title, fontSettings, heading = true, onCard = true, style = MaterialTheme.typography.titleLarge)
-                    EventReadingText(eventRangeText(event, now), fontSettings, onCard = true)
-                    EventReadingText(
-                        stringResource(if (host) R.string.events_status_host else R.string.events_status_joined),
-                        fontSettings, onCard = true, style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                HourArt(prayer.key, Modifier.size(96.dp), MaterialTheme.shapes.medium)
-            }
+    val about = @Composable { modifier: Modifier ->
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
+            EventBadge(eventStartsIn(event.startsAt, now) ?: stringResource(R.string.events_live), filled = live)
+            EventReadingText(event.title, fontSettings, heading = true, onCard = true, style = MaterialTheme.typography.titleLarge)
+            EventReadingText(eventRangeText(event, now), fontSettings, onCard = true)
+            EventReadingText(
+                stringResource(if (host) R.string.events_status_host else R.string.events_status_joined),
+                fontSettings, onCard = true, style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+    val prayers = @Composable { modifier: Modifier ->
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
             if (live) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
                     event.progressAt(now).forEach { passed ->
@@ -383,6 +379,29 @@ private fun FeaturedEvent(
                     }
                 }
             }
+        }
+    }
+    val art = @Composable { HourArt(prayer.key, Modifier.size(96.dp), MaterialTheme.shapes.medium) }
+    Card(
+        onClick = { onOpen(joined) },
+        modifier = Modifier.fillMaxWidth(),
+        border = if (live) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+    ) {
+        // On its side the phone shows the prayers beside the gathering, so «Pray now» needs no scrolling.
+        if (isLandscape()) Row(
+            Modifier.fillMaxWidth().padding(LayoutSpacing.CardPadding),
+            horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            about(Modifier.weight(1f))
+            prayers(Modifier.weight(1f))
+            art()
+        } else Column(Modifier.padding(LayoutSpacing.CardPadding), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
+                about(Modifier.weight(1f))
+                art()
+            }
+            prayers(Modifier.fillMaxWidth())
         }
     }
 }
@@ -432,9 +451,9 @@ private fun EventRow(joined: JoinedEvent, host: Boolean, now: Long, fontSettings
     }
 }
 
-/** Asks for the permissions reminders need; draws nothing when they are granted. */
+/** Whether notifications and exact alarms are allowed, checked again on every return to the app. */
 @Composable
-private fun EventPermissionCards(fontSettings: ReaderFontSettings) {
+private fun rememberReminderPermissions(): Pair<Boolean, Boolean> {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var notificationsAllowed by remember { mutableStateOf(EventAlerts.notificationsEnabled(context)) }
@@ -449,7 +468,13 @@ private fun EventPermissionCards(fontSettings: ReaderFontSettings) {
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    if (notificationsAllowed && exactAllowed) return
+    return notificationsAllowed to exactAllowed
+}
+
+/** Asks for the permissions reminders need. */
+@Composable
+private fun EventPermissionCards(notificationsAllowed: Boolean, exactAllowed: Boolean, fontSettings: ReaderFontSettings) {
+    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
         if (!notificationsAllowed) EventActionCard {
             EventReadingText(stringResource(R.string.events_notifications_disabled), fontSettings, onCard = true)

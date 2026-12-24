@@ -79,7 +79,7 @@ internal fun InviteSheet(event: PrayerEvent, now: Long, fontSettings: ReaderFont
     var failed by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     val centered = MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.Center)
-    EventSheet(onClose) {
+    val title = @Composable {
         EventReadingText(
             stringResource(R.string.events_invite_title), fontSettings, heading = true, onCard = true,
             style = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center),
@@ -88,11 +88,17 @@ internal fun InviteSheet(event: PrayerEvent, now: Long, fontSettings: ReaderFont
             event.title + " · " + eventDayText(event.startsAt, now) + " " + formatEventClock(event.startsAt, context),
             fontSettings, onCard = true, style = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
         )
+    }
+    val picture = @Composable {
         Image(
             qr, contentDescription = stringResource(R.string.events_qr_description), filterQuality = FilterQuality.None,
             modifier = Modifier.clip(MaterialTheme.shapes.medium).background(Color.White).size(232.dp),
         )
+    }
+    val scanInfo = @Composable {
         EventReadingText(stringResource(R.string.events_qr_info), fontSettings, onCard = true, style = centered)
+    }
+    val shareButtons = @Composable {
         EventPrimaryButton(onClick = { shareInvitationLink(event, context) }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.events_share_link))
         }
@@ -114,6 +120,30 @@ internal fun InviteSheet(event: PrayerEvent, now: Long, fontSettings: ReaderFont
             },
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.events_share_qr)) }
+    }
+    EventSheet(onClose) {
+        // On its side the phone shows the buttons beside the QR picture, so sharing needs no scrolling.
+        if (isLandscape()) Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            picture()
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+            ) {
+                title()
+                shareButtons()
+                scanInfo()
+            }
+        } else {
+            title()
+            picture()
+            scanInfo()
+            shareButtons()
+        }
         if (failed) EventReadingText(stringResource(R.string.events_share_qr_error), fontSettings, onCard = true, style = centered)
         Card(Modifier.fillMaxWidth()) {
             Row(

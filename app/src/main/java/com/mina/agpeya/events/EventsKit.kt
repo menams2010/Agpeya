@@ -1,6 +1,7 @@
 package com.mina.agpeya.events
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -67,6 +69,10 @@ internal fun rememberNow(): Long {
     }
     return now
 }
+
+/** The phone on its side: little height, so parts go beside each other. The keyboard does not change it. */
+@Composable
+internal fun isLandscape(): Boolean = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
 @Composable
 internal fun EventActionCard(content: @Composable ColumnScope.() -> Unit) {
@@ -205,8 +211,8 @@ internal fun EventPageHeader(title: String, fontSettings: ReaderFontSettings, en
 }
 
 internal fun formatEventTime(time: Long, context: Context): String =
-    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, context.resources.configuration.locales[0])
-        .format(Date(time))
+    DateFormat.getDateInstance(DateFormat.MEDIUM, context.resources.configuration.locales[0]).format(Date(time)) +
+        " " + formatEventClock(time, context)
 
 /** The hour alone, on the same 24-hour clock as the rest of the app. */
 internal fun formatEventClock(time: Long, context: Context): String =

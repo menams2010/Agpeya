@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -108,18 +109,52 @@ internal fun EventEditor(
         }
     }
 
+    val landscape = isLandscape()
+    val inOrder = prayers.zipWithNext().all { (a, b) -> a.offsetMinutes <= b.offsetMinutes }
+    val summary = @Composable { modifier: Modifier ->
+        val problem = error ?: R.string.events_invalid_prayer_order.takeUnless { inOrder }
+        val end = startsAt + (prayers.maxOf { it.offsetMinutes } + PrayerEvent.PRAYER_MINUTES) * 60_000L
+        Text(
+            problem?.let { stringResource(it) } ?: stringResource(
+                R.string.events_summary,
+                pluralStringResource(R.plurals.events_prayer_count, prayers.size, prayers.size),
+                formatEventClock(startsAt, context), formatEventClockFrom(end, startsAt, context),
+            ),
+            modifier.semantics { if (problem != null) liveRegion = LiveRegionMode.Polite },
+            color = if (problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    val saveButton = @Composable {
+        AppButton(enabled = !busy && inOrder, onClick = ::save, modifier = Modifier.heightIn(min = 48.dp)) {
+            if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            else Text(stringResource(R.string.events_save), maxLines = 1)
+        }
+    }
+    val header = @Composable { end: @Composable () -> Unit ->
+        EventPageHeader(
+            stringResource(if (previous == null) R.string.events_create_title else R.string.events_edit),
+            fontSettings, enabled = !busy, onBack = onCancel, end = end,
+        )
+    }
+
     Column(Modifier.fillMaxSize()) {
+        // On its side the phone has no height for a bar at the bottom too, so saving joins the title.
+        if (landscape) Box(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Text),
+        ) {
+            header {
+                summary(Modifier.widthIn(max = 280.dp).padding(end = LayoutSpacing.Text))
+                saveButton()
+            }
+        }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = LayoutSpacing.Screen),
             contentPadding = PaddingValues(vertical = LayoutSpacing.Item),
             verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
         ) {
-            item {
-                EventPageHeader(
-                    stringResource(if (previous == null) R.string.events_create_title else R.string.events_edit),
-                    fontSettings, enabled = !busy, onBack = onCancel,
-                )
-            }
+            if (!landscape) item { header {} }
             item { EventActionCard {
                 EventReadingText(stringResource(R.string.events_section_time), fontSettings, heading = true, onCard = true)
                 OutlinedTextField(
@@ -219,29 +254,14 @@ internal fun EventEditor(
                 EventSwitchRow(stringResource(R.string.events_prayer_reminders_on), prayerAlerts, !busy, fontSettings) { prayerAlerts = it }
             } }
         }
-        val inOrder = prayers.zipWithNext().all { (a, b) -> a.offsetMinutes <= b.offsetMinutes }
-        val problem = error ?: R.string.events_invalid_prayer_order.takeUnless { inOrder }
-        Row(
+        if (!landscape) Row(
             Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
                 .padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Text),
             horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val end = startsAt + (prayers.maxOf { it.offsetMinutes } + PrayerEvent.PRAYER_MINUTES) * 60_000L
-            Text(
-                problem?.let { stringResource(it) } ?: stringResource(
-                    R.string.events_summary,
-                    pluralStringResource(R.plurals.events_prayer_count, prayers.size, prayers.size),
-                    formatEventClock(startsAt, context), formatEventClockFrom(end, startsAt, context),
-                ),
-                Modifier.weight(1f).semantics { if (problem != null) liveRegion = LiveRegionMode.Polite },
-                color = if (problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            AppButton(enabled = !busy && inOrder, onClick = ::save, modifier = Modifier.heightIn(min = 48.dp)) {
-                if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Text(stringResource(R.string.events_save), maxLines = 1)
-            }
+            summary(Modifier.weight(1f))
+            saveButton()
         }
     }
 }
