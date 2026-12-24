@@ -93,7 +93,9 @@ val eventFirebaseProperties = Properties().apply {
 android {
     namespace = "com.mina.agpeya"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {
