@@ -13,7 +13,7 @@
     <string name="events_create">إنشاء لقاء</string>
     <string name="events_join_by_code">انضمام برمز</string>
     <string name="events_refresh">تحديث اللقاءات</string>
-    <string name="events_empty">لا توجد لقاءات محفوظة بعد.</string>
+    <string name="events_empty">لا توجد لقاءات بعد</string>
     <string name="events_status_cancelled">تم إلغاء اللقاء</string>
     <string name="events_status_ended">انتهى اللقاء</string>
     <string name="events_status_host">أنت منظم اللقاء</string>
@@ -30,12 +30,11 @@
     </plurals>
     <string name="events_prayer_reminders_on">تذكير عند بداية كل صلاة</string>
     <string name="events_prayer_reminders_off">بدون تذكيرات للصلوات</string>
-    <string name="events_prayer_time">%1$s — %2$s</string>
     <string name="events_last_sync">آخر مزامنة: %1$s</string>
     <string name="events_enable_device_reminders">تفعيل التنبيهات على هذا الجهاز</string>
+    <string name="events_hide_from_home">إخفاء مؤقتًا من الصفحة الرئيسية</string>
     <string name="events_share_template">%1$s\n%2$s (%3$s)\nفي تطبيق أجبيتى، افتح لقاءات الصلاة ثم انضمام برمز:\n%4$s</string>
     <string name="events_share_chooser">مشاركة دعوة الصلاة</string>
-    <string name="events_share_code">مشاركة رمز الدعوة</string>
     <string name="events_edit">تعديل اللقاء</string>
     <string name="events_cancel_for_all">إلغاء اللقاء للجميع</string>
     <string name="events_remove_device">إزالة من هذا الجهاز</string>
@@ -55,11 +54,6 @@
     <string name="events_create_title">إنشاء لقاء صلاة</string>
     <string name="events_event_title">عنوان اللقاء</string>
     <string name="events_timezone_info">التوقيت حسب جهازك: %1$s. سيظهر للمشاركين بتوقيت أجهزتهم.</string>
-    <string name="events_date">التاريخ: %1$s</string>
-    <string name="events_time">الساعة: %1$s</string>
-    <string name="events_prayer_selection_info">اختر الصلوات بالترتيب. اكتب عدد الدقائق بعد بداية اللقاء؛ الصلاة الأولى تبدأ عند صفر.</string>
-    <string name="events_offset_label">دقائق بعد البداية (٠–١٤٤٠)</string>
-    <string name="events_start_reminder">تذكير بداية اللقاء</string>
     <string name="events_none">بدون</string>
     <string name="events_at_start">عند البداية</string>
     <plurals name="events_minutes">
@@ -88,7 +82,7 @@
     <string name="events_invalid_start">موعد اللقاء غير صالح.</string>
     <string name="events_invalid_prayer_selection">اختر من صلاة واحدة إلى تسع صلوات دون تكرار.</string>
     <string name="events_invalid_prayer_offset">وقت الصلاة يجب أن يكون بين صفر و١٤٤٠ دقيقة بعد بداية اللقاء.</string>
-    <string name="events_invalid_prayer_order">رتب الصلوات حسب موعدها.</string>
+    <string name="events_invalid_prayer_order">رتّب مواعيد الصلوات: كل صلاة في موعد الصلاة التي قبلها أو بعده.</string>
     <string name="events_first_prayer_zero">الصلاة الأولى تبدأ مع اللقاء.</string>
     <string name="events_invalid_reminder">وقت التذكير غير صالح.</string>
     <string name="events_invalid_invitation">أدخل رمز الدعوة المكون من ٣٢ حرفاً ورقماً.</string>
@@ -120,5 +114,61 @@
     <string name="events_joined">تم الانضمام وحفظ التنبيهات على هذا الجهاز.</string>
     <string name="events_host_cancel_only">فقط المنظم يمكنه إلغاء اللقاء.</string>
     <string name="events_cancelled_message">تم إلغاء اللقاء. يصل الإلغاء للمشاركين عند تحديث اللقاءات.</string>
-    <string name="events_enter_prayer_time">اكتب وقتاً صحيحاً لكل صلاة.</string>
+    <string name="events_empty_info">حدّد موعداً وصلّوا معاً في نفس الوقت، كلٌّ من مكانه.</string>
+    <string name="events_about">عن لقاءات الصلاة</string>
+    <string name="events_live">لقاء الآن</string>
+    <string name="events_upcoming">القادمة</string>
+    <string name="events_past">السابقة (%1$d)</string>
+    <string name="events_show_past">إظهار السابقة</string>
+    <string name="events_hide_past">إخفاء السابقة</string>
+    <string name="events_today">اليوم</string>
+    <string name="events_tomorrow">غداً</string>
+    <string name="events_time_range">%1$s – %2$s</string>
+    <string name="events_next_prayer">التالية: %1$s %2$s</string>
+    <string name="events_role_host">منظم</string>
+    <string name="events_role_joined">مشترك</string>
+    <string name="events_ended">انتهى</string>
+    <string name="events_cancelled">ملغى</string>
+    <string name="events_share">مشاركة الدعوة</string>
+    <string name="events_section_time">1 · الموعد</string>
+    <string name="events_section_prayers">2 · الصلوات</string>
+    <string name="events_section_reminder">3 · التذكير قبل البداية</string>
+    <string name="events_add_prayer">إضافة صلاة</string>
+    <string name="events_remove_prayer">إزالة %1$s</string>
+    <string name="events_choose_date">التاريخ: %1$s</string>
+    <string name="events_choose_time">%1$s، الموعد: %2$s</string>
+    <string name="events_start_time">بداية اللقاء</string>
+    <string name="events_summary">%1$s · من %2$s إلى %3$s</string>
+    <plurals name="events_prayer_count">
+        <item quantity="zero">بلا صلوات</item>
+        <item quantity="one">صلاة واحدة</item>
+        <item quantity="two">صلاتان</item>
+        <item quantity="few">%1$d صلوات</item>
+        <item quantity="many">%1$d صلاة</item>
+        <item quantity="other">%1$d صلاة</item>
+    </plurals>
+    <plurals name="events_in_minutes">
+        <item quantity="zero">بعد لحظات</item>
+        <item quantity="one">بعد دقيقة</item>
+        <item quantity="two">بعد دقيقتين</item>
+        <item quantity="few">بعد %1$d دقائق</item>
+        <item quantity="many">بعد %1$d دقيقة</item>
+        <item quantity="other">بعد %1$d دقيقة</item>
+    </plurals>
+    <plurals name="events_in_hours">
+        <item quantity="zero">بعد لحظات</item>
+        <item quantity="one">بعد ساعة</item>
+        <item quantity="two">بعد ساعتين</item>
+        <item quantity="few">بعد %1$d ساعات</item>
+        <item quantity="many">بعد %1$d ساعة</item>
+        <item quantity="other">بعد %1$d ساعة</item>
+    </plurals>
+    <plurals name="events_in_days">
+        <item quantity="zero">اليوم</item>
+        <item quantity="one">بعد يوم</item>
+        <item quantity="two">بعد يومين</item>
+        <item quantity="few">بعد %1$d أيام</item>
+        <item quantity="many">بعد %1$d يوماً</item>
+        <item quantity="other">بعد %1$d يوماً</item>
+    </plurals>
 </resources>

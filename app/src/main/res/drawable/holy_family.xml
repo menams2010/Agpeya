@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Holy Family on the way to Egypt. Drawn for this app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#F6D9A0"
+        android:pathData="M0,0 H100 V100 H0 Z" />
+    <path
+        android:fillColor="#E3B777"
+        android:pathData="M0,80 Q28,73 55,79 T100,77 V100 H0 Z" />
+    <group
+        android:pivotX="50"
+        android:pivotY="54"
+        android:scaleX="0.82"
+        android:scaleY="0.82">
+        <path
+            android:fillColor="#6E5A4B"
+            android:pathData="M24,66 L22,86 H26 L30,68 Z M49,66 L52,86 H56 L55,64 Z" />
+        <path
+            android:fillColor="#6E5A4B"
+            android:pathData="M15,58 Q9,64 11,74 L13,74 Q13,66 18,62 Z" />
+        <path
+            android:fillColor="#8A7361"
+            android:pathData="M15,58 Q16,50 26,51 H48 Q54,50 58,42 L61,37 L59,28 L64,35 L67,28 L68,37 L77,46 Q78,51 73,51 L66,49 Q63,60 57,66 Q50,71 38,70 Q26,71 19,68 Q14,64 15,58 Z" />
+        <path
+            android:fillColor="#8A7361"
+            android:pathData="M17,64 L16,87 H20 L25,68 Z M44,66 L46,87 H50 L52,66 Z" />
+        <path
+            android:fillColor="#F2B632"
+            android:pathData="M24.5,20 a13,13 0,1 0,26,0 a13,13 0,1 0,-26,0 Z" />
+        <path
+            android:fillColor="#2F5D9B"
+            android:pathData="M37,12 Q46,12 46,22 Q47,28 51,34 Q56,44 52,52 L50,66 Q40,70 30,66 Q25,48 28,34 Q30,28 28,22 Q28,12 37,12 Z" />
+        <path
+            android:fillColor="#F1C9A0"
+            android:pathData="M34,21.5 a5,5 0,1 0,10,0 a5,5 0,1 0,-10,0 Z" />
+        <path
+            android:fillColor="#F2B632"
+            android:pathData="M42.5,36 a6,6 0,1 0,12,0 a6,6 0,1 0,-12,0 Z" />
+        <path
+            android:fillColor="#FFF6E4"
+            android:pathData="M42,40 Q48,36 54,40 Q54,50 46,51 Q40,49 42,40 Z" />
+        <path
+            android:fillColor="#F1C9A0"
+            android:pathData="M45.4,36.5 a3.6,3.6 0,1 0,7.2,0 a3.6,3.6 0,1 0,-7.2,0 Z" />
+        <path
+            android:fillColor="#6B4423"
+            android:pathData="M92,26 L94,26 L95,88 L93,88 Z" />
+        <path
+            android:fillColor="#F2B632"
+            android:pathData="M74,24 a9,9 0,1 0,18,0 a9,9 0,1 0,-18,0 Z" />
+        <path
+            android:fillColor="#A9562F"
+            android:pathData="M76,36 Q83,31 89,36 L94,50 L91,54 L90,84 H74 L75,54 Q72,44 76,36 Z" />
+        <path
+            android:fillColor="#7A3B20"
+            android:pathData="M76,36 Q82,33 85,36 L80,84 H74 L75,54 Q72,44 76,36 Z" />
+        <path
+            android:fillColor="#F1C9A0"
+            android:pathData="M78.6,24 a5.4,5.4 0,1 0,10.8,0 a5.4,5.4 0,1 0,-10.8,0 Z" />
+        <path
+            android:fillColor="#5A3A22"
+            android:pathData="M78,25 Q77,17 84,17 Q90,17 89.5,22 Q84,20 81.5,24 L82,28 Q86,31 89,27 Q89,35 84,35 Q79,33 78,25 Z" />
+        <path
+            android:fillColor="#5A3A22"
+            android:pathData="M76,84 H82 V88 H76 Z M84,84 H90 V88 H84 Z" />
+        <path
+            android:fillColor="#6B4423"
+            android:pathData="M73,48 L79,52 L79,53.4 L72,49.4 Z" />
+    </group>
+</vector>

@@ -1,5 +1,6 @@
 package com.mina.agpeya.data
 
+import com.mina.agpeya.withDownloadedPalette
 import android.content.Context
 import android.content.SharedPreferences
 import android.database.sqlite.SQLiteDatabase
@@ -30,6 +31,7 @@ import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /**
@@ -231,6 +233,7 @@ class PrayerContentSyncWorker(context: Context, parameters: WorkerParameters) :
             Log.w(TAG, "Unable to check prayer content version", error)
             return retryOrGiveUp()
         }
+        refreshCurrentDesignColours(context)
         if (!AgpeyaRemoteConfig.boolean(context, AgpeyaRemoteConfig.CONTENT_SYNC_ENABLED, true)) {
             return Result.success(workDataOf(PrayerContentSync.RESULT_KEY to PrayerContentSync.RESULT_FAILED))
         }
@@ -272,6 +275,29 @@ class PrayerContentSyncWorker(context: Context, parameters: WorkerParameters) :
             // Disk full, I/O, or locked database: the content may be fine, so try again later.
             Log.w(TAG, "Unable to stage prayer content", error)
             retryOrGiveUp()
+        }
+    }
+
+    /** The design in use gets its newer colour catalogue now; other designs wait for their Colours page. */
+    private suspend fun refreshCurrentDesignColours(context: Context) {
+        try {
+            val repository = PrayerSettingsRepository(context)
+            val saved = repository.readerFontSettings.first()
+            val design = saved.layoutStyle.name
+            if (!ColourCatalogueSync.refresh(context, design)) return
+            // The palette in use was updated: show its new colours from the next screen on.
+            withDownloadedPalette(saved, design)?.let { updated ->
+                repository.saveSettings(
+                    repository.settings.first(),
+                    updated,
+                    repository.pagedReading.first(),
+                    repository.prayerLanguage.first(),
+                )
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Log.w(TAG, "Unable to refresh the colour catalogue", error)
         }
     }
 

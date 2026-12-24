@@ -17,6 +17,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.mina.agpeya.data.AppLayoutStyle
+import com.mina.agpeya.data.DesignColours
+import com.mina.agpeya.data.ColourCatalogueSync
+import com.mina.agpeya.data.LayoutTunings
 import com.mina.agpeya.data.ThemeMode
 import com.mina.agpeya.data.hasDarkColors
 import com.mina.agpeya.data.PrayerCatalog
@@ -38,6 +41,7 @@ import com.mina.agpeya.data.PrayerSpec
 import com.mina.agpeya.data.PsalmMode
 import com.mina.agpeya.alarm.PrayerAlarmScheduler
 import com.mina.agpeya.domain.PsalmSelector
+import com.mina.agpeya.domain.normalizeSearch
 import com.mina.agpeya.widget.WidgetRefresh
 import java.util.Calendar
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,7 +66,7 @@ data class PrayerReading(
 class AgpeyaViewModel(
     application: Application,
     private val savedState: SavedStateHandle,
-) : AndroidViewModel(application) {
+) : AndroidViewModel(application), SectionSource {
     private val dao = PrayerDatabase.get(application).prayerDao()
     private val repository = PrayerSettingsRepository(application)
     private val texts = PrayerTextRepository(dao)
@@ -409,6 +413,8 @@ class AgpeyaViewModel(
     }
 
     init {
+        viewModelScope.launch { ColourCatalogueSync.load(getApplication()) }
+        viewModelScope.launch { LayoutTunings.load(getApplication()) }
         viewModelScope.launch {
             try {
                 if (repository.backupAccount.first() != null) DriveBackupWorker.schedule(getApplication())
@@ -468,6 +474,29 @@ class AgpeyaViewModel(
      * Opens a prayer. With [restoring], reopens the prayer that was showing when Android ended the
      * process, with the same psalms ([restoredOffset]) and without advancing the sequential position.
      */
+    override suspend fun sectionsFor(prayerKey: String): List<PrayerSection> =
+        texts.translate(prayerKey, dao.getSections(prayerKey), repository.prayerLanguage.first()).second
+
+    private var searchIndex: Pair<PrayerLanguage, List<Triple<String, PrayerSection, String>>>? = null
+
+    override suspend fun searchPrayers(query: String): List<Pair<String, PrayerSection>> {
+        val folded = normalizeSearch(query)
+        if (folded.length < 2) return emptyList()
+        val language = repository.prayerLanguage.first()
+        val index = searchIndex?.takeIf { it.first == language }?.second
+            ?: dao.getPrayerGroups().flatMap { key ->
+                texts.translate(key, dao.getSections(key), language).second.map { section ->
+                    Triple(key, section, normalizeSearch(section.displayTitle + " " + section.content))
+                }
+            }.also { searchIndex = language to it }
+        return index.filter { it.third.contains(folded) }.take(40).map { it.first to it.second }
+    }
+
+    override fun openPrayerAt(prayerKey: String, sectionId: Int) {
+        ReaderStart.set(prayerKey, sectionId)
+        openPrayer(prayerKey)
+    }
+
     fun openPrayer(prayerKey: String, restoredOffset: Int? = null, restoring: Boolean = false) {
         viewModelScope.launch {
             try {
@@ -570,8 +599,16 @@ class AgpeyaViewModel(
         it.copy(font = it.font.copy(color = color))
     }
 
+    /**
+     * The advanced accent picker. The colour is kept as the current design's own accent, the
+     * same place the Colours card saves it, so both show one value and it follows the design.
+     */
     fun setAppAccentColor(color: Int) = editDraft {
-        it.copy(font = it.font.copy(accentColor = color or (0xFF shl 24)))
+        val font = it.font
+        val opaque = color or (0xFF shl 24)
+        val design = font.layoutStyle.name
+        val choice = (font.designColours[design] ?: DesignColours()).copy(accent = opaque)
+        it.copy(font = font.copy(accentColor = opaque, designColours = font.designColours + (design to choice)))
     }
 
     fun setReaderShadowColor(color: Int?) = editDraft {
@@ -595,6 +632,63 @@ class AgpeyaViewModel(
         else it.copy(font = applyLayoutPalette(it.font, style, resolveDark(it.font.themeMode, systemDark)))
     }
 
+    /** TEMPORARY (layout review panel): switches the saved design at once, outside the Settings draft. */
+    fun reviewLayout(style: AppLayoutStyle, systemDark: Boolean) {
+        if (_settingsDraft.value != null || _savingSettings.value || _syncAction.value != null) return
+        viewModelScope.launch {
+            val font = readerFontSettings.value
+            if (font.layoutStyle == style) return@launch
+            repository.saveSettings(
+                settings.value,
+                applyLayoutPalette(font, style, resolveDark(font.themeMode, systemDark)),
+                pagedReading.value,
+                appLanguage.value,
+            )
+        }
+    }
+
+    /** Saves the Colours page choice for the design in use and shows it at once. */
+    fun setDesignColours(choice: DesignColours, systemDark: Boolean) = editDraft {
+        val font = it.font
+        val colours = if (choice.isDefault) font.designColours - font.layoutStyle.name
+            else font.designColours + (font.layoutStyle.name to choice)
+        it.copy(font = applyLayoutPalette(
+            font.copy(designColours = colours), font.layoutStyle, resolveDark(font.themeMode, systemDark),
+        ))
+    }
+
+    fun setMaterialYou(enabled: Boolean) = editDraft {
+        it.copy(font = it.font.copy(materialYou = enabled))
+    }
+
+    /** Fetches a newer catalogue for [style] if one is published, when its Colours page opens. */
+    fun refreshColourCatalogue(style: AppLayoutStyle) {
+        viewModelScope.launch {
+            try {
+                if (!ColourCatalogueSync.refresh(getApplication(), style.name)) return@launch
+                val saved = repository.readerFontSettings.first()
+                withDownloadedPalette(saved, style.name)?.let { updated ->
+                    repository.saveSettings(
+                        repository.settings.first(),
+                        updated,
+                        repository.pagedReading.first(),
+                        repository.prayerLanguage.first(),
+                    )
+                }
+                // An open settings draft and its baseline follow the update the same way.
+                fun updated(draft: SettingsDraft) =
+                    withDownloadedPalette(draft.font, style.name)?.let { draft.copy(font = it) } ?: draft
+                savedDraft = savedDraft?.let(::updated)
+                _settingsDraft.value = _settingsDraft.value?.let(::updated)
+                _settingsChanged.value = _settingsDraft.value != savedDraft
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w(TAG, "Unable to refresh the colour catalogue", error)
+            }
+        }
+    }
+
     fun setThemeMode(mode: ThemeMode, systemDark: Boolean) = editDraft {
         val font = it.font.copy(themeMode = mode)
         val dark = resolveDark(mode, systemDark)
@@ -611,6 +705,7 @@ class AgpeyaViewModel(
                 // Only react to a real change of the phone's mode, so launches, rotation and
                 // language changes never overwrite colors the user chose.
                 if (repository.lastSystemDark.first() == systemDark) return@launch
+                ColourCatalogueSync.load(getApplication())
                 val saved = repository.readerFontSettings.first()
                 val updated = synced(saved)
                 if (updated != saved) {

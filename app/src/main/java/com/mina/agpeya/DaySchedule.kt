@@ -7,8 +7,12 @@ internal data class DaySchedule(
     val nextKey: String,
     val minutesUntilNext: Int,
     val passedKeys: Set<String>,
+    /** The keys by time from the start of the day; differs from [keys] when the user has moved an hour. */
+    val timeline: List<String> = keys,
 ) {
     val currentIndex: Int get() = keys.indexOf(currentKey).coerceAtLeast(0)
+    /** The hour [steps] after the current one by time (negative: before it), going round the day. */
+    fun keyFromCurrent(steps: Int): String = timeline[(timeline.indexOf(currentKey) + steps).mod(timeline.size)]
     val completedCount: Int get() = passedKeys.size + 1
 }
 
@@ -44,5 +48,6 @@ internal fun daySchedule(prayers: List<Pair<String, String>>, nowMinutes: Int): 
         nextKey = next.first,
         minutesUntilNext = untilNext,
         passedKeys = timed.takeWhile { it !== current }.map { it.first }.toSet(),
+        timeline = timed.map { it.first },
     )
 }

@@ -143,4 +143,15 @@ class ThemePaletteTest {
             colorPaletteFromPixels(pixels),
         )
     }
+
+    /** Below this the see-through cards of the home designs turn solid. */
+    @Test
+    fun everyDesignsWordsAreReadableOnItsOwnOverlay() {
+        AppLayoutStyle.entries.forEach { style ->
+            listOf(false, true).forEach { dark ->
+                val palette = layoutPalette(style, dark)
+                assertTrue("$style dark=$dark", colorContrast(palette.text, palette.overlay) >= 4.5f)
+            }
+        }
+    }
 }

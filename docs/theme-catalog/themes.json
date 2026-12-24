@@ -1,0 +1,278 @@
+[
+  {
+    "name_ar": "أيقونة قبطية",
+    "name_en": "Coptic Icon",
+    "idea": "Icon red and gold on parchment",
+    "light": {
+      "surface": "#F6EBD9",
+      "card": "#EFDDBF",
+      "accent": "#8E1B1B",
+      "text": "#2E1A12",
+      "onAccent": "#FFFFFF",
+      "accentContrast": 6.8,
+      "textContrast": 12.4
+    },
+    "dark": {
+      "surface": "#1A0F0C",
+      "card": "#2C1A14",
+      "accent": "#E3B45A",
+      "text": "#F3E6D0",
+      "onAccent": "#000000",
+      "accentContrast": 8.7,
+      "textContrast": 13.5
+    }
+  },
+  {
+    "name_ar": "القيامة",
+    "name_en": "Resurrection",
+    "idea": "Bright white and Easter gold",
+    "light": {
+      "surface": "#FFFDF7",
+      "card": "#F6EEDC",
+      "accent": "#8A6210",
+      "text": "#2A2416",
+      "onAccent": "#FFFFFF",
+      "accentContrast": 4.7,
+      "textContrast": 13.3
+    },
+    "dark": {
+      "surface": "#14120C",
+      "card": "#262217",
+      "accent": "#F0C75E",
+      "text": "#FAF3E1",
+      "onAccent": "#000000",
+      "accentContrast": 9.8,
+      "textContrast": 14.3
+    }
+  },
+  {
+    "name_ar": "العذراء",
+    "name_en": "Theotokos",
+    "idea": "Marian blue with soft silver",
+    "light": {
+      "surface": "#F1F5FB",
+      "card": "#DFE8F5",
+      "accent": "#24508F",
+      "text": "#142238",
+      "onAccent": "#FFFFFF",
+      "accentContrast": 6.5,
+      "textContrast": 12.9
+    },
+    "dark": {
+      "surface": "#0C1424",
+      "card": "#18233A",
+      "accent": "#8FB4EA",
+      "text": "#E6EEFA",
+      "onAccent": "#000000",
+      "accentContrast": 7.4,
+      "textContrast": 13.4
+    }
+  },
+  {
+    "name_ar": "النيل",
+    "name_en": "Nile",
+    "idea": "Nile teal on papyrus",
+    "light": {
+      "surface": "#EEF5F2",
+      "card": "#DCEBE5",
+      "accent": "#0F6E68",
+      "text": "#10302C",
+      "onAccent": "#FFFFFF",
+      "accentContrast": 4.9,
+      "textContrast": 11.5
+    },
+    "dark": {
+      "surface": "#0B1A1A",
+      "card": "#16302E",
+      "accent": "#5FC7B9",
+      "text": "#E2F2EE",
+      "onAccent": "#000000",
+      "accentContrast": 6.9,
+      "textContrast": 12.1
+    }
+  },
+  {
+    "name_ar": "دير الصحراء",
+    "name_en": "Desert Monastery",
+    "idea": "Sand walls and terracotta",
+    "light": {
+      "surface": "#F7EFE4",
+      "card": "#EBDCC6",
+      "accent": "#9A3F18",
+      "text": "#3A2516",
+      "onAccent": "#FFFFFF",
+      "accentContrast": 5.0,
+      "textContrast": 10.7
+    },
+    "dark": {
+      "surface": "#1B140E",
+      "card": "#2B2018",
+      "accent": "#E59A62",
+      "text": "#F2E4D2",
+      "onAccent": "#000000",
+      "accentContrast": 6.9,
+      "textContrast": 12.7
+    }
+  },
+  {
+    "name_ar": "الشعانين",
+    "name_en": "Palm Sunday",
+    "idea": "Olive and palm green",
+    "light": {
+      "surface": "#F3F4EA",
+      "card": "#E3E7D0",
+      "accent": "#4E5E18",
+      "text": "#23281A",
+      "onAccent": "#FFFFFF",
+      "accentContrast": 5.7,
+      "textContrast": 11.9
+    },
+    "dark": {
+      "surface": "#12140C",
+      "card": "#22261A",
+      "accent": "#B9CB6A",
+      "text": "#ECEFDC",
+      "onAccent": "#000000",
+      "accentContrast": 8.7,
+      "textContrast": 13.2
+    }
+  },
+  {
+    "name_ar": "الصوم الكبير",
+    "name_en": "Great Lent",
+    "idea": "Quiet violet of fasting",
+    "light": {
+      "surface": "#F4F1F7",
+      "card": "#E6DFEE",
+      "accent": "#5B3A86",
+      "text": "#221A2E",
+      "onAccent": "#FFFFFF",
+      "accentContrast": 6.7,
+      "textContrast": 12.9
+    },
+    "dark": {
+      "surface": "#110D18",
+      "card": "#211A2D",
+      "accent": "#C3A6EE",
+      "text": "#EEE7F7",
+      "onAccent": "#000000",
+      "accentContrast": 8.0,
+      "textContrast": 13.9
+    }
+  },
+  {
+    "name_ar": "أسبوع الآلام",
+    "name_en": "Holy Week",
+    "idea": "Black and deep crimson",
+    "light": {
+      "surface": "#F4F1F1",
+      "card": "#E5DCDC",
+      "accent": "#7A1022",
+      "text": "#1F1416",
+      "onAccent": "#FFFFFF",
+      "accentContrast": 8.1,
+      "textContrast": 13.3
+    },
+    "dark": {
+      "surface": "#0E0B0C",
+      "card": "#1E1719",
+      "accent": "#E2697C",
+      "text": "#EFE6E7",
+      "onAccent": "#000000",
+      "accentContrast": 5.5,
+      "textContrast": 14.4
+    }
+  },
+  {
+    "name_ar": "الشهداء",
+    "name_en": "Martyrs",
+    "idea": "Dusty rose and wine",
+    "light": {
+      "surface": "#FBF1F1",
+      "card": "#F1DEDE",
+      "accent": "#8E2442",
+      "text": "#2D171D",
+      "onAccent": "#FFFFFF",
+      "accentContrast": 6.5,
+      "textContrast": 13.0
+    },
+    "dark": {
+      "surface": "#180D11",
+      "card": "#2A1A20",
+      "accent": "#EC8FA6",
+      "text": "#F6E5EA",
+      "onAccent": "#000000",
+      "accentContrast": 7.1,
+      "textContrast": 13.7
+    }
+  },
+  {
+    "name_ar": "نصف الليل",
+    "name_en": "Midnight",
+    "idea": "Starlight on deep navy",
+    "light": {
+      "surface": "#EEF0F6",
+      "card": "#DCE0EE",
+      "accent": "#3B4A8C",
+      "text": "#161B33",
+      "onAccent": "#FFFFFF",
+      "accentContrast": 6.3,
+      "textContrast": 12.9
+    },
+    "dark": {
+      "surface": "#070B1A",
+      "card": "#121A33",
+      "accent": "#A9B8F0",
+      "text": "#E6E9F7",
+      "onAccent": "#000000",
+      "accentContrast": 8.8,
+      "textContrast": 14.2
+    }
+  },
+  {
+    "name_ar": "الشمعة",
+    "name_en": "Candlelight",
+    "idea": "Warm amber flame",
+    "light": {
+      "surface": "#FFF6EA",
+      "card": "#FBE6C7",
+      "accent": "#9E4A0A",
+      "text": "#34200F",
+      "onAccent": "#FFFFFF",
+      "accentContrast": 5.0,
+      "textContrast": 12.7
+    },
+    "dark": {
+      "surface": "#140D06",
+      "card": "#24180C",
+      "accent": "#F2A54A",
+      "text": "#F8E9D4",
+      "onAccent": "#000000",
+      "accentContrast": 8.5,
+      "textContrast": 14.5
+    }
+  },
+  {
+    "name_ar": "تباين عالٍ",
+    "name_en": "High Contrast",
+    "idea": "Plain black and white, easiest to read",
+    "light": {
+      "surface": "#FFFFFF",
+      "card": "#EEEEEE",
+      "accent": "#003F9E",
+      "text": "#000000",
+      "onAccent": "#FFFFFF",
+      "accentContrast": 8.2,
+      "textContrast": 18.1
+    },
+    "dark": {
+      "surface": "#000000",
+      "card": "#141414",
+      "accent": "#FFD60A",
+      "text": "#FFFFFF",
+      "onAccent": "#000000",
+      "accentContrast": 13.0,
+      "textContrast": 18.4
+    }
+  }
+]

@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_layout_set_0">الأولى</string>
+    <string name="ui_layout_set_1">طقس الكنيسة</string>
+    <string name="ui_layout_set_2">الطريق والسماء</string>
+    <string name="ui_layout_set_3">صور وبطاقات</string>
+    <string name="ui_layout_set_4">التراث القبطي</string>
+    <string name="ui_layout_set_5">الكنائس والمسار</string>
+    <string name="ui_layout_set_6">الكتاب والمواظبة</string>
+    <string name="ui_layout_set_7">طرق للصلاة</string>
+    <string name="ui_layout_set_8">الميلاد</string>
+    <string name="ui_layout_set_9">الثلج</string>
+    <string name="ui_layout_set_10">ليلة العيد</string>
+    <string name="ui_layout_iconostasis">حامل الأيقونات</string>
+    <string name="ui_layout_iconostasis_help">الساعات كأيقونات على حامل الأيقونات، والساعة الحالية في المنتصف.</string>
+    <string name="ui_layout_day_path">طريق اليوم</string>
+    <string name="ui_layout_day_path_help">الساعات على خط زمني رأسي، وما صلّيته مُعلَّم.</string>
+    <string name="ui_layout_manuscript">المخطوطة</string>
+    <string name="ui_layout_manuscript_help">صفحة مخطوطة قبطية بحرف أول مزخرف وقائمة الساعات.</string>
+    <string name="ui_layout_sun_arc">قوس الشمس</string>
+    <string name="ui_layout_sun_arc_help">مسار الشمس فوق الأفق، وكل ساعة في موضعها من النهار.</string>
+    <string name="ui_layout_time_ring">حلقة الوقت</string>
+    <string name="ui_layout_time_ring_help">حلقة تمتلئ حتى الساعة التالية، وعدد الساعات المصلّاة اليوم.</string>
+    <string name="ui_layout_changing_sky">السماء المتغيرة</string>
+    <string name="ui_layout_changing_sky_help">لون السماء يتغير مع وقت الساعة الحالية.</string>
+    <string name="ui_layout_picture_verse">صورة وآية</string>
+    <string name="ui_layout_picture_verse_help">صورة الساعة كاملة مع آية منها.</string>
+    <string name="ui_layout_stained_glass">الزجاج المعشق</string>
+    <string name="ui_layout_stained_glass_help">الساعات كنوافذ زجاج معشق ملوّن.</string>
+    <string name="ui_layout_east_compass">بوصلة الشرق</string>
+    <string name="ui_layout_east_compass_help">بوصلة تشير إلى الشرق، اتجاه الصلاة.</string>
+    <string name="ui_layout_coptic_cross">الصليب القبطي</string>
+    <string name="ui_layout_coptic_cross_help">الساعات حول صليب قبطي.</string>
+    <string name="ui_layout_day_journey">رحلة اليوم</string>
+    <string name="ui_layout_day_journey_help">رحلة اليوم من باكر إلى نصف الليل، خطوة لكل ساعة.</string>
+    <string name="ui_layout_bento">بطاقات متنوعة</string>
+    <string name="ui_layout_bento_help">بطاقات بأحجام مختلفة: الساعة الحالية والتالية والمواظبة.</string>
+    <string name="ui_layout_day_night">النهار والليل</string>
+    <string name="ui_layout_day_night_help">ساعات النهار وساعات الليل في نصفين.</string>
+    <string name="ui_layout_hour_pictures">صور الساعات</string>
+    <string name="ui_layout_hour_pictures_help">صور الساعات كصور فورية متراكبة.</string>
+    <string name="ui_layout_poster">ملصق</string>
+    <string name="ui_layout_poster_help">ملصق كبير للساعة الحالية مع التاريخ القبطي.</string>
+    <string name="ui_layout_coverflow">تقليب الصور</string>
+    <string name="ui_layout_coverflow_help">تقليب صور الساعات يمينًا ويسارًا.</string>
+    <string name="ui_layout_stories">قصص وآيات</string>
+    <string name="ui_layout_stories_help">دوائر الساعات كالقصص، وآية لكل ساعة.</string>
+    <string name="ui_layout_frosted_glass">الزجاج المصنفر</string>
+    <string name="ui_layout_frosted_glass_help">بطاقات زجاجية شفافة فوق صورة الساعة.</string>
+    <string name="ui_layout_coptic_icon">الأيقونة القبطية</string>
+    <string name="ui_layout_coptic_icon_help">الساعة الحالية داخل إطار أيقونة قبطية مذهّب.</string>
+    <string name="ui_layout_sanctuary_lamps">قناديل الهيكل</string>
+    <string name="ui_layout_sanctuary_lamps_help">قنديل لكل ساعة، يضيء ما صلّيته اليوم.</string>
+    <string name="ui_layout_coptic_arabic">قبطي وعربي</string>
+    <string name="ui_layout_coptic_arabic_help">أسماء الساعات بالقبطية والعربية.</string>
+    <string name="ui_layout_monastery_domes">قباب الدير</string>
+    <string name="ui_layout_monastery_domes_help">الساعات تحت قباب دير.</string>
+    <string name="ui_layout_censer">المجمرة والبخور</string>
+    <string name="ui_layout_censer_help">مجمرة، والساعات كلها حول الصلاة الحالية.</string>
+    <string name="ui_layout_coptic_textile">النسيج القبطي</string>
+    <string name="ui_layout_coptic_textile_help">زخارف النسيج القبطي حول الساعات.</string>
+    <string name="ui_layout_synaxarium">السنكسار</string>
+    <string name="ui_layout_synaxarium_help">التاريخ القبطي وتذكار اليوم والصوم.</string>
+    <string name="ui_layout_church_dome">قبة الكنيسة</string>
+    <string name="ui_layout_church_dome_help">الساعات حول قبة كنيسة.</string>
+    <string name="ui_layout_agpeya_book">كتاب الأجبية</string>
+    <string name="ui_layout_agpeya_book_help">كتاب أجبية مفتوح على الساعة الحالية.</string>
+    <string name="ui_layout_cave_church">كنيسة المغارة</string>
+    <string name="ui_layout_cave_church_help">الساعات في كنيسة منحوتة في الصخر.</string>
+    <string name="ui_layout_bell_tower">برج الأجراس</string>
+    <string name="ui_layout_bell_tower_help">برج أجراس يدق للساعة الحالية.</string>
+    <string name="ui_layout_coptic_numerals">الأرقام القبطية</string>
+    <string name="ui_layout_coptic_numerals_help">الساعات مرقّمة بالحروف القبطية.</string>
+    <string name="ui_layout_palm_branch">سعف النخيل</string>
+    <string name="ui_layout_palm_branch_help">سعفة نخيل، وكل ورقة ساعة.</string>
+    <string name="ui_layout_hanging_church">الكنيسة المعلقة</string>
+    <string name="ui_layout_hanging_church_help">واجهة الكنيسة المعلقة ونوافذها للساعات.</string>
+    <string name="ui_layout_holy_family">رحلة العائلة المقدسة</string>
+    <string name="ui_layout_holy_family_help">الساعات كمحطات على طريق العائلة المقدسة في مصر.</string>
+    <string name="ui_layout_sanctuary_curtain">ستر الهيكل</string>
+    <string name="ui_layout_sanctuary_curtain_help">ستر الهيكل ينفتح على الساعة الحالية.</string>
+    <string name="ui_layout_lectern">المنجلية</string>
+    <string name="ui_layout_lectern_help">كتاب على المنجلية للساعة الحالية.</string>
+    <string name="ui_layout_thumb_index">فهرس الأصابع</string>
+    <string name="ui_layout_thumb_index_help">ألسنة على حافة الكتاب للانتقال بين الساعات.</string>
+    <string name="ui_layout_salvation_events">أحداث الخلاص</string>
+    <string name="ui_layout_salvation_events_help">كل ساعة مع حدث الخلاص الذي تذكره.</string>
+    <string name="ui_layout_full_screen">شاشة كاملة</string>
+    <string name="ui_layout_full_screen_help">صورة الساعة الحالية بالشاشة كلها وزر الصلاة.</string>
+    <string name="ui_layout_search_first">البحث أولًا</string>
+    <string name="ui_layout_search_first_help">ابحث في الصلوات والمزامير، وأكمل من حيث توقفت.</string>
+    <string name="ui_layout_prayer_map">خريطة المواظبة</string>
+    <string name="ui_layout_prayer_map_help">خريطة الأيام التي صلّيت فيها هذا الشهر.</string>
+    <string name="ui_layout_quiet_night">ليل هادئ</string>
+    <string name="ui_layout_quiet_night_help">شاشة هادئة للصلاة ليلًا.</string>
+    <string name="ui_layout_kids">وضع الأطفال</string>
+    <string name="ui_layout_kids_help">ألوان مرحة وأزرار كبيرة ونجوم لكل ساعة.</string>
+    <string name="ui_layout_large_text">خط كبير</string>
+    <string name="ui_layout_large_text_help">خط كبير وأزرار واضحة لسهولة القراءة.</string>
+    <string name="ui_layout_bethlehem_cave">مغارة بيت لحم</string>
+    <string name="ui_layout_bethlehem_cave_help">مغارة بيت لحم وعدّ الأيام حتى عيد الميلاد.</string>
+    <string name="ui_layout_kiahk_nights">ليالي كيهك</string>
+    <string name="ui_layout_kiahk_nights_help">ليالي شهر كيهك والتسبحة حتى العيد.</string>
+    <string name="ui_layout_christmas_tree">شجرة الميلاد</string>
+    <string name="ui_layout_christmas_tree_help">شجرة ميلاد تضيء كرة لكل ساعة صلّيتها.</string>
+    <string name="ui_layout_snow_globe">كرة الثلج</string>
+    <string name="ui_layout_snow_globe_help">كرة ثلج فيها الساعة الحالية؛ هزّ الهاتف ليتساقط الثلج.</string>
+    <string name="ui_layout_frosted_window">النافذة المثلجة</string>
+    <string name="ui_layout_frosted_window_help">نافذة يغطيها الصقيع وتُرى منها الساعة.</string>
+    <string name="ui_layout_snow_mode">وضع الثلج</string>
+    <string name="ui_layout_snow_mode_help">ثلج يتساقط على شاشة الساعات.</string>
+    <string name="ui_layout_bethlehem_village">قرية بيت لحم</string>
+    <string name="ui_layout_bethlehem_village_help">بيوت القرية، بيت لكل ساعة، ونجمة فوقها.</string>
+    <string name="ui_layout_greeting_card">بطاقة معايدة</string>
+    <string name="ui_layout_greeting_card_help">بطاقة عيد بالساعات، ويمكن إرسالها كمعايدة.</string>
+    <string name="ui_layout_snow_steps">خطوات في الثلج</string>
+    <string name="ui_layout_snow_steps_help">آثار أقدام في الثلج من ساعة إلى ساعة حتى المغارة.</string>
+    <string name="ui_layout_snowflake">ندفة الثلج</string>
+    <string name="ui_layout_snowflake_help">الساعات على أذرع ندفة ثلج.</string>
+    <string name="ui_coptic_date">%1$d %2$s %3$d ش</string>
+    <plurals name="ui_days_to_nativity">
+        <item quantity="one">يوم واحد على عيد الميلاد</item>
+        <item quantity="two">يومان على عيد الميلاد</item>
+        <item quantity="few">%1$d أيام على عيد الميلاد</item>
+        <item quantity="many">%1$d يومًا على عيد الميلاد</item>
+        <item quantity="other">%1$d يوم على عيد الميلاد</item>
+    </plurals>
+    <string name="ui_today_prayed">صلّيت %1$d من %2$d اليوم</string>
+    <string name="ui_streak_days">%1$d يوم متواصل</string>
+    <string name="ui_continue_where">أكمل من حيث توقفت</string>
+    <string name="ui_part_of">الجزء %1$d من %2$d</string>
+    <string name="ui_no_results">لا نتائج</string>
+    <string name="ui_day_hours">ساعات النهار</string>
+    <string name="ui_night_hours">ساعات الليل</string>
+    <string name="ui_compass_unavailable">لا يوجد مستشعر اتجاه في هذا الهاتف</string>
+    <string name="ui_face_east">اتجه نحو الشرق للصلاة</string>
+    <string name="ui_send_greeting">أرسل معايدة</string>
+    <string name="ui_greeting_text">كل عام وأنتم بخير، صلّوا من أجلي. — أجبيتى</string>
+    <string name="ui_stars_collected">نجومك اليوم: %1$d من %2$d</string>
+    <string name="ui_star_earned">نجمة</string>
+    <string name="ui_hello_hero">أهلًا يا بطل!</string>
+    <string name="ui_lets_pray">يلا نصلي</string>
+    <string name="ui_bigger_text">أ+</string>
+    <string name="ui_kiahk_night">الليلة %1$d من كيهك</string>
+    <string name="ui_steps_arrived">وصلت إلى المغارة</string>
+    <plurals name="ui_steps_to_cave">
+        <item quantity="zero">وصلت إلى المغارة</item>
+        <item quantity="one">خطوة واحدة إلى المغارة</item>
+        <item quantity="two">خطوتان إلى المغارة</item>
+        <item quantity="few">%1$d خطوات إلى المغارة</item>
+        <item quantity="many">%1$d خطوة إلى المغارة</item>
+        <item quantity="other">%1$d خطوة إلى المغارة</item>
+    </plurals>
+    <string name="ui_merry_christmas">عيد ميلاد مجيد</string>
+    <string-array name="coptic_months">
+        <item>توت</item>
+        <item>بابه</item>
+        <item>هاتور</item>
+        <item>كيهك</item>
+        <item>طوبة</item>
+        <item>أمشير</item>
+        <item>برمهات</item>
+        <item>برمودة</item>
+        <item>بشنس</item>
+        <item>بؤونة</item>
+        <item>أبيب</item>
+        <item>مسرى</item>
+        <item>النسيء</item>
+    </string-array>
+    <string-array name="coptic_seasons">
+        <item></item>
+        <item>صوم الأربعاء والجمعة</item>
+        <item>صوم الميلاد</item>
+        <item>شهر كيهك</item>
+        <item>عيد الميلاد المجيد</item>
+        <item>عيد الغطاس</item>
+        <item>صوم يونان</item>
+        <item>الصوم الكبير</item>
+        <item>أسبوع الآلام</item>
+        <item>عيد القيامة</item>
+        <item>الخماسين المقدسة</item>
+        <item>صوم الرسل</item>
+        <item>صوم السيدة العذراء</item>
+    </string-array>
+    <string-array name="coptic_feasts">
+        <item>عيد النيروز</item>
+        <item>عيد الصليب</item>
+        <item>تذكار رئيس الملائكة ميخائيل</item>
+        <item>استشهاد القديس مرقوريوس أبي سيفين</item>
+        <item>عيد الميلاد المجيد</item>
+        <item>استشهاد القديس إسطفانوس</item>
+        <item>عيد الختان</item>
+        <item>عيد الغطاس</item>
+        <item>عرس قانا الجليل</item>
+        <item>نياحة القديس الأنبا أنطونيوس</item>
+        <item>دخول المسيح الهيكل</item>
+        <item>عيد البشارة</item>
+        <item>استشهاد القديس مارجرجس</item>
+        <item>استشهاد القديس مارمرقس الرسول</item>
+        <item>دخول المسيح أرض مصر</item>
+        <item>استشهاد القديسين بطرس وبولس</item>
+        <item>عيد التجلي</item>
+        <item>تذكار السيدة العذراء</item>
+    </string-array>
+    <string-array name="coptic_verses">
+        <item>«في البدء كان الكلمة» (يو ١: ١)</item>
+        <item>«وامتلأ الجميع من الروح القدس» (أع ٢: ٤)</item>
+        <item>«وأنا إن ارتفعت عن الأرض أجذب إليّ الجميع» (يو ١٢: ٣٢)</item>
+        <item>«يا أبتاه، في يديك أستودع روحي» (لو ٢٣: ٤٦)</item>
+        <item>«وضع يديه على كل واحد منهم وشفاهم» (لو ٤: ٤٠)</item>
+        <item>«الآن يا سيدي تطلق عبدك بسلام» (لو ٢: ٢٩)</item>
+        <item>«هوذا العريس مقبل، فاخرجوا للقائه» (مت ٢٥: ٦)</item>
+        <item>«سلامًا أترك لكم، سلامي أعطيكم» (يو ١٤: ٢٧)</item>
+    </string-array>
+    <string-array name="coptic_events">
+        <item>القيامة ونور الخليقة</item>
+        <item>حلول الروح القدس</item>
+        <item>الصلب</item>
+        <item>موت المسيح على الصليب</item>
+        <item>إنزال الجسد من على الصليب</item>
+        <item>الدفن</item>
+        <item>المجيء الثاني</item>
+        <item>الصلاة في البستان</item>
+    </string-array>
+    <string name="ui_current_prayer">الصلاة الحاضرة</string>
+    <string name="ui_events_follow_up">متابعة اللقاءات</string>
+    <string name="ui_left_until">باقي على %1$s</string>
+    <string name="ui_east_right">الشرق على يمينك بـ\u00A0\u2066%1$d°\u2069</string>
+    <string name="ui_east_left">الشرق على يسارك بـ\u00A0\u2066%1$d°\u2069</string>
+    <string name="ui_east_behind">الشرق خلفك</string>
+    <string name="ui_facing_east">أنت متجه نحو الشرق</string>
+    <string name="ui_north">شمال</string>
+    <string name="ui_south">جنوب</string>
+    <string name="ui_west">غرب</string>
+    <string name="ui_east_short">شرق</string>
+    <string name="ui_window_lit">النافذة المضيئة هي صلاة الوقت</string>
+    <string name="ui_sky_changes">لون الشاشة يتغير مع كل ساعة من اليوم</string>
+    <string name="ui_continue_reading">كمّل القراءة</string>
+    <string name="ui_psalms_short">المزامير</string>
+    <string name="ui_hour_verse">آية الساعة</string>
+    <string name="ui_prayed">صلّيتها</string>
+    <string name="ui_prayed_today_short">صلوات اليوم</string>
+    <string name="ui_count_of">%1$d من %2$d</string>
+    <string name="ui_streak_short">يوم متتالي</string>
+    <string name="ui_total_short">مجموع الساعات</string>
+    <string name="ui_dawn">الفجر</string>
+    <string name="ui_morning">الصباح</string>
+    <string name="ui_noon">الظهر</string>
+    <string name="ui_afternoon">العصر</string>
+    <string name="ui_sunset">الغروب</string>
+    <string name="ui_night">الليل</string>
+    <string name="ui_each_station">كل صلاة محطة · %1$d من %2$d</string>
+    <string name="ui_share">شارك</string>
+    <string name="ui_before">قبلها: %1$s</string>
+    <string name="ui_after">بعدها: %1$s</string>
+    <string name="ui_hour_psalms">مزامير الساعة</string>
+    <string name="ui_kyrie">Ⲕⲩⲣⲓⲉ ⲉ̀ⲗⲉⲏ̀ⲥⲟⲛ · يا رب ارحم</string>
+    <string name="ui_lit_lamp">القناديل المضيئة: الساعة الحالية وما صلّيته اليوم</string>
+    <string name="ui_incense_verse">«لتستقم صلاتي كالبخور قدامك» (مز ١٤١: ٢)</string>
+    <string name="ui_tune">اللحن</string>
+    <string name="ui_tune_annual">سنوي</string>
+    <string name="ui_tune_kiahk">كيهكي</string>
+    <string name="ui_tune_fasting">صيامي</string>
+    <string name="ui_tune_joyful">فرايحي</string>
+    <string name="ui_tune_passion">حزايني</string>
+    <string name="ui_ordinary_day">يوم عادي</string>
+    <string name="ui_book_of_hours">كتاب صلوات السواعي</string>
+    <string name="ui_open">افتح</string>
+    <string name="ui_cave_sub">منحوتة في الصخر مثل كنائس المقطم</string>
+    <string name="ui_bell_sub">جرس الساعة يدق عندما يأتي موعدها</string>
+    <string name="ui_numerals_sub">كل ساعة برقمها بالحروف القبطية</string>
+    <string name="ui_palm_sub">سعفة أحد الشعانين، وكل ورقة ساعة</string>
+    <string name="ui_hanging_sub">واجهة الكنيسة المعلقة: كل نافذة ساعة، والباب للساعة الحالية</string>
+    <string name="ui_family_stop">محطة %1$d من رحلة العائلة المقدسة</string>
+    <string name="ui_curtain_sub">ستر الهيكل المطرز ينفتح على الساعة الحالية</string>
+    <string-array name="holy_family_stops">
+        <item>الفرما</item>
+        <item>تل بسطا</item>
+        <item>سمنود</item>
+        <item>وادي النطرون</item>
+        <item>المطرية</item>
+        <item>مصر القديمة</item>
+        <item>المعادي</item>
+        <item>البهنسا</item>
+        <item>جبل الطير</item>
+        <item>جبل قسقام</item>
+    </string-array>
+    <string name="ui_turn_page">اقلب الصفحة ←</string>
+    <string name="ui_thumb_sub">مثل فهرس الأصابع في الكتاب: لكل ساعة لسان يفتح عليها</string>
+    <string name="ui_salvation_title">أحداث الخلاص على مدار اليوم</string>
+    <string name="ui_salvation_sub">كل ساعة تذكر حدثًا من آلام المسيح وقيامته</string>
+    <string name="ui_favourite">مفضلة</string>
+    <string name="ui_remind">تذكير</string>
+    <string name="ui_swipe_up_next">اسحب لأعلى للساعة التالية</string>
+    <string name="ui_what_pray">ماذا تريد أن تصلي؟</string>
+    <string name="ui_search_hint">ابحث عن صلاة أو مزمور أو آية…</string>
+    <string name="ui_clear_search">امسح البحث</string>
+    <string name="ui_heat_sub">كل مربع يوم، ولونه حسب عدد الساعات التي صليتها</string>
+    <string name="ui_less">أقل</string>
+    <string name="ui_more">أكثر</string>
+    <string name="ui_month_total">صلوات هذا الشهر</string>
+    <string name="ui_most_short">أكثر ساعة</string>
+    <string name="ui_night_note">وضع الليل: شاشة داكنة حتى لا تزعج من بجانبك</string>
+    <string-array name="search_suggestions">
+        <item>ارحمني يا الله</item>
+        <item>القطع</item>
+        <item>التحليل</item>
+        <item>إنجيل</item>
+        <item>نؤمن بإله واحد</item>
+        <item>فلنشكر صانع الخيرات</item>
+    </string-array>
+    <string name="ui_prayer_now_label">الصلاة الآن</string>
+    <string name="ui_smaller_text_short">أ-</string>
+    <string name="ui_kiahk_title">سهرات كيهك</string>
+    <string name="ui_kiahk_starts">شهر كيهك · الأيام الباقية: %1$d</string>
+    <string name="ui_kiahk_hail">Ⲭⲉⲣⲉ ⲛⲉ Ⲙⲁⲣⲓⲁ · السلام لكِ يا مريم</string>
+    <string name="ui_kiahk_candles">آحاد كيهك: %1$d من 4</string>
+    <string name="ui_shake_snow">هز الهاتف ليتساقط الثلج</string>
+    <string name="ui_snow_auto">وضع الثلج · يعمل وحده من بداية صوم الميلاد حتى العيد</string>
+    <string name="ui_snow_always">الثلج طوال السنة</string>
+    <string name="prayer_short_prime">باكر</string>
+    <string name="prayer_short_terce">الثالثة</string>
+    <string name="prayer_short_sext">السادسة</string>
+    <string name="prayer_short_none">التاسعة</string>
+    <string name="prayer_short_vespers">الغروب</string>
+    <string name="prayer_short_compline">النوم</string>
+    <string name="prayer_short_midnight_1">نصف الليل ١</string>
+    <string name="prayer_short_midnight_2">نصف الليل ٢</string>
+    <string name="prayer_short_midnight_3">نصف الليل ٣</string>
+    <string name="prayer_short_veil">الستار</string>
+    <string name="ui_hour_follow_open">متابعة اللقاءات المفتوحة</string>
+</resources>

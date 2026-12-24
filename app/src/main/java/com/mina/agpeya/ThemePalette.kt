@@ -8,7 +8,13 @@ import android.net.Uri
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.mina.agpeya.data.AppLayoutStyle
+import com.mina.agpeya.data.CATALOGUE_MIN_CONTRAST
+import com.mina.agpeya.data.ColourCatalogues
 import com.mina.agpeya.data.DEFAULT_APP_ACCENT_COLOR
+import com.mina.agpeya.data.DesignColours
+import com.mina.agpeya.data.ORIGINAL_PALETTE
+import com.mina.agpeya.data.hasDarkColors
+import com.mina.agpeya.data.contrastRatio
 import com.mina.agpeya.data.ReaderFontSettings
 import com.mina.agpeya.data.ThemeMode
 import com.mina.agpeya.data.isDarkColor
@@ -46,7 +52,7 @@ internal fun layoutPalette(style: AppLayoutStyle): LayoutPalette = when (style) 
         0xFFFAF8F3.toInt(), 0xFF000000.toInt(), 0.65f,
     )
     AppLayoutStyle.TODAY -> LayoutPalette(
-        0xFF9A6D1F.toInt(), 0xFF2B2118.toInt(), 0xFFF7F2EA.toInt(), 0xFFEADFCB.toInt(),
+        0xFF946819.toInt(), 0xFF2B2118.toInt(), 0xFFF7F2EA.toInt(), 0xFFEADFCB.toInt(),
         0xFF2B2118.toInt(), 0xFFF7F2EA.toInt(), 0.8f,
     )
     AppLayoutStyle.IMMERSIVE -> LayoutPalette(
@@ -73,6 +79,7 @@ internal fun layoutPalette(style: AppLayoutStyle): LayoutPalette = when (style) 
         0xFFE2B55C.toInt(), 0xFFF5EEDF.toInt(), 0xFF0F0E0C.toInt(), 0xFF1E1B16.toInt(),
         0xFFF5EEDF.toInt(), 0xFF0F0E0C.toInt(), 0.82f,
     )
+    else -> designedPalettes.getValue(style).original
 }
 
 internal val LayoutPalette.isDark: Boolean get() = isDarkColor(surface)
@@ -111,6 +118,7 @@ private fun counterpartPalette(style: AppLayoutStyle): LayoutPalette = when (sty
         0xFF8C6414.toInt(), 0xFF2A2214.toInt(), 0xFFFBF7EE.toInt(), 0xFFF1E8D5.toInt(),
         0xFF2A2214.toInt(), 0xFFFBF7EE.toInt(), 0.8f,
     )
+    else -> designedPalettes.getValue(style).counterpart
 }
 
 /** The layout's light or dark palette. */
@@ -125,12 +133,24 @@ internal fun resolveDark(mode: ThemeMode, systemDark: Boolean): Boolean = when (
     ThemeMode.AUTO -> systemDark
 }
 
+/**
+ * After a newer catalogue for [design] arrives, the colours of a downloaded palette in use are
+ * applied again, so the screen shows the update without the user choosing the palette again.
+ * Returns null when [settings] do not use a downloaded palette of that design.
+ */
+internal fun withDownloadedPalette(settings: ReaderFontSettings, design: String): ReaderFontSettings? {
+    if (settings.layoutStyle.name != design) return null
+    val choice = settings.designColours[design] ?: return null
+    if (choice.paletteId == ORIGINAL_PALETTE) return null
+    return applyLayoutPalette(settings, settings.layoutStyle, settings.hasDarkColors).takeIf { it != settings }
+}
+
 internal fun applyLayoutPalette(
     settings: ReaderFontSettings,
     style: AppLayoutStyle,
     dark: Boolean = layoutPalette(style).isDark,
 ): ReaderFontSettings {
-    val palette = layoutPalette(style, dark)
+    val palette = designPalette(style, dark, settings.designColours[style.name] ?: DesignColours())
     return settings.copy(
         layoutStyle = style,
         accentColor = palette.accent,
@@ -142,6 +162,96 @@ internal fun applyLayoutPalette(
         backgroundTransparency = palette.opacity,
         shadowColor = null,
     )
+}
+
+/**
+ * The design's colors for the chosen catalogue palette and adjustments. Every adjustment is
+ * held at [CATALOGUE_MIN_CONTRAST] for text and accent, so no choice can make the app unreadable.
+ */
+internal fun designPalette(style: AppLayoutStyle, dark: Boolean, choice: DesignColours): LayoutPalette {
+    val original = layoutPalette(style, dark)
+    val palette = ColourCatalogues.get(style.name).palette(choice.paletteId)
+    val scheme = palette?.let { if (dark) it.dark else it.light }
+    var result = if (scheme == null) original else LayoutPalette(
+        accent = scheme.accent,
+        text = scheme.text,
+        surface = scheme.surface,
+        card = scheme.card,
+        reader = scheme.text,
+        overlay = scheme.surface,
+        opacity = original.opacity,
+    )
+    // The design's own look and every catalogue palette are used exactly as published.
+    if (choice.tone == 0f && choice.accent == null && choice.strength == 1f) return result
+    if (choice.tone != 0f) result = toned(result, choice.tone)
+    val accent = choice.accent ?: result.accent
+    val strengthened = if (choice.strength == 1f) accent else withStrength(accent, choice.strength)
+    return result.copy(accent = readableAccent(strengthened, result.card, result.text))
+}
+
+/** Moves the backgrounds lighter (tone below 0) or darker (above 0), stopping before text gets hard to read. */
+private fun toned(palette: LayoutPalette, tone: Float): LayoutPalette {
+    val target = if (tone > 0f) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+    var amount = kotlin.math.abs(tone) * MAX_TONE_SHIFT
+    while (amount > 0f) {
+        val surface = mixWith(palette.surface, target, amount)
+        val card = mixWith(palette.card, target, amount)
+        if (contrastRatio(palette.text, surface) >= CATALOGUE_MIN_CONTRAST &&
+            contrastRatio(palette.text, card) >= CATALOGUE_MIN_CONTRAST
+        ) {
+            return palette.copy(
+                surface = surface,
+                card = card,
+                overlay = if (palette.overlay == palette.surface) surface else palette.overlay,
+            )
+        }
+        amount -= 0.02f
+    }
+    return palette
+}
+
+private const val MAX_TONE_SHIFT = 0.3f
+
+/** Scales the color's saturation (HSL) by [strength], keeping its hue and lightness. */
+internal fun withStrength(color: Int, strength: Float): Int {
+    val r = (color ushr 16 and 0xFF) / 255f
+    val g = (color ushr 8 and 0xFF) / 255f
+    val b = (color and 0xFF) / 255f
+    val max = maxOf(r, g, b)
+    val min = minOf(r, g, b)
+    val lightness = (max + min) / 2f
+    if (max == min) return color or (0xFF shl 24)
+    val delta = max - min
+    val saturation = delta / (1f - kotlin.math.abs(2f * lightness - 1f))
+    val hue = when (max) {
+        r -> ((g - b) / delta).mod(6f)
+        g -> (b - r) / delta + 2f
+        else -> (r - g) / delta + 4f
+    } * 60f
+    val s = (saturation * strength).coerceIn(0f, 1f)
+    val c = (1f - kotlin.math.abs(2f * lightness - 1f)) * s
+    val x = c * (1f - kotlin.math.abs((hue / 60f).mod(2f) - 1f))
+    val m = lightness - c / 2f
+    val (rr, gg, bb) = when {
+        hue < 60f -> Triple(c, x, 0f)
+        hue < 120f -> Triple(x, c, 0f)
+        hue < 180f -> Triple(0f, c, x)
+        hue < 240f -> Triple(0f, x, c)
+        hue < 300f -> Triple(x, 0f, c)
+        else -> Triple(c, 0f, x)
+    }
+    fun channel(v: Float) = Math.round((v + m) * 255f).coerceIn(0, 255)
+    return (0xFF shl 24) or (channel(rr) shl 16) or (channel(gg) shl 8) or channel(bb)
+}
+
+/** Moves [accent] toward [text] until it reads on [card]; the limit shown on the strength slider. */
+internal fun readableAccent(accent: Int, card: Int, text: Int): Int {
+    var color = accent or (0xFF shl 24)
+    var step = 0
+    while (contrastRatio(color, card) < CATALOGUE_MIN_CONTRAST && step < 10) {
+        color = mixWith(accent or (0xFF shl 24), text, ++step / 10f)
+    }
+    return color
 }
 
 internal fun applyReadingSuggestion(settings: ReaderFontSettings, style: SuggestedReadingStyle): ReaderFontSettings =
@@ -166,6 +276,8 @@ internal fun suggestReadingStyles(palette: List<Int>): List<SuggestedReadingStyl
         SuggestedReadingStyle(darkOverlay, text, overlay, (opacity + 0.02f).coerceAtMost(1f))
     }
 }
+
+internal fun mixColors(color: Int, target: Int, amount: Float): Int = mixWith(color, target, amount)
 
 private fun mixWith(color: Int, target: Int, amount: Float): Int {
     fun channel(shift: Int): Int {

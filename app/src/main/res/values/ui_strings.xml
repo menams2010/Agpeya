@@ -9,7 +9,6 @@
     <string name="ui_back">رجوع</string>
     <string name="ui_prayer_menu">قائمة الصلوات</string>
     <string name="ui_prayers">الصلوات</string>
-    <string name="ui_prayer_events">لقاءات الصلاة</string>
     <string name="ui_nav_events">لقاءات الصلاة</string>
     <string name="ui_settings">الإعدادات</string>
     <string name="ui_choose_alarm_sound">اختيار صوت التنبيه</string>
@@ -18,7 +17,6 @@
     <string name="ui_cancel">إلغاء</string>
     <string name="ui_saved_settings">الإعدادات المحفوظة</string>
     <string name="ui_app_preferences">صلوات السواعي</string>
-    <string name="ui_theme_appearance">المظهر</string>
     <string name="ui_backup_section">النسخ الاحتياطي والمزامنة</string>
     <string name="ui_prayer_schedule_settings">التنبيهات</string>
     <string name="ui_reading_settings">القراءة</string>
@@ -147,8 +145,6 @@
     <string name="ui_next_psalm_group">مجموعة المزامير التالية</string>
     <string name="ui_select_fixed_psalms">اختر المزامير الثابتة</string>
     <string name="ui_no_psalms">لا توجد مزامير مرتبطة بهذه الصلاة.</string>
-    <string name="ui_daily_prayers">صلوات السواعي اليومية</string>
-    <string name="ui_prayers_drawer_help">جميع الصلوات متاحة أيضاً من القائمة الجانبية على اليسار.</string>
     <string name="ui_prayer_settings_description">إعدادات %1$s</string>
     <string name="ui_other_prayers">صلوات أخرى</string>
     <string name="ui_no_prayer_text">لا يوجد نص لهذه الصلاة في قاعدة البيانات</string>
@@ -161,7 +157,7 @@
     <string name="ui_apply_reminder_all_help">تطبيق تفعيل التنبيه والصوت ومستواه على باقي الصلوات، دون تغيير مواعيدها.</string>
     <string name="ui_apply_psalms_all_help">تطبيق اختيارات المزامير على باقي الصلوات، دون تغيير المجموعة الحالية لكل صلاة.</string>
     <string name="ui_app_layout">تصميم التطبيق</string>
-    <string name="ui_app_layout_help">اختر شكل الصفحة الرئيسية والقراءة والإعدادات. كل تصميم يطبق ألوانه الأصلية، ويمكنك تعديل أي لون بعد ذلك. خطوطك تبقى كما اخترتها.</string>
+    <string name="ui_app_layout_help">اختر شكل الصفحة الرئيسية والقراءة والإعدادات. كل تصميم يظهر بالألوان التي اخترتها له، ويمكنك ضبطها من صفحة الألوان. خطوطك تبقى كما اخترتها.</string>
     <string name="ui_layout_grid">الشبكة</string>
     <string name="ui_layout_grid_help">بطاقات الساعات في شبكة، كالتصميم الحالي.</string>
     <string name="ui_layout_today">اليوم أولاً</string>
@@ -191,12 +187,15 @@
     <string name="ui_next_prayer">الصلاة التالية</string>
     <string name="ui_next_prayer_at">%1$s الساعة %2$s</string>
     <string name="ui_time_left">بعد %1$d س %2$d د</string>
+    <string name="ui_duration">%1$d س %2$d د</string>
     <string name="ui_done">تمت</string>
     <string name="ui_upcoming">قادمة</string>
     <string name="ui_today_progress">تقدم اليوم</string>
     <string name="ui_progress_count">%1$d من %2$d</string>
     <string name="ui_verse_of_day">آية اليوم</string>
-    <string name="ui_open_events_help">افتح مناسبات الصلاة المشتركة</string>
+    <string name="ui_event_live">لقاء الآن: %1$s</string>
+    <string name="ui_event_next">اللقاء القادم: %1$s · %2$s</string>
+    <string name="ui_event_none">لا توجد لقاءات الآن</string>
     <string name="ui_tap_hour_help">اضغط على أي ساعة في الدائرة لفتحها</string>
     <string name="ui_preview_home">الرئيسية</string>
     <string name="ui_preview_reading">القراءة</string>
@@ -280,4 +279,64 @@
         <item>«نفسي تنتظر الرب أكثر من المراقبين الصبح.» (مز 130: 6)</item>
         <item>«إنه لا ينعس ولا ينام حافظ إسرائيل.» (مز 121: 4)</item>
     </string-array>
+    <string name="ui_designs">التصميمات</string>
+    <string name="ui_colours">الألوان</string>
+    <string name="ui_design_palettes">ألوان تصميم «%1$s»</string>
+    <string name="ui_design_palettes_help">لكل تصميم ألوانه. اختيارك هنا يخص هذا التصميم وحده.</string>
+    <string name="ui_colour_tone">درجة الخلفية</string>
+    <string name="ui_colour_tone_lighter">أفتح بنسبة %1$d٪</string>
+    <string name="ui_colour_tone_darker">أغمق بنسبة %1$d٪</string>
+    <string name="ui_colour_tone_as_designed">كما صُمِّمت</string>
+    <string name="ui_colour_strength">قوة اللون</string>
+    <string name="ui_colour_adjust_help">تبقى النصوص والأزرار واضحة مهما عدّلت.</string>
+    <string name="ui_reset_colour_adjustments">استعادة الضبط الأصلي</string>
+    <string name="ui_advanced_colours">تخصيص متقدم</string>
+    <string name="ui_design_preview">معاينة التصميم</string>
+    <string name="ui_full_screen">ملء الشاشة</string>
+    <string name="ui_position_of">%1$d من %2$d</string>
+    <string name="ui_previous_design">التصميم السابق</string>
+    <string name="ui_next_design">التصميم التالي</string>
+    <string name="ui_current_design_colours">ألوان التصميم الحالي</string>
+    <string name="ui_change_design">تغيير التصميم</string>
+    <string name="ui_live_preview">معاينة حيّة</string>
+    <string name="ui_preview_home_screen">الشاشة الرئيسية</string>
+    <string name="ui_preview_prayer_screen">شاشة الصلاة</string>
+    <string name="ui_previous_palette">الألوان السابقة</string>
+    <string name="ui_next_palette">الألوان التالية</string>
+    <string name="ui_design_catalogue">كتالوج «%1$s»</string>
+    <string name="ui_palette_position">«%1$s»، %2$d من %3$d</string>
+    <string name="ui_adjust_palette">تعديل «%1$s»</string>
+    <string name="ui_back_to_original">رجوع للأصلي</string>
+    <string name="ui_custom_colour">لون مخصص</string>
+    <string name="ui_normal">عادي</string>
+    <string name="ui_tone_lighter_end">فاتح</string>
+    <string name="ui_tone_darker_end">أغمق</string>
+    <string name="ui_strength_softer">أهدأ</string>
+    <string name="ui_strength_stronger">أقوى</string>
+    <string name="ui_adjust_note">يُحفظ التعديل لهذا التصميم وحده، ويتوقف قبل أن تصعب قراءة النصوص.</string>
+    <string name="ui_material_you">ألوان الهاتف (Material You)</string>
+    <string name="ui_material_you_help">تأخذ ألوان التطبيق من خلفية هاتفك بدل ألوان التصميم.</string>
+    <string name="ui_show">عرض</string>
+    <string name="ui_hide">إخفاء</string>
+    <string name="ui_no_changes">لا تغييرات</string>
+    <string name="ui_preview_banner">معاينة «%1$s»، احفظ بالأسفل للاحتفاظ بها</string>
+    <string name="ui_preview_banner_adjusted">معاينة «%1$s» مع تعديل، احفظ بالأسفل للاحتفاظ بها</string>
+    <string name="ui_new_badge">جديد</string>
+    <string name="ui_hub_colours_subtitle">كتالوج ألوان لكل تصميم، فاتح وداكن</string>
+    <plurals name="ui_catalogue_count">
+        <item quantity="zero">كتالوج خاص به، بلا لوحات</item>
+        <item quantity="one">كتالوج خاص به، لوحة واحدة</item>
+        <item quantity="two">كتالوج خاص به، لوحتان</item>
+        <item quantity="few">كتالوج خاص به، %1$d لوحات</item>
+        <item quantity="many">كتالوج خاص به، %1$d لوحة</item>
+        <item quantity="other">كتالوج خاص به، %1$d لوحة</item>
+    </plurals>
+    <plurals name="ui_hub_designs_subtitle">
+        <item quantity="zero">كل الشاشة الرئيسية، بلا تصميمات</item>
+        <item quantity="one">كل الشاشة الرئيسية، تصميم واحد</item>
+        <item quantity="two">كل الشاشة الرئيسية، تصميمان</item>
+        <item quantity="few">كل الشاشة الرئيسية، %1$d تصميمات</item>
+        <item quantity="many">كل الشاشة الرئيسية، %1$d تصميمًا</item>
+        <item quantity="other">كل الشاشة الرئيسية، %1$d تصميم</item>
+    </plurals>
 </resources>

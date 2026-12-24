@@ -149,10 +149,12 @@ class EventsViewModel(application: Application) : AndroidViewModel(application) 
             draft.prayers, draft.eventReminderMinutes, draft.prayerReminders,
         ).validate()
         cloud.publish(event, expected = previous)
+        val saved = local.firstOrNull { it.event.id == event.id }
         saveLocal(JoinedEvent(
             event,
-            local.firstOrNull { it.event.id == event.id }?.remindersEnabled ?: true,
+            saved?.remindersEnabled ?: true,
             System.currentTimeMillis(),
+            saved?.hidden ?: false,
         ))
         _message.value = text(R.string.events_saved)
         onSaved()
@@ -174,6 +176,10 @@ class EventsViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setReminders(joined: JoinedEvent, enabled: Boolean) = action {
         saveLocal(joined.copy(remindersEnabled = enabled))
+    }
+
+    fun setHidden(joined: JoinedEvent, hidden: Boolean) = action {
+        saveLocal(joined.copy(hidden = hidden))
     }
 
     fun leave(joined: JoinedEvent) = action {

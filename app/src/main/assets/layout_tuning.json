@@ -1,0 +1,751 @@
+{
+  "GRID": {
+    "version": 1,
+    "values": {
+      "card.maxHeight": 160,
+      "grid.columns": 3,
+      "card.paddingHorizontal": 4,
+      "image.minSize": 34,
+      "image.maxSize": 60,
+      "settings.iconSize": 18,
+      "settings.cornerShift": 6,
+      "settings.reserved": 28,
+      "now.borderWidth": 3
+    }
+  },
+  "TODAY": {
+    "version": 1,
+    "values": {
+      "current.imageSize": 80,
+      "hours.cardWidth": 112,
+      "hours.imageSize": 48,
+      "now.borderWidth": 2
+    }
+  },
+  "IMMERSIVE": {
+    "version": 1,
+    "values": {
+      "image.maxSize": 260,
+      "dots.size": 8,
+      "dots.selectedWidth": 18
+    }
+  },
+  "PRAYER_BOOK": {
+    "version": 1,
+    "values": {
+      "row.maxHeight": 72,
+      "row.height": 44,
+      "thumb.size": 32,
+      "time.width": 44,
+      "now.borderWidth": 2
+    }
+  },
+  "MINIMAL": {
+    "version": 1,
+    "values": {
+      "row.maxHeight": 72,
+      "row.height": 36,
+      "now.borderWidth": 2
+    }
+  },
+  "DAY_CLOCK": {
+    "version": 1,
+    "values": {
+      "node.size": 54,
+      "node.currentSize": 70,
+      "ring.width": 4,
+      "image.size": 84,
+      "now.borderWidth": 3
+    }
+  },
+  "GOLD_NIGHT": {
+    "version": 1,
+    "values": {
+      "current.imageSize": 96,
+      "next.imageSize": 44,
+      "hours.cardWidth": 124,
+      "hours.imageSize": 44,
+      "now.borderWidth": 3
+    }
+  },
+  "ICONOSTASIS": {
+    "version": 1,
+    "values": {
+      "arches.minHeight": 96,
+      "hours.cardWidth": 80,
+      "hours.imageHeight": 88,
+      "hours.imageWidth": 72,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "page.band": 500,
+      "page.low": 620,
+      "page.pictures": 440,
+      "page.short": 530
+    }
+  },
+  "DAY_PATH": {
+    "version": 1,
+    "values": {
+      "row.maxHeight": 72,
+      "row.height": 38,
+      "thumb.size": 34,
+      "current.imageSize": 76,
+      "now.borderWidth": 2
+    }
+  },
+  "MANUSCRIPT": {
+    "version": 1,
+    "values": {
+      "row.maxHeight": 72,
+      "row.height": 32,
+      "current.imageSize": 72,
+      "now.borderWidth": 2
+    }
+  },
+  "SUN_ARC": {
+    "version": 1,
+    "values": {
+      "arc.currentSize": 100,
+      "arc.nodeSize": 68,
+      "card.opacityPercent": 45,
+      "row.nodeSize": 56
+    }
+  },
+  "TIME_RING": {
+    "version": 1,
+    "values": {
+      "image.zoomPercent": 116,
+      "ring.maxSize": 280,
+      "ring.width": 14
+    }
+  },
+  "CHANGING_SKY": {
+    "version": 1,
+    "values": {
+      "card.opacityPercent": 60,
+      "chip.corner": 14,
+      "chip.minHeight": 48,
+      "now.borderWidth": 2
+    }
+  },
+  "PICTURE_VERSE": {
+    "version": 1,
+    "values": {
+      "chip.corner": 14,
+      "chip.minHeight": 48,
+      "image.widthPercent": 54,
+      "image.zoomPercent": 116,
+      "now.borderWidth": 2
+    }
+  },
+  "STAINED_GLASS": {
+    "version": 1,
+    "values": {
+      "arch.cornerPercent": 40,
+      "arch.topPadding": 28,
+      "image.zoomPercent": 116,
+      "now.borderWidth": 3,
+      "pane.corner": 16
+    }
+  },
+  "EAST_COMPASS": {
+    "version": 1,
+    "values": {
+      "chip.corner": 14,
+      "chip.minHeight": 48,
+      "dial.imagePercent": 32,
+      "dial.widthRatio": 1.9,
+      "image.zoomPercent": 116,
+      "now.borderWidth": 2
+    }
+  },
+  "COPTIC_CROSS": {
+    "version": 1,
+    "values": {
+      "arm.imagePercent": 15,
+      "center.imagePercent": 36,
+      "image.zoomPercent": 116
+    }
+  },
+  "DAY_JOURNEY": {
+    "version": 1,
+    "values": {
+      "current.height": 120,
+      "current.imageSize": 84,
+      "image.zoomPercent": 116,
+      "now.borderWidth": 2,
+      "stop.height": 88,
+      "stop.imageSize": 60
+    }
+  },
+  "BENTO": {
+    "version": 1,
+    "values": {
+      "current.aspect": 2.3,
+      "current.shortAspect": 3.4,
+      "image.zoomPercent": 116,
+      "short.height": 610
+    }
+  },
+  "DAY_NIGHT": {
+    "version": 1,
+    "values": {
+      "image.zoomPercent": 116,
+      "short.height": 580,
+      "sun.maxSize": 220,
+      "thumb.shortSize": 44,
+      "thumb.size": 60
+    }
+  },
+  "HOUR_PICTURES": {
+    "version": 1,
+    "values": {
+      "image.zoomPercent": 116,
+      "now.borderWidth": 4,
+      "short.height": 580
+    }
+  },
+  "POSTER": {
+    "version": 1,
+    "values": {
+      "image.zoomPercent": 116,
+      "number.size": 130,
+      "short.height": 580
+    }
+  },
+  "COVERFLOW": {
+    "version": 1,
+    "values": {
+      "cover.sidePadding": 72,
+      "image.zoomPercent": 116,
+      "now.borderWidth": 5
+    }
+  },
+  "STORIES": {
+    "version": 1,
+    "values": {
+      "image.zoomPercent": 116,
+      "more.minHeight": 400,
+      "short.height": 620,
+      "thumb.shortSize": 40,
+      "thumb.size": 56,
+      "verse.minHeight": 580
+    }
+  },
+  "FROSTED_GLASS": {
+    "version": 1,
+    "values": {
+      "glass.percent": 90,
+      "image.zoomPercent": 116,
+      "numbers.minHeight": 430
+    }
+  },
+  "COPTIC_ICON": {
+    "version": 1,
+    "values": {
+      "image.zoomPercent": 116,
+      "ring.width": 8,
+      "short.height": 520
+    }
+  },
+  "SANCTUARY_LAMPS": {
+    "version": 1,
+    "values": {
+      "chain.length": 22,
+      "chain.shortLength": 6,
+      "image.zoomPercent": 116,
+      "low.height": 500,
+      "now.borderWidth": 2,
+      "short.height": 600
+    }
+  },
+  "COPTIC_ARABIC": {
+    "version": 1,
+    "values": {
+      "current.imageSize": 72,
+      "image.zoomPercent": 116,
+      "list.minWidth": 380,
+      "low.height": 500,
+      "now.borderWidth": 2,
+      "short.height": 620,
+      "stripe.height": 10,
+      "thumb.size": 28
+    }
+  },
+  "MONASTERY_DOMES": {
+    "version": 1,
+    "values": {
+      "cards.height": 450,
+      "dome.borderWidth": 3,
+      "domes.minHeight": 150,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 2,
+      "row.height": 36,
+      "smallDome.minPage": 440
+    }
+  },
+  "CENSER": {
+    "version": 1,
+    "values": {
+      "censer.height": 56,
+      "censer.minPage": 640,
+      "censer.width": 64,
+      "hour.height": 34,
+      "image.maxHeight": 220,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "now.minHeight": 112
+    }
+  },
+  "COPTIC_TEXTILE": {
+    "version": 1,
+    "values": {
+      "cards.height": 456,
+      "hour.imageSize": 56,
+      "hours.rowHeight": 112,
+      "image.zoomPercent": 110,
+      "medallion.minSize": 140,
+      "now.borderWidth": 2,
+      "small.imageSize": 76,
+      "small.minPage": 440,
+      "stripe.width": 14
+    }
+  },
+  "SYNAXARIUM": {
+    "version": 1,
+    "values": {
+      "image.maxHeight": 220,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 2,
+      "now.minHeight": 124,
+      "row.height": 36,
+      "short.height": 580
+    }
+  },
+  "CHURCH_DOME": {
+    "version": 1,
+    "values": {
+      "cards.height": 260,
+      "dome.minSize": 300,
+      "image.maxHeight": 220,
+      "image.zoomPercent": 110,
+      "now.borderWidth": 2,
+      "now.minHeight": 124,
+      "row.height": 36
+    }
+  },
+  "AGPEYA_BOOK": {
+    "version": 1,
+    "values": {
+      "cross.size": 56,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 2,
+      "picture.minCover": 76,
+      "ribbon.height": 60,
+      "ribbon.minWidth": 62,
+      "title.minCover": 280
+    }
+  },
+  "CAVE_CHURCH": {
+    "version": 1,
+    "values": {
+      "image.zoomPercent": 112,
+      "niche.minPage": 560,
+      "niche.minWidth": 66,
+      "niche.picture": 40,
+      "now.borderWidth": 2,
+      "picture.minCover": 76,
+      "title.minCover": 280
+    }
+  },
+  "BELL_TOWER": {
+    "version": 1,
+    "values": {
+      "bell.minSize": 14,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "picture.minHeight": 64,
+      "sub.minHeight": 400,
+      "tower.widthPercent": 48,
+      "window.maxHeight": 100
+    }
+  },
+  "COPTIC_NUMERALS": {
+    "version": 1,
+    "values": {
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "now.numeral": 54,
+      "tile.minPage": 600,
+      "tile.minWidth": 66,
+      "tile.numeral": 30,
+      "tile.picture": 40
+    }
+  },
+  "PALM_BRANCH": {
+    "version": 1,
+    "values": {
+      "cross.minPage": 620,
+      "image.zoomPercent": 112,
+      "leaf.height": 48,
+      "leaf.minPage": 540,
+      "leaf.pictureMin": 44,
+      "now.borderWidth": 3
+    }
+  },
+  "HANGING_CHURCH": {
+    "version": 1,
+    "values": {
+      "dome.minHeight": 24,
+      "dome.widthPercent": 75,
+      "door.minRoom": 310,
+      "front.heightPercent": 66,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "picture.minHeight": 64,
+      "sub.minPage": 620,
+      "tower.widthPercent": 27,
+      "window.maxHeight": 110,
+      "window.minWidth": 74,
+      "window.pictureMin": 24
+    }
+  },
+  "HOLY_FAMILY": {
+    "version": 1,
+    "values": {
+      "family.size": 56,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "now.minPage": 500,
+      "river.width": 56,
+      "sea.height": 28,
+      "stop.maxHeight": 120,
+      "stop.picture": 56,
+      "stop.pictureMin": 32,
+      "sub.minPage": 560
+    }
+  },
+  "SANCTUARY_CURTAIN": {
+    "version": 1,
+    "values": {
+      "cross.minHour": 56,
+      "cross.size": 40,
+      "hour.maxHeight": 110,
+      "hour.picture": 48,
+      "hour.pictureMin": 24,
+      "hour.width": 72,
+      "hour.words": 64,
+      "image.zoomPercent": 112,
+      "middle.minWidth": 124,
+      "now.borderWidth": 3,
+      "picture.minHeight": 64,
+      "sub.minPage": 620
+    }
+  },
+  "LECTERN": {
+    "version": 1,
+    "values": {
+      "book.minPicture": 64,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "panel.lowPage": 500,
+      "panel.minPage": 620,
+      "panel.minWidth": 66,
+      "panel.picture": 40,
+      "part.minHeight": 40
+    }
+  },
+  "THUMB_INDEX": {
+    "version": 1,
+    "values": {
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "page.minWidth": 124,
+      "part.minHeight": 40,
+      "parts.minPage": 390,
+      "tab.maxHeight": 64,
+      "tab.twoLines": 44,
+      "tab.wideWidth": 116,
+      "tab.width": 80
+    }
+  },
+  "SALVATION_EVENTS": {
+    "version": 1,
+    "values": {
+      "event.minPage": 520,
+      "event.namePage": 430,
+      "event.picture": 112,
+      "frame.eventMin": 60,
+      "frame.maxHeight": 110,
+      "frame.picture": 60,
+      "frame.pictureMin": 32,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "verse.minPage": 690
+    }
+  },
+  "FULL_SCREEN": {
+    "version": 1,
+    "values": {
+      "hint.minPage": 690,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "panel.lowPage": 560,
+      "panel.minWidth": 66,
+      "verse.minPage": 620
+    }
+  },
+  "SEARCH_FIRST": {
+    "version": 1,
+    "values": {
+      "continue.row": 40,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "now.minHeight": 92,
+      "now.picture": 200,
+      "panel.lowPage": 560,
+      "panel.minWidth": 66,
+      "title.minPage": 520,
+      "words.minPage": 500,
+      "words.twoRowsPage": 690
+    }
+  },
+  "PRAYER_MAP": {
+    "version": 1,
+    "values": {
+      "day.growScreen": 600,
+      "day.low": 22,
+      "day.lowPage": 560,
+      "day.lowest": 16,
+      "day.lowestPage": 430,
+      "day.maxHeight": 40,
+      "figures.minPage": 620,
+      "help.minPage": 620,
+      "help.minWidth": 340,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "now.picture": 200,
+      "panel.lowPage": 560,
+      "panel.minWidth": 66
+    }
+  },
+  "QUIET_NIGHT": {
+    "version": 1,
+    "values": {
+      "card.opacityPercent": 30,
+      "image.zoomPercent": 112,
+      "night.minHeight": 204,
+      "note.minHeight": 360,
+      "now.borderWidth": 3,
+      "now.picture": 200,
+      "panel.lowPage": 560,
+      "panel.minWidth": 66,
+      "verse.minHeight": 300
+    }
+  },
+  "KIDS": {
+    "version": 1,
+    "values": {
+      "frame.width": 6,
+      "greeting.stars": 40,
+      "greeting.whole": 100,
+      "hour.pictured": 156,
+      "hour.tall": 260,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 2,
+      "page.normal": 500,
+      "panel.lowPage": 600,
+      "panel.minWidth": 66,
+      "star.height": 24,
+      "title.onePage": 520,
+      "title.twoPage": 620
+    }
+  },
+  "LARGE_TEXT": {
+    "version": 1,
+    "values": {
+      "hour.maxHeight": 60,
+      "hour.size": 17,
+      "hours.sharePercent": 130,
+      "label.minPage": 460,
+      "name.size": 30,
+      "next.height": 52,
+      "next.minPage": 600,
+      "now.borderWidth": 3,
+      "page.normal": 500,
+      "size.button": 48,
+      "title.onePage": 520,
+      "title.twoPage": 620
+    }
+  },
+  "BETHLEHEM_CAVE": {
+    "version": 1,
+    "values": {
+      "count.minPage": 490,
+      "image.borderWidth": 3,
+      "image.heightPercent": 68,
+      "image.roundPercent": 26,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 2,
+      "page.normal": 500,
+      "panel.lowPage": 600,
+      "panel.minWidth": 66,
+      "scene.pictured": 100,
+      "title.onePage": 520,
+      "title.twoPage": 620
+    }
+  },
+  "KIAHK_NIGHTS": {
+    "version": 1,
+    "values": {
+      "candles.width": 120,
+      "hour.pictured": 132,
+      "image.widthPercent": 46,
+      "image.zoomPercent": 112,
+      "koiak.hailed": 124,
+      "koiak.minPage": 480,
+      "koiak.sharePercent": 80,
+      "koiak.slimHeight": 48,
+      "koiak.titled": 84,
+      "koiak.wholePage": 595,
+      "now.borderWidth": 2,
+      "page.normal": 500,
+      "panel.lowPage": 600,
+      "panel.minWidth": 66,
+      "title.onePage": 520,
+      "title.twoPage": 620
+    }
+  },
+  "CHRISTMAS_TREE": {
+    "version": 1,
+    "values": {
+      "count.minPage": 580,
+      "image.maxSize": 96,
+      "image.minSize": 24,
+      "image.zoomPercent": 112,
+      "label.maxWidth": 74,
+      "now.borderWidth": 3,
+      "page.normal": 500,
+      "star.height": 56,
+      "title.onePage": 520,
+      "title.twoPage": 620,
+      "tree.small": 262
+    }
+  },
+  "SNOW_GLOBE": {
+    "version": 1,
+    "values": {
+      "count.minPage": 560,
+      "globe.neck": 16,
+      "globe.widthPercent": 84,
+      "hint.minPage": 640,
+      "image.sizePercent": 79,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 2,
+      "page.normal": 500,
+      "panel.lowPage": 600,
+      "panel.minWidth": 66,
+      "scene.pictured": 48,
+      "title.onePage": 520,
+      "title.twoPage": 620
+    }
+  },
+  "FROSTED_WINDOW": {
+    "version": 1,
+    "values": {
+      "count.minPage": 580,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "page.normal": 500,
+      "panel.lowPage": 600,
+      "panel.minWidth": 66,
+      "scene.pictured": 56,
+      "title.onePage": 520,
+      "title.twoPage": 620,
+      "window.arch": 40
+    }
+  },
+  "SNOW_MODE": {
+    "version": 1,
+    "values": {
+      "count.minPage": 640,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 2,
+      "page.normal": 500,
+      "panel.lowPage": 600,
+      "panel.minWidth": 66,
+      "scene.pictured": 56,
+      "switch.minPage": 490,
+      "title.onePage": 520,
+      "title.twoPage": 620
+    }
+  },
+  "BETHLEHEM_VILLAGE": {
+    "version": 1,
+    "values": {
+      "count.minPage": 580,
+      "house.roof": 26,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 3,
+      "page.normal": 500,
+      "panel.lowPage": 600,
+      "panel.minWidth": 66,
+      "scene.pictured": 48,
+      "star.minHeight": 240,
+      "title.onePage": 520,
+      "title.twoPage": 620
+    }
+  },
+  "GREETING_CARD": {
+    "version": 1,
+    "values": {
+      "count.minPage": 620,
+      "greeting.minPage": 490,
+      "image.zoomPercent": 112,
+      "now.borderWidth": 2,
+      "page.normal": 500,
+      "panel.lowPage": 600,
+      "panel.minWidth": 65,
+      "scene.pictured": 48,
+      "title.onePage": 520,
+      "title.twoPage": 620
+    }
+  },
+  "SNOW_STEPS": {
+    "version": 1,
+    "values": {
+      "count.minPage": 600,
+      "image.borderWidth": 3,
+      "image.roundPercent": 26,
+      "image.zoomPercent": 105,
+      "now.borderWidth": 3,
+      "page.normal": 500,
+      "panel.lowPage": 600,
+      "panel.minWidth": 74,
+      "path.gap": 24,
+      "path.rise": 24,
+      "scene.pictured": 40,
+      "steps.minPage": 560,
+      "title.onePage": 520,
+      "title.twoPage": 620
+    }
+  },
+  "SNOWFLAKE": {
+    "version": 1,
+    "values": {
+      "count.minPage": 580,
+      "flake.minHeight": 240,
+      "hour.maxWidth": 84,
+      "image.borderWidth": 3,
+      "image.sizePercent": 86,
+      "image.zoomPercent": 108,
+      "now.borderWidth": 3,
+      "page.normal": 500,
+      "panel.lowPage": 600,
+      "panel.minWidth": 74,
+      "scene.pictured": 40,
+      "title.onePage": 520,
+      "title.twoPage": 620
+    }
+  }
+}

@@ -4,6 +4,14 @@ import com.mina.agpeya.events.EventCodec
 import com.mina.agpeya.events.EventPrayer
 import com.mina.agpeya.events.JoinedEvent
 import com.mina.agpeya.events.PrayerEvent
+import com.mina.agpeya.events.adding
+import com.mina.agpeya.events.liveAt
+import com.mina.agpeya.events.nextAfter
+import com.mina.agpeya.events.offsetUntil
+import com.mina.agpeya.events.prayerAfter
+import com.mina.agpeya.events.prayerAt
+import com.mina.agpeya.events.removing
+import com.mina.agpeya.events.shownOnHome
 import com.mina.agpeya.events.prayerEventFromCloudFields
 import com.mina.agpeya.events.toCloudFields
 import org.json.JSONObject
@@ -46,7 +54,7 @@ class PrayerEventTest {
         }
         val full = event.copy(prayers = prayers, eventReminderMinutes = 60).validate()
         assertEquals(10, full.reminders().size)
-        assertEquals(event.startsAt + 1440 * 60_000, full.endsAt)
+        assertEquals(event.startsAt + (1440 + 30) * 60_000L, full.endsAt)
         PrayerEvent.REMINDER_OPTIONS.forEach { event.copy(eventReminderMinutes = it).validate() }
     }
 
@@ -91,6 +99,19 @@ class PrayerEventTest {
         )
         assertEquals(events, EventCodec.decode(EventCodec.encode(events)))
         assertTrue(EventCodec.decode("[]").isEmpty())
+    }
+
+    @Test
+    fun hiddenGatheringStaysSavedButLeavesTheHomeScreen() {
+        val shown = JoinedEvent(event, syncedAt = 1)
+        val hidden = JoinedEvent(event.copy(id = "b".repeat(32)), syncedAt = 1, hidden = true)
+        val events = EventCodec.decode(EventCodec.encode(listOf(shown, hidden)))
+        assertEquals(listOf(shown, hidden), events)
+        assertEquals(listOf(shown.event), events.shownOnHome())
+        // Saved by a version that had no such option.
+        val old = org.json.JSONArray(EventCodec.encode(listOf(hidden)))
+        old.getJSONObject(0).remove("hidden")
+        assertEquals(false, EventCodec.decode(old.toString()).single().hidden)
     }
 
     @Test
@@ -148,5 +169,68 @@ class PrayerEventTest {
         invalid.forEach { bad ->
             assertThrows(RuntimeException::class.java) { prayerEventFromCloudFields(event.id, bad) }
         }
+    }
+
+    @Test
+    fun findsTheLiveGatheringAndTheNextOne() {
+        val later = event.copy(id = "b".repeat(32), startsAt = event.startsAt + 86_400_000)
+        val cancelled = event.copy(id = "c".repeat(32), startsAt = event.startsAt + 3_600_000, cancelled = true)
+        val events = listOf(later, cancelled, event)
+        assertNull(events.liveAt(event.startsAt - 1))
+        assertEquals(event, events.nextAfter(event.startsAt - 1))
+        assertEquals(event, events.liveAt(event.startsAt))
+        assertEquals(later, events.nextAfter(event.startsAt))
+        assertNull(events.liveAt(event.endsAt))
+        assertNull(events.nextAfter(later.startsAt))
+    }
+
+    @Test
+    fun aGatheringWithOnePrayerIsLiveUntilThatPrayerIsOver() {
+        val single = event.copy(prayers = listOf(EventPrayer("Prime", 0))).validate()
+        assertEquals(single, listOf(single).liveAt(single.startsAt))
+        assertEquals(single, listOf(single).liveAt(single.startsAt + 29 * 60_000))
+        assertNull(listOf(single).liveAt(single.startsAt + 30 * 60_000))
+    }
+
+    @Test
+    fun knowsTheCurrentAndTheNextPrayer() {
+        val terce = event.startsAt + 30 * 60_000
+        assertEquals("Prime", event.prayerAt(event.startsAt).key)
+        assertEquals("Terce", event.prayerAfter(event.startsAt)?.key)
+        assertEquals("Terce", event.prayerAt(terce).key)
+        assertNull(event.prayerAfter(terce))
+    }
+
+    @Test
+    fun addedPrayersKeepAgpeyaOrderAndHalfAnHourBetweenThem() {
+        val prayers = emptyList<EventPrayer>().adding("Vespers").adding("Compline").adding("Prime").adding("Prime")
+        assertEquals(listOf(EventPrayer("Prime", 0), EventPrayer("Vespers", 30), EventPrayer("Compline", 60)), prayers)
+        event.copy(prayers = prayers).validate()
+        val far = listOf(EventPrayer("Prime", 0), EventPrayer("Vespers", 600)).adding("Terce")
+        assertEquals(listOf(0, 30, 600), far.map { it.offsetMinutes })
+        val full = com.mina.agpeya.data.PrayerCatalog.gatheringPrayers.map { it.key }.shuffled(java.util.Random(1))
+            .fold(emptyList<EventPrayer>()) { list, key -> list.adding(key) }
+        event.copy(prayers = full).validate()
+        event.copy(prayers = listOf(EventPrayer("Prime", 0), EventPrayer("Terce", 1440)).adding("Sext")).validate()
+    }
+
+    @Test
+    fun removingTheFirstPrayerKeepsTheOthersAtTheirTimes() {
+        val prayers = listOf(EventPrayer("Prime", 0), EventPrayer("Terce", 30), EventPrayer("Sext", 90))
+        assertEquals(listOf(EventPrayer("Terce", 0), EventPrayer("Sext", 60)) to 30, prayers.removing("Prime"))
+        assertEquals(listOf(EventPrayer("Prime", 0), EventPrayer("Sext", 90)) to 0, prayers.removing("Terce"))
+        assertEquals(emptyList<EventPrayer>() to 0, listOf(EventPrayer("Prime", 0)).removing("Prime"))
+    }
+
+    @Test
+    fun aPrayerTimeBeforeTheStartMeansTheNextDay() {
+        val start = java.util.Calendar.getInstance().apply {
+            clear()
+            set(2026, java.util.Calendar.JANUARY, 14, 23, 0)
+        }.timeInMillis
+        assertEquals(0, offsetUntil(start, 23, 0))
+        assertEquals(30, offsetUntil(start, 23, 30))
+        assertEquals(60, offsetUntil(start, 0, 0))
+        assertEquals(1439, offsetUntil(start, 22, 59))
     }
 }

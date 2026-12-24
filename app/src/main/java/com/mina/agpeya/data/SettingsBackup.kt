@@ -30,6 +30,8 @@ object SettingsBackup {
                 .put("layoutStyle", font.layoutStyle.name)
                 .put("themeMode", font.themeMode.name)
                 .put("hiddenPrayers", JSONArray(font.hiddenPrayers.sorted()))
+                .put("designColours", encodeDesignColours(font.designColours))
+                .put("materialYou", font.materialYou)
                 .put("backgroundTransparency", font.backgroundTransparency)
                 .put("backgroundContrast", font.backgroundContrast))
             .put("prayers", JSONArray().apply {
@@ -114,6 +116,8 @@ object SettingsBackup {
                     (0 until hidden.length()).map { hidden.getString(it) }
                         .filter(PrayerCatalog::isCanonical).toSet()
                 }.orEmpty(),
+                designColours = decodeDesignColours(font.optString("designColours")),
+                materialYou = font.optBoolean("materialYou", false),
             ).let { restoredFont ->
                 val stored = font.optString("themeMode").let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
                 restoredFont.copy(themeMode = stored ?: legacyThemeMode(restoredFont))

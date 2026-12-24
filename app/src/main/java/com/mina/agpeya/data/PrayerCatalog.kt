@@ -20,10 +20,10 @@ object PrayerCatalog {
         PrayerSpec("None", "صلاة الساعة التاسعة", "15:00"),
         PrayerSpec("Vespers", "صلاة الغروب", "17:00"),
         PrayerSpec("Compline", "صلاة النوم", "21:00"),
+        PrayerSpec("Viel", "صلاة الستار", "22:00", inGatherings = false),
         PrayerSpec("Midnight_1", "صلاة نصف الليل - الخدمة الأولى", "00:00"),
         PrayerSpec("Midnight_2", "صلاة نصف الليل - الخدمة الثانية", "00:30"),
         PrayerSpec("Midnight_3", "صلاة نصف الليل - الخدمة الثالثة", "01:00"),
-        PrayerSpec("Viel", "صلاة الستار", "22:00", inGatherings = false),
     )
 
     private val additionalTitles = mapOf(

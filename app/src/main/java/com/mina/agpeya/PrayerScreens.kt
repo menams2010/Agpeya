@@ -3,7 +3,9 @@ package com.mina.agpeya
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,24 +19,25 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.layout.ContentScale
 import com.mina.agpeya.data.AppLayoutStyle
+import com.mina.agpeya.data.PrayerHistory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -73,7 +76,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.mina.agpeya.data.PrayerCatalog
@@ -82,6 +88,7 @@ import com.mina.agpeya.data.ReaderFontSettings
 import com.mina.agpeya.data.PrayerSection
 import com.mina.agpeya.data.PrayerSpec
 import com.mina.agpeya.data.homePrayers
+import com.mina.agpeya.events.PrayerEvent
 import kotlinx.coroutines.launch
 
 @Composable
@@ -101,52 +108,133 @@ internal fun readerTextShadow(
     )
 }
 
+/**
+ * The GRID home design: today's date with the open gathering under it, then the hours in equal cards that share
+ * the height left, so nothing scrolls. Only the hours scroll, when the screen is too short to show every card at its minimum height.
+ */
 @Composable
 internal fun HomeScreen(
+    schedule: DaySchedule,
+    events: List<PrayerEvent>,
     onOpenPrayer: (String) -> Unit,
     onPrayerSettings: (String) -> Unit,
+    onOpenEvents: () -> Unit,
     fontSettings: ReaderFontSettings,
     modifier: Modifier = Modifier,
 ) {
     val headingColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 1f)
-    val headingSurface = readableHeadingSurface(headingColor, MaterialTheme.colorScheme.surface)
+    val headingSurface = MaterialTheme.colorScheme.surface.let { readableHeadingSurface(headingColor, it).copy(alpha = it.alpha) }
     val headingShadow = readerTextShadow(headingColor, enabled = fontSettings.shadowEnabled)
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(150.dp),
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = LayoutSpacing.Screen,
-            end = LayoutSpacing.Screen,
-            top = LayoutSpacing.Screen,
-            bottom = LayoutSpacing.Bottom,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
-        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
+    Column(
+        modifier = modifier.fillMaxSize().padding(LayoutSpacing.Screen),
+        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                .background(headingSurface).padding(LayoutSpacing.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text),
+        ) {
+            TodayDateLine(MaterialTheme.typography.titleMedium.copy(shadow = headingShadow), headingColor)
+            LiveEventCard(events, schedule, onOpenEvents, showNext = true, flat = true, showEmpty = true)
+        }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val columns = tuneCount("grid.columns", 3, 1..5)
+            val gap = LayoutSpacing.Item
+            val rows = fontSettings.homePrayers.chunked(columns)
+            val cardWidth = (maxWidth - gap * (columns - 1)) / columns
+            val padding = tuneDp("card.paddingHorizontal", 4.dp)
+            // The names are measured, so a card is never too short for one in any language or text size.
+            val measurer = rememberTextMeasurer()
+            val nameStyle = MaterialTheme.typography.labelLarge
+            val nameWidth = with(LocalDensity.current) { (cardWidth - padding * 2).roundToPx().coerceAtLeast(1) }
+            val nameHeights = rows.map { row ->
+                val tallest = row.maxOf { prayer ->
+                    measurer.measure(prayerTitle(prayer.key), nameStyle, constraints = Constraints(maxWidth = nameWidth)).size.height
+                }
+                with(LocalDensity.current) { tallest.toDp() }
+            }
+            val around = LayoutSpacing.Text * 3
+            val minHeight = (nameHeights.maxOrNull() ?: 0.dp) + around + tuneDp("image.minSize", 34.dp)
+            val sharedHeight = (maxHeight - gap * (rows.size - 1)) / rows.size.coerceAtLeast(1)
+            val fits = sharedHeight >= minHeight
+            // When most hours are hidden the cards keep their shape instead of growing into columns.
+            val rowHeight = maxOf(minOf(sharedHeight, tuneDp("card.maxHeight", 160.dp)), minHeight)
+            // Leaves the corners free for the settings icon.
+            val widestImage = minOf(tuneDp("image.maxSize", 60.dp), cardWidth - tuneDp("settings.reserved", 28.dp) * 2)
+                .coerceAtLeast(0.dp)
             Column(
-                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                    .background(headingSurface).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = !fits),
+                verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
             ) {
-                Text(
-                    stringResource(R.string.ui_daily_prayers),
-                    color = headingColor,
-                    style = MaterialTheme.typography.headlineSmall.copy(shadow = headingShadow),
-                )
-                Text(
-                    stringResource(R.string.ui_prayers_drawer_help),
-                    color = headingColor,
-                    style = MaterialTheme.typography.bodyMedium.copy(shadow = headingShadow),
-                )
+                rows.forEachIndexed { index, row ->
+                    // One picture size per row, so its pictures and names line up.
+                    val imageSize = minOf(widestImage, rowHeight - around - nameHeights[index])
+                    // A row with fewer cards keeps them centred.
+                    Row(
+                        Modifier.fillMaxWidth().height(rowHeight),
+                        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+                    ) {
+                        row.forEach { prayer ->
+                            GridHourCard(
+                                prayer = prayer,
+                                now = prayer.key == schedule.currentKey,
+                                imageSize = imageSize,
+                                nameHeight = nameHeights[index],
+                                padding = padding,
+                                onClick = { onOpenPrayer(prayer.key) },
+                                onSettings = { onPrayerSettings(prayer.key) },
+                                modifier = Modifier.width(cardWidth).fillMaxHeight(),
+                            )
+                        }
+                    }
+                }
             }
         }
-        items(fontSettings.homePrayers, key = PrayerSpec::key) { prayer ->
-            PrayerHourCard(
-                prayer = prayer,
-                onClick = { onOpenPrayer(prayer.key) },
-                onSettings = { onPrayerSettings(prayer.key) },
-            )
+    }
+}
+
+/** A card of the GRID design; [now] marks the current hour, [nameHeight] is the tallest name in its row. */
+@Composable
+private fun GridHourCard(
+    prayer: PrayerSpec,
+    now: Boolean,
+    imageSize: Dp,
+    nameHeight: Dp,
+    padding: Dp,
+    onClick: () -> Unit,
+    onSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val title = prayerTitle(prayer.key)
+    val nowText = stringResource(R.string.ui_now)
+    Card(
+        onClick = onClick,
+        modifier = if (now) modifier.semantics { stateDescription = nowText } else modifier,
+        border = if (now) BorderStroke(tuneDp("now.borderWidth", 3.dp), MaterialTheme.colorScheme.primary) else null,
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = padding, vertical = LayoutSpacing.Text),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text, Alignment.CenterVertically),
+            ) {
+                Image(painterResource(prayerImage(prayer.key)), contentDescription = null, modifier = Modifier.size(imageSize))
+                Text(
+                    title,
+                    modifier = Modifier.heightIn(min = nameHeight),
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            // Moved into the corner, so the icon stays clear of the picture.
+            val shift = tuneDp("settings.cornerShift", 6.dp)
+            IconButton(onClick = onSettings, modifier = Modifier.align(Alignment.TopEnd).offset(x = shift, y = -shift)) {
+                Icon(
+                    painterResource(R.drawable.ic_settings),
+                    contentDescription = stringResource(R.string.ui_prayer_settings_description, title),
+                    modifier = Modifier.size(tuneDp("settings.iconSize", 18.dp)),
+                )
+            }
         }
     }
 }
@@ -156,7 +244,6 @@ internal fun PrayerHourCard(
     prayer: PrayerSpec,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onSettings: (() -> Unit)? = null,
 ) {
     Card(onClick = onClick, modifier = modifier) {
         Box(Modifier.fillMaxWidth()) {
@@ -169,24 +256,14 @@ internal fun PrayerHourCard(
                 Image(
                     painterResource(prayerImage(prayer.key)),
                     contentDescription = null,
-                    modifier = Modifier.size(144.dp),
+                    // 144.dp, or smaller in a narrower card.
+                    modifier = Modifier.widthIn(max = 144.dp).fillMaxWidth().aspectRatio(1f),
                 )
                 Text(
                     PrayerCatalog.titleFor(prayer.key, LocalContext.current),
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
                 )
-            }
-            if (onSettings != null) {
-                IconButton(
-                    onClick = onSettings,
-                    modifier = Modifier.align(Alignment.TopEnd),
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_settings),
-                        contentDescription = stringResource(R.string.ui_prayer_settings_description, PrayerCatalog.titleFor(prayer.key, LocalContext.current)),
-                    )
-                }
             }
         }
     }
@@ -309,6 +386,22 @@ private fun PrayerReader(
     val scope = rememberCoroutineScope()
     val currentIndex by remember(paged, pagerState, listState) {
         derivedStateOf { if (paged) pagerState.currentPage else listState.firstVisibleItemIndex }
+    }
+    // The furthest part on screen counts as read: the last part marks the hour prayed for the history layouts.
+    val reached by remember(paged, pagerState, listState) {
+        derivedStateOf {
+            if (paged) pagerState.currentPage else listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+        }
+    }
+    val context = LocalContext.current
+    LaunchedEffect(prayerKey, sections) {
+        val start = ReaderStart.take(prayerKey)?.let { id -> sections.indexOfFirst { it.id == id } } ?: -1
+        if (start > 0) {
+            if (paged) pagerState.scrollToPage(start) else listState.scrollToItem(start)
+        }
+    }
+    LaunchedEffect(prayerKey, reached, sections.size) {
+        if (sections.isNotEmpty()) PrayerHistory.record(context, prayerKey, reached + 1, sections.size)
     }
     fun goTo(index: Int) {
         val target = index.coerceIn(0, sections.lastIndex)
@@ -438,6 +531,7 @@ private fun PrayerReader(
                     pageLabel = "— ${currentIndex + 1} —",
                 )
                 AppLayoutStyle.MINIMAL -> ReaderNavRow(currentIndex, sections.size, ::goTo, compact = true)
+                else -> ReaderNavRow(currentIndex, sections.size, ::goTo, openSections)
             }
         }
     }

@@ -1,5 +1,11 @@
 package com.mina.agpeya
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Button
 import androidx.compose.ui.platform.LocalConfiguration
 import com.mina.agpeya.data.PrayerContentSync
 import android.Manifest
@@ -106,6 +112,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.semantics.contentDescription
@@ -143,6 +151,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.mina.agpeya.alarm.PrayerNotification
 import com.mina.agpeya.data.AppLayoutStyle
+import com.mina.agpeya.data.DesignColours
 import com.mina.agpeya.data.ThemeMode
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.mina.agpeya.data.PrayerCatalog
@@ -153,12 +162,15 @@ import com.mina.agpeya.data.ReaderFontFamily
 import com.mina.agpeya.data.ReaderBackground
 import com.mina.agpeya.data.ReaderFontStyle
 import com.mina.agpeya.data.ReaderFontSettings
+import com.mina.agpeya.data.hasDarkColors
 import com.mina.agpeya.data.PsalmMode
 import com.mina.agpeya.data.PrayerLanguage
 import com.mina.agpeya.events.EventAlerts
 import com.mina.agpeya.events.EventsScreen
 import com.mina.agpeya.events.EventsViewModel
+import com.mina.agpeya.events.shownOnHome
 import java.util.Locale
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -220,11 +232,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val fontUnavailable = themeAppearance.importedFont != null && importedFont == null
+            // The phone's wallpaper colours replace the design's when Material You is on.
+            val phoneColours = if (themeAppearance.materialYou && android.os.Build.VERSION.SDK_INT >= 31) {
+                if (themeAppearance.hasDarkColors) androidx.compose.material3.dynamicDarkColorScheme(this@MainActivity)
+                else androidx.compose.material3.dynamicLightColorScheme(this@MainActivity)
+            } else null
             AgpeyaTheme(
-                textColor = Color(themeAppearance.uiTextColor ?: themeAppearance.color),
-                accentColor = Color(themeAppearance.accentColor),
-                surfaceColor = themeAppearance.surfaceColor?.let(::Color),
-                cardColor = themeAppearance.cardColor?.let(::Color),
+                textColor = phoneColours?.onSurface ?: Color(themeAppearance.uiTextColor ?: themeAppearance.color),
+                accentColor = phoneColours?.primary ?: Color(themeAppearance.accentColor),
+                surfaceColor = phoneColours?.surface ?: themeAppearance.surfaceColor?.let(::Color),
+                cardColor = phoneColours?.surfaceContainerHigh ?: themeAppearance.cardColor?.let(::Color),
                 fontFamily = importedFont,
             ) {
                 AgpeyaApp(
@@ -278,6 +295,7 @@ private fun AgpeyaApp(
         if (fontUnavailable) snackbars.showSnackbar(resources.getString(R.string.ui_font_unavailable))
     }
     val eventMessage by eventsViewModel.message.collectAsState()
+    val joinedEvents by eventsViewModel.events.collectAsState()
     LaunchedEffect(eventMessage) {
         eventMessage?.let {
             snackbars.showSnackbar(it)
@@ -444,20 +462,9 @@ private fun AgpeyaApp(
     }
 
     val appLayoutDirection = LocalLayoutDirection.current
-    CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection) {
+    CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection, LocalSectionSource provides viewModel) {
               Box(Modifier.fillMaxSize()) {
-                Image(
-                    painter = painterResource(readerFontSettings.background.image),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    colorFilter = backgroundContrastFilter(readerFontSettings.backgroundContrast),
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Color(readerFontSettings.overlayColor).copy(alpha = readerFontSettings.backgroundTransparency),
-                    ),
-                )
+                AppBackground(readerFontSettings)
                 Scaffold(
                     containerColor = Color.Transparent,
                     topBar = {
@@ -579,6 +586,8 @@ private fun AgpeyaApp(
                                 },
                                 onOpenEvents = { navigate { selectedTab = 2 } },
                                 modifier = Modifier,
+                                sections = viewModel,
+                                events = joinedEvents.shownOnHome(),
                             )
                             selectedTab == 2 -> EventsScreen(
                                 viewModel = eventsViewModel,
@@ -666,6 +675,9 @@ private fun AgpeyaApp(
                                 prayerKey = settingsPrayer,
                                 onLayoutStyleChanged = { viewModel.setLayoutStyle(it, systemDark) },
                                 onThemeModeChanged = { viewModel.setThemeMode(it, systemDark) },
+                                onDesignColoursChanged = { viewModel.setDesignColours(it, systemDark) },
+                                onRefreshColourCatalogue = viewModel::refreshColourCatalogue,
+                                onMaterialYouChanged = viewModel::setMaterialYou,
                                 modifier = Modifier,
                             )
                         }
@@ -673,6 +685,14 @@ private fun AgpeyaApp(
                     }
                         }
                     }
+                }
+                // TEMPORARY: the layout review panel (LayoutReviewPanel.kt), floating over the whole screen.
+                if (selectedTab == 0 && reading == null && drawerState.isClosed && sectionsDrawerState.isClosed) {
+                    LayoutReviewPanel(
+                        current = readerFontSettings.layoutStyle,
+                        onShow = { viewModel.reviewLayout(it, systemDark) },
+                        modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().imePadding(),
+                    )
                 }
               }
     }
@@ -898,6 +918,129 @@ private fun SettingsSectionHeader(title: String) {
     }
 }
 
+/** The Save bar at the bottom of the Designs and Colours pages; it reads «No changes» until something changes. */
+@Composable
+private fun DesignSaveBar(changed: Boolean, saving: Boolean, syncing: Boolean, onSave: () -> Unit, onCancel: () -> Unit) {
+    val active = changed && !saving
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppButton(
+            onClick = onSave,
+            enabled = active,
+            modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+        ) {
+            Text(
+                when {
+                    saving && !syncing -> stringResource(R.string.ui_saving)
+                    changed -> stringResource(R.string.ui_save)
+                    else -> stringResource(R.string.ui_no_changes)
+                },
+            )
+        }
+        OutlinedButton(
+            onClick = onCancel,
+            enabled = active,
+            modifier = Modifier.heightIn(min = 56.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA),
+            ),
+        ) { Text(stringResource(R.string.ui_cancel)) }
+    }
+}
+
+/** Says what is being previewed while the design or its colours have unsaved changes. */
+@Composable
+private fun DesignPreviewBanner(settings: ReaderFontSettings) {
+    val arabic = LocalConfiguration.current.locales[0].language == "ar"
+    val style = settings.layoutStyle
+    val choice = settings.designColours[style.name] ?: DesignColours()
+    val palette = remember(style, choice.paletteId) {
+        com.mina.agpeya.data.ColourCatalogues.get(style.name).palettes.firstOrNull { it.id == choice.paletteId }
+    }
+    val name = palette?.name(arabic) ?: stringResource(style.title)
+    val adjusted = choice != DesignColours(paletteId = choice.paletteId)
+    Text(
+        stringResource(if (adjusted) R.string.ui_preview_banner_adjusted else R.string.ui_preview_banner, name),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    )
+}
+
+/** A large hub card for a page with pictures of what it holds, marked «New» until first opened. */
+@Composable
+private fun SettingsFeatureCard(
+    title: String,
+    subtitle: String,
+    isNew: Boolean,
+    onClick: () -> Unit,
+    picture: @Composable () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            picture()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f, fill = false))
+                    if (isNew) {
+                        Text(
+                            stringResource(R.string.ui_new_badge),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary)
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                Icon(
+                    painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = 180f },
+                )
+            }
+            Text(subtitle, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+/** A smaller hub card for the grid: icon over title. */
+@Composable
+private fun SettingsTile(category: SettingsCategory, showIcon: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    Card(onClick = onClick, modifier = modifier) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (showIcon) {
+                Box(
+                    Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(category.icon),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            Text(stringResource(category.title), style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
 private data class SettingsCategory(
     val id: String,
     val title: Int,
@@ -964,6 +1107,9 @@ private fun SettingsScreen(
     prayerKey: String?,
     onLayoutStyleChanged: (AppLayoutStyle) -> Unit,
     onThemeModeChanged: (ThemeMode) -> Unit,
+    onDesignColoursChanged: (DesignColours) -> Unit,
+    onRefreshColourCatalogue: (AppLayoutStyle) -> Unit,
+    onMaterialYouChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -974,6 +1120,16 @@ private fun SettingsScreen(
     var selectedPrayerKey by rememberSaveable(prayerKey) { mutableStateOf(prayerKey) }
     var openedFromPrayer by rememberSaveable(prayerKey) { mutableStateOf(prayerKey != null) }
     var showAppearancePreview by rememberSaveable { mutableStateOf(false) }
+    // The Designs and Colours hub cards say «New» until each page is first opened.
+    val hubPrefs = remember { context.getSharedPreferences("settings_hub", android.content.Context.MODE_PRIVATE) }
+    var seenHubPages by remember { mutableStateOf(hubPrefs.getStringSet("seen", emptySet()).orEmpty()) }
+    LaunchedEffect(selectedSettingsSection) {
+        val page = selectedSettingsSection
+        if ((page == "designs" || page == "colours") && page !in seenHubPages) {
+            seenHubPages = seenHubPages + page
+            hubPrefs.edit().putStringSet("seen", seenHubPages).apply()
+        }
+    }
     var showOverlayColorPicker by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     LaunchedEffect(selectedSettingsSection, selectedPrayerKey) { listState.scrollToItem(0) }
@@ -1001,8 +1157,11 @@ private fun SettingsScreen(
         settings.filter { it.enabled != enabled }.forEach { onAlarmEnabled(it.key, enabled) }
     }
     BackHandler(enabled = selectedSettingsSection != null) { backFromSection() }
+    val designPage = selectedSettingsSection == "designs" || selectedSettingsSection == "colours"
     Column(modifier.fillMaxSize()) {
-        Row(
+        if (designPage) {
+            if (changed) DesignPreviewBanner(readerFontSettings)
+        } else Row(
             Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1022,7 +1181,7 @@ private fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        if (selectedSettingsSection == "appearance" || selectedSettingsSection == "reading") {
+        if (selectedSettingsSection == "reading") {
             Box(
                 Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
                     .padding(horizontal = 16.dp, vertical = 4.dp),
@@ -1045,7 +1204,8 @@ private fun SettingsScreen(
         ) {
             if (selectedSettingsSection == null) {
                 val categories = listOf(
-                    SettingsCategory("appearance", R.string.ui_theme_appearance, R.drawable.ic_palette),
+                    SettingsCategory("designs", R.string.ui_designs, R.drawable.ic_dashboard),
+                    SettingsCategory("colours", R.string.ui_colours, R.drawable.ic_palette),
                     SettingsCategory("reading", R.string.ui_reading_settings, R.drawable.ic_book),
                     SettingsCategory("psalms", R.string.ui_psalms_settings, R.drawable.ic_music_note),
                     SettingsCategory("reminders", R.string.ui_prayer_schedule_settings, R.drawable.ic_alarm),
@@ -1075,16 +1235,74 @@ private fun SettingsScreen(
                     )
                 }
                 item {
-                    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                        categories.forEachIndexed { index, category ->
-                            SettingsCategoryRow(
-                                category = category,
-                                showIcon = showIcons,
-                                onClick = { selectedSettingsSection = category.id },
-                            )
-                            if (index < categories.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                    val style = readerFontSettings.layoutStyle
+                    val dark = readerFontSettings.hasDarkColors
+                    val all = AppLayoutStyle.entries
+                    SettingsFeatureCard(
+                        title = stringResource(R.string.ui_designs),
+                        subtitle = pluralStringResource(R.plurals.ui_hub_designs_subtitle, all.size, all.size),
+                        isNew = "designs" !in seenHubPages,
+                        onClick = { selectedSettingsSection = "designs" },
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                            (0 until 3).map { all[(all.indexOf(style) + it) % all.size] }.forEach { shown ->
+                                DesignPreview(
+                                    shown, readerFontSettings.designColours[shown.name] ?: DesignColours(), dark, readerFontSettings,
+                                    Modifier.height(120.dp).aspectRatio(PREVIEW_ASPECT)
+                                        .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small),
+                                )
+                            }
                         }
                     }
+                }
+                item {
+                    val style = readerFontSettings.layoutStyle
+                    val dark = readerFontSettings.hasDarkColors
+                    val revision by com.mina.agpeya.data.ColourCatalogueSync.revision.collectAsState()
+                    val accents = remember(style, dark, revision) {
+                        com.mina.agpeya.data.ColourCatalogues.get(style.name).palettes
+                            .map { designPalette(style, dark, DesignColours(paletteId = it.id)) }
+                    }
+                    SettingsFeatureCard(
+                        title = stringResource(R.string.ui_colours),
+                        subtitle = stringResource(R.string.ui_hub_colours_subtitle),
+                        isNew = "colours" !in seenHubPages,
+                        onClick = { selectedSettingsSection = "colours" },
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                            accents.take(6).forEach { palette ->
+                                Box(
+                                    Modifier.size(36.dp).clip(CircleShape).background(Color(palette.surface))
+                                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) { Box(Modifier.size(18.dp).background(Color(palette.accent), CircleShape)) }
+                            }
+                        }
+                    }
+                }
+                val tiles = categories.filter { it.id != "designs" && it.id != "colours" && it.id != "backup" }
+                tiles.chunked(2).forEach { pair ->
+                    item {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            pair.forEach { category ->
+                                SettingsTile(
+                                    category, showIcons,
+                                    onClick = { selectedSettingsSection = category.id },
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                )
+                            }
+                        }
+                    }
+                }
+                item {
+                    SettingsTile(
+                        categories.first { it.id == "backup" }, showIcons,
+                        onClick = { selectedSettingsSection = "backup" },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    )
                 }
                 item {
                     val version = remember {
@@ -1107,7 +1325,8 @@ private fun SettingsScreen(
                                 PrayerCatalog.titleFor(selectedPrayerKey!!, context)
                             else -> stringResource(
                                 when (selectedSettingsSection) {
-                                    "appearance" -> R.string.ui_theme_appearance
+                                    "designs" -> R.string.ui_designs
+                                    "colours" -> R.string.ui_colours
                                     "reading" -> R.string.ui_reading_settings
                                     "psalms" -> R.string.ui_psalms_settings
                                     "general" -> R.string.ui_app_preferences
@@ -1163,7 +1382,7 @@ private fun SettingsScreen(
                             }
                 }
             }
-            if (selectedSettingsSection == "appearance" || selectedSettingsSection == "reading") {
+            if (selectedSettingsSection in COLOUR_PREVIEW_SECTIONS) {
                 item {
                     Column(
                         Modifier.fillMaxWidth(),
@@ -1186,13 +1405,23 @@ private fun SettingsScreen(
                             val suggestedColors = remember(backgroundPalette) {
                                 backgroundPalette?.let(::harmoniousBackgroundColors)
                             }
-                    if (selectedSettingsSection == "appearance") {
-                            LayoutPickerCard(
+                    if (selectedSettingsSection == "designs") {
+                            DesignBrowserCard(
                                 selected = readerFontSettings.layoutStyle,
                                 onSelect = onLayoutStyleChanged,
-                                themeMode = readerFontSettings.themeMode,
-                                onThemeModeChanged = onThemeModeChanged,
                                 enabled = !saving,
+                                settings = readerFontSettings,
+                                onFullScreen = { showAppearancePreview = true },
+                            )
+                    } else if (selectedSettingsSection == "colours") {
+                            DesignColoursPage(
+                                settings = readerFontSettings,
+                                enabled = !saving,
+                                onChange = onDesignColoursChanged,
+                                onRefresh = { onRefreshColourCatalogue(readerFontSettings.layoutStyle) },
+                                onThemeModeChanged = onThemeModeChanged,
+                                onChangeDesign = { selectedSettingsSection = "designs" },
+                                onMaterialYouChanged = onMaterialYouChanged,
                             )
                             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                                 Column(
@@ -1286,7 +1515,17 @@ private fun SettingsScreen(
                                     },
                                 )
                             }
-                            ThemeSectionLabel(stringResource(R.string.ui_interface_colors))
+                            // The older free colour tools stay, folded away under the design's own choices.
+                            var showAdvanced by rememberSaveable { mutableStateOf(false) }
+                            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                                SettingsCategoryRow(
+                                    category = SettingsCategory("advanced", R.string.ui_advanced_colours, R.drawable.ic_palette),
+                                    showIcon = false,
+                                    trailing = stringResource(if (showAdvanced) R.string.ui_hide else R.string.ui_show),
+                                    onClick = { showAdvanced = !showAdvanced },
+                                )
+                            }
+                            if (showAdvanced) {
                             SuggestedInterfaceThemes(
                                 settings = readerFontSettings,
                                 backgroundPalette = backgroundPalette,
@@ -1307,6 +1546,7 @@ private fun SettingsScreen(
                                 onSurfaceChanged = onSurfaceColorChanged,
                                 onCardChanged = onCardColorChanged,
                             )
+                            }
                     } else {
                             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                                 Column(
@@ -1493,6 +1733,9 @@ private fun SettingsScreen(
                 }
             }
         }
+        if (designPage) {
+            DesignSaveBar(changed = changed, saving = saving, syncing = syncing, onSave = onSave, onCancel = onCancel)
+        }
     if (showAppearancePreview) {
         FullAppearancePreview(
             settings = readerFontSettings,
@@ -1502,6 +1745,9 @@ private fun SettingsScreen(
     }
 }
 }
+
+/** Sections whose changes the full preview button shows. */
+private val COLOUR_PREVIEW_SECTIONS = setOf("designs", "colours", "reading")
 
 @Composable
 private fun ThemeSectionLabel(title: String) {
@@ -2078,6 +2324,10 @@ private fun FullAppearancePreview(
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (previewTab == 0) {
+                        val previewContext = LocalContext.current
+                        val eventStore = remember { com.mina.agpeya.events.EventStore(previewContext) }
+                        // Unreadable saved gatherings must not close the preview.
+                        val joinedEvents by remember { eventStore.events.catch { emit(emptyList()) } }.collectAsState(initial = emptyList())
                         LayoutHomeScreen(
                             layout = settings.layoutStyle,
                             prayers = prayers,
@@ -2085,6 +2335,7 @@ private fun FullAppearancePreview(
                             onOpenPrayer = { previewTab = 1 },
                             onPrayerSettings = {},
                             onOpenEvents = {},
+                            events = joinedEvents.shownOnHome(),
                         )
                     } else {
                         ReadingScreen(sampleReading, sectionsDrawer, paged = false, fontSettings = settings)
@@ -2140,7 +2391,7 @@ private fun ReaderAppearancePreview(settings: ReaderFontSettings) {
 }
 
 @Composable
-private fun ReaderColorPickerDialog(
+internal fun ReaderColorPickerDialog(
     initialColor: Int,
     onDismiss: () -> Unit,
     onColorSelected: (Int) -> Unit,
@@ -2442,7 +2693,7 @@ private fun HueColorWheel(
     }
 }
 
-private fun backgroundContrastFilter(contrast: Float): ColorFilter {
+internal fun backgroundContrastFilter(contrast: Float): ColorFilter {
     val offset = 127.5f * (1f - contrast)
     return ColorFilter.colorMatrix(
         ColorMatrix(

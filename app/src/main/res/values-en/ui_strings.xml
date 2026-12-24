@@ -9,7 +9,6 @@
     <string name="ui_back">Back</string>
     <string name="ui_prayer_menu">Prayer menu</string>
     <string name="ui_prayers">Prayers</string>
-    <string name="ui_prayer_events">Prayer gatherings</string>
     <string name="ui_nav_events">Gatherings</string>
     <string name="ui_settings">Settings</string>
     <string name="ui_choose_alarm_sound">Choose alarm sound</string>
@@ -18,7 +17,6 @@
     <string name="ui_cancel">Cancel</string>
     <string name="ui_saved_settings">Settings saved</string>
     <string name="ui_app_preferences">Liturgy Hours</string>
-    <string name="ui_theme_appearance">Appearance</string>
     <string name="ui_backup_section">Backup and sync</string>
     <string name="ui_prayer_schedule_settings">Reminders</string>
     <string name="ui_reading_settings">Reading</string>
@@ -147,8 +145,6 @@
     <string name="ui_next_psalm_group">Next psalm group</string>
     <string name="ui_select_fixed_psalms">Choose fixed psalms</string>
     <string name="ui_no_psalms">There are no psalms associated with this prayer.</string>
-    <string name="ui_daily_prayers">Daily prayers of the hours</string>
-    <string name="ui_prayers_drawer_help">All prayers are also available from the side menu.</string>
     <string name="ui_prayer_settings_description">Settings for %1$s</string>
     <string name="ui_other_prayers">Other prayers</string>
     <string name="ui_no_prayer_text">There is no text for this prayer in the database.</string>
@@ -161,7 +157,7 @@
     <string name="ui_apply_reminder_all_help">Apply the reminder switch, sound, and volume to the other prayers, without changing their times.</string>
     <string name="ui_apply_psalms_all_help">Apply the psalm choices to the other prayers, without changing each prayer\'s current group.</string>
     <string name="ui_app_layout">App layout</string>
-    <string name="ui_app_layout_help">Choose how home, reading and settings look. Each layout applies its original colors; you can change any color afterwards. Fonts stay as you chose them.</string>
+    <string name="ui_app_layout_help">Choose how home, reading and settings look. Each layout shows the colors you chose for it; you can adjust them on the Colors page. Fonts stay as you chose them.</string>
     <string name="ui_layout_grid">Grid</string>
     <string name="ui_layout_grid_help">Hour cards in a grid, like the current design.</string>
     <string name="ui_layout_today">Today first</string>
@@ -191,12 +187,15 @@
     <string name="ui_next_prayer">Next prayer</string>
     <string name="ui_next_prayer_at">%1$s at %2$s</string>
     <string name="ui_time_left">in %1$d h %2$d min</string>
+    <string name="ui_duration">%1$d h %2$d min</string>
     <string name="ui_done">Done</string>
     <string name="ui_upcoming">Upcoming</string>
     <string name="ui_today_progress">Today\'s progress</string>
     <string name="ui_progress_count">%1$d of %2$d</string>
     <string name="ui_verse_of_day">Verse of the day</string>
-    <string name="ui_open_events_help">Open your shared prayer events</string>
+    <string name="ui_event_live">Gathering now: %1$s</string>
+    <string name="ui_event_next">Next gathering: %1$s · %2$s</string>
+    <string name="ui_event_none">No gatherings now</string>
     <string name="ui_tap_hour_help">Tap any hour on the dial to open it</string>
     <string name="ui_preview_home">Home</string>
     <string name="ui_preview_reading">Reading</string>
@@ -280,4 +279,56 @@
         <item>“My soul waiteth for the Lord more than they that watch for the morning.” (Ps 130:6)</item>
         <item>“Behold, he that keepeth Israel shall neither slumber nor sleep.” (Ps 121:4)</item>
     </string-array>
+    <string name="ui_designs">Designs</string>
+    <string name="ui_colours">Colors</string>
+    <string name="ui_design_palettes">%1$s colors</string>
+    <string name="ui_design_palettes_help">Each design has its own colors. What you choose here applies to this design only.</string>
+    <string name="ui_colour_tone">Background tone</string>
+    <string name="ui_colour_tone_lighter">%1$d%% lighter</string>
+    <string name="ui_colour_tone_darker">%1$d%% darker</string>
+    <string name="ui_colour_tone_as_designed">As designed</string>
+    <string name="ui_colour_strength">Color strength</string>
+    <string name="ui_colour_adjust_help">Text and buttons stay readable whatever you adjust.</string>
+    <string name="ui_reset_colour_adjustments">Reset adjustments</string>
+    <string name="ui_advanced_colours">Advanced</string>
+    <string name="ui_design_preview">Design preview</string>
+    <string name="ui_full_screen">Full screen</string>
+    <string name="ui_position_of">%1$d of %2$d</string>
+    <string name="ui_previous_design">Previous design</string>
+    <string name="ui_next_design">Next design</string>
+    <string name="ui_current_design_colours">Current design colors</string>
+    <string name="ui_change_design">Change design</string>
+    <string name="ui_live_preview">Live preview</string>
+    <string name="ui_preview_home_screen">Home screen</string>
+    <string name="ui_preview_prayer_screen">Prayer screen</string>
+    <string name="ui_previous_palette">Previous colors</string>
+    <string name="ui_next_palette">Next colors</string>
+    <string name="ui_design_catalogue">%1$s catalog</string>
+    <string name="ui_palette_position">“%1$s”, %2$d of %3$d</string>
+    <string name="ui_adjust_palette">Adjust “%1$s”</string>
+    <string name="ui_back_to_original">Back to original</string>
+    <string name="ui_custom_colour">Custom color</string>
+    <string name="ui_normal">Normal</string>
+    <string name="ui_tone_lighter_end">Light</string>
+    <string name="ui_tone_darker_end">Darker</string>
+    <string name="ui_strength_softer">Softer</string>
+    <string name="ui_strength_stronger">Stronger</string>
+    <string name="ui_adjust_note">Adjustments are saved for this design only, and stop before text gets hard to read.</string>
+    <string name="ui_material_you">Phone colors (Material You)</string>
+    <string name="ui_material_you_help">Takes the app colors from your phone wallpaper instead of the design.</string>
+    <string name="ui_show">Show</string>
+    <string name="ui_hide">Hide</string>
+    <string name="ui_no_changes">No changes</string>
+    <string name="ui_preview_banner">Previewing “%1$s”. Save below to keep it.</string>
+    <string name="ui_preview_banner_adjusted">Previewing “%1$s” with adjustments. Save below to keep it.</string>
+    <string name="ui_new_badge">New</string>
+    <string name="ui_hub_colours_subtitle">A color catalog for each design, light and dark</string>
+    <plurals name="ui_catalogue_count">
+        <item quantity="one">Its own catalog, 1 palette</item>
+        <item quantity="other">Its own catalog, %1$d palettes</item>
+    </plurals>
+    <plurals name="ui_hub_designs_subtitle">
+        <item quantity="one">The whole home screen, 1 design</item>
+        <item quantity="other">The whole home screen, %1$d designs</item>
+    </plurals>
 </resources>

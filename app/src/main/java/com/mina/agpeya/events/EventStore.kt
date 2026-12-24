@@ -35,6 +35,7 @@ object EventCodec {
                 put("cancelled", event.cancelled)
                 put("remindersEnabled", joined.remindersEnabled)
                 put("syncedAt", joined.syncedAt)
+                put("hidden", joined.hidden)
             })
         }
     }.toString()
@@ -64,6 +65,7 @@ object EventCodec {
                 ).validate(),
                 remindersEnabled = item.getBoolean("remindersEnabled"),
                 syncedAt = item.getLong("syncedAt"),
+                hidden = item.optBoolean("hidden", false), // absent in gatherings saved by older versions
             )
         }.also { events ->
             require(events.map { it.event.id }.distinct().size == events.size) { "Duplicate event IDs" }

@@ -46,7 +46,8 @@ enum class ReaderFontStyle {
     BOLD_ITALIC,
 }
 
-enum class AppLayoutStyle {
+/** Home-screen layouts. [set] groups them in the picker: 0 = the first designs, 1–10 = the design sets. */
+enum class AppLayoutStyle(val set: Int = 0) {
     GRID,
     TODAY,
     IMMERSIVE,
@@ -55,6 +56,18 @@ enum class AppLayoutStyle {
     MINIMAL,
     DAY_CLOCK,
     GOLD_NIGHT,
+    ICONOSTASIS(1), DAY_PATH(1), MANUSCRIPT(1), SUN_ARC(1),
+    TIME_RING(2), CHANGING_SKY(2), PICTURE_VERSE(2), STAINED_GLASS(2), EAST_COMPASS(2), COPTIC_CROSS(2),
+    DAY_JOURNEY(3), BENTO(3), DAY_NIGHT(3), HOUR_PICTURES(3), POSTER(3), COVERFLOW(3), STORIES(3), FROSTED_GLASS(3),
+    COPTIC_ICON(4), SANCTUARY_LAMPS(4), COPTIC_ARABIC(4), MONASTERY_DOMES(4), CENSER(4), COPTIC_TEXTILE(4),
+    SYNAXARIUM(4), CHURCH_DOME(4),
+    AGPEYA_BOOK(5), CAVE_CHURCH(5), BELL_TOWER(5), COPTIC_NUMERALS(5), PALM_BRANCH(5), HANGING_CHURCH(5),
+    HOLY_FAMILY(5), SANCTUARY_CURTAIN(5),
+    LECTERN(6), THUMB_INDEX(6), SALVATION_EVENTS(6), FULL_SCREEN(6), SEARCH_FIRST(6), PRAYER_MAP(6), QUIET_NIGHT(6),
+    KIDS(7), LARGE_TEXT(7),
+    BETHLEHEM_CAVE(8), KIAHK_NIGHTS(8), CHRISTMAS_TREE(8),
+    SNOW_GLOBE(9), FROSTED_WINDOW(9), SNOW_MODE(9),
+    BETHLEHEM_VILLAGE(10), GREETING_CARD(10), SNOW_STEPS(10), SNOWFLAKE(10),
 }
 
 /** Whether layouts use their light colors, dark colors, or follow the phone's dark mode. */
@@ -100,6 +113,10 @@ data class ReaderFontSettings(
     val themeMode: ThemeMode = ThemeMode.AUTO,
     /** Hours left off the home screen; they stay in the side menu and keep their reminders. */
     val hiddenPrayers: Set<String> = emptySet(),
+    /** Each design's Colours page choice, by [AppLayoutStyle] name. */
+    val designColours: Map<String, DesignColours> = emptyMap(),
+    /** Takes the app colours from the phone's wallpaper (Android 12 and later) instead of the design's. */
+    val materialYou: Boolean = false,
 )
 
 /** Hours shown on the home screen, in prayer order; never empty. */
@@ -222,6 +239,8 @@ class PrayerSettingsRepository(context: Context) {
             preferences[stringPreferencesKey("app_layout_style")] = font.layoutStyle.name
             preferences[stringPreferencesKey("app_theme_mode")] = font.themeMode.name
             preferences[stringPreferencesKey("home_hidden_prayers")] = font.hiddenPrayers.sorted().joinToString("|")
+            preferences[stringPreferencesKey("design_colours")] = encodeDesignColours(font.designColours)
+            preferences[booleanPreferencesKey("material_you")] = font.materialYou
             val shadowKey = intPreferencesKey("reader_shadow_color")
             if (font.shadowColor == null) preferences.remove(shadowKey)
             else preferences[shadowKey] = font.shadowColor
@@ -320,6 +339,8 @@ class PrayerSettingsRepository(context: Context) {
                     .coerceIn(0.5f, 2f),
             hiddenPrayers = preferences[stringPreferencesKey("home_hidden_prayers")]
                 ?.split('|')?.filter(PrayerCatalog::isCanonical)?.toSet().orEmpty(),
+            designColours = decodeDesignColours(preferences[stringPreferencesKey("design_colours")]),
+            materialYou = preferences[booleanPreferencesKey("material_you")] ?: false,
         ).let { font ->
             val stored = preferences[stringPreferencesKey("app_theme_mode")]
                 ?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
