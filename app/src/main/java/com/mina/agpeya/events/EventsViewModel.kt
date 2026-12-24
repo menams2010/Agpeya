@@ -21,6 +21,14 @@ data class EventDraft(
     val prayerReminders: Boolean,
 )
 
+/** An invitation on its way in: what was pasted or opened, then the gathering it leads to. */
+data class JoinState(
+    val text: String = "",
+    val event: PrayerEvent? = null,
+    val syncedAt: Long = 0,
+    val error: String? = null,
+)
+
 class EventsViewModel(application: Application) : AndroidViewModel(application) {
     private val store = EventStore(application)
     private val cloud = EventCloud(application)
@@ -38,6 +46,12 @@ class EventsViewModel(application: Application) : AndroidViewModel(application) 
     val message = _message.asStateFlow()
     private val _userId = MutableStateFlow(cloud.currentUserId)
     val userId = _userId.asStateFlow()
+    private val _join = MutableStateFlow<JoinState?>(null)
+    /** Null while no invitation is being joined. */
+    val join = _join.asStateFlow()
+    private val _found = MutableStateFlow<String?>(null)
+    /** A gathering to show because the invitation led to one that is already joined. */
+    val found = _found.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -77,10 +91,12 @@ class EventsViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private suspend fun report(error: Exception) {
+    private suspend fun report(error: Exception) { _message.value = describe(error) }
+
+    private suspend fun describe(error: Exception): String {
         if (error is CancellationException) throw error
         Log.e("PrayerEvents", "Prayer event operation failed", error)
-        _message.value = when (error) {
+        return when (error) {
             is FirebaseNetworkException -> text(R.string.events_network_error)
             is EventApiException -> when (error.status) {
                 401 -> text(R.string.events_auth_error)
@@ -160,18 +176,58 @@ class EventsViewModel(application: Application) : AndroidViewModel(application) 
         onSaved()
     }
 
-    fun join(code: String, onJoined: () -> Unit) = action {
-        val id = PrayerEvent.invitationCode(code)
-        val local = store.current()
-        if (local.any { it.event.id == id }) throw EventValidationException(R.string.events_already_joined)
-        if (local.activeCount() >= MAX_EVENTS) throw EventValidationException(R.string.events_max_events)
+    fun startJoin() { _join.value = JoinState() }
+    fun closeJoin() { _join.value = null }
+    fun editInvitation(text: String) { _join.value = JoinState(text) }
+    fun clearFound() { _found.value = null }
+
+    /** An invitation link opened the app. */
+    fun openInvitation(text: String) {
+        _join.value = JoinState(text)
+        findInvitation()
+    }
+
+    /** Errors stay beside the invitation, which is kept for another try. */
+    private fun joinAction(block: suspend (JoinState) -> Unit) = action {
+        val state = _join.value ?: return@action
+        try {
+            block(state)
+        } catch (error: Exception) {
+            val message = describe(error)
+            _join.value = _join.value?.copy(error = message)
+        }
+    }
+
+    private suspend fun requireRoom(): List<JoinedEvent> = store.current().also {
+        if (it.activeCount() >= MAX_EVENTS) throw EventValidationException(R.string.events_max_events)
+    }
+
+    private fun PrayerEvent.requireJoinable() {
+        if (cancelled || endsAt <= System.currentTimeMillis()) throw EventValidationException(R.string.events_ended_or_cancelled)
+    }
+
+    fun findInvitation() = joinAction { state ->
+        val id = invitationCodeIn(state.text)
+        if (store.current().any { it.event.id == id }) {
+            _message.value = text(R.string.events_already_joined)
+            _found.value = id
+            _join.value = null
+            return@joinAction
+        }
+        requireRoom()
         _userId.value = cloud.authenticate()
         val event = cloud.fetch(id) ?: throw EventStateException(R.string.events_not_found)
-        if (event.cancelled || event.endsAt <= System.currentTimeMillis())
-            throw EventValidationException(R.string.events_ended_or_cancelled)
-        saveLocal(JoinedEvent(event, syncedAt = System.currentTimeMillis()))
+        event.requireJoinable()
+        _join.value = JoinState(state.text, event, System.currentTimeMillis())
+    }
+
+    fun joinFound() = joinAction { state ->
+        val event = state.event ?: return@joinAction
+        event.requireJoinable()
+        requireRoom()
+        saveLocal(JoinedEvent(event, syncedAt = state.syncedAt))
+        _join.value = null
         _message.value = text(R.string.events_joined)
-        onJoined()
     }
 
     fun setReminders(joined: JoinedEvent, enabled: Boolean) = action {

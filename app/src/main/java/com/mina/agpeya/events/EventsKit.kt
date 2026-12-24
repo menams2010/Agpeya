@@ -38,6 +38,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.mina.agpeya.LayoutSpacing
+import com.mina.agpeya.prayerTitle
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.ui.geometry.Offset
 import com.mina.agpeya.R
 import com.mina.agpeya.data.ReaderFontSettings
 import com.mina.agpeya.readerTextShadow
@@ -124,6 +132,49 @@ internal fun EventOutlinedButton(
     content = content,
 )
 
+/** The one step that matters most on a page, in the accent colour. */
+@Composable
+internal fun EventPrimaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) = Button(onClick = onClick, modifier = modifier.heightIn(min = 48.dp), enabled = enabled, content = content)
+
+/** The prayers in order, each with its time and a dot, joined by a line. */
+@Composable
+internal fun EventPrayerSteps(event: PrayerEvent, prayers: List<EventPrayer>, fontSettings: ReaderFontSettings, context: Context) {
+    val color = MaterialTheme.colorScheme.primary
+    Column(Modifier.fillMaxWidth()) {
+        prayers.forEachIndexed { index, prayer ->
+            val at = event.startOf(prayer)
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                EventReadingText(
+                    formatEventClock(at, context), fontSettings, heading = true, onCard = true,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Canvas(Modifier.width(10.dp).fillMaxHeight()) {
+                    val middle = Offset(size.width / 2, size.height / 2)
+                    if (index > 0) drawLine(color, Offset(middle.x, 0f), middle, 2.dp.toPx())
+                    if (index < prayers.lastIndex) drawLine(color, middle, Offset(middle.x, size.height), 2.dp.toPx())
+                    drawCircle(color, size.width / 2, middle)
+                }
+                Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                    EventReadingText(prayerTitle(prayer.key), fontSettings, onCard = true)
+                    if (calendarDaysBetween(event.startsAt, at) > 0) EventReadingText(
+                        formatEventDay(at, context, "EEEE"), fontSettings, onCard = true,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 internal fun EventSwitchRow(text: String, checked: Boolean, enabled: Boolean, fontSettings: ReaderFontSettings, onChange: (Boolean) -> Unit) {
     Row(
@@ -184,10 +235,19 @@ internal fun calendarDaysBetween(from: Long, to: Long): Int {
 }
 
 @Composable
-internal fun eventDayText(time: Long, now: Long): String = when (calendarDaysBetween(now, time)) {
+internal fun eventDayText(time: Long, now: Long, otherDays: String = "EEEEdMMMM"): String = when (calendarDaysBetween(now, time)) {
     0 -> stringResource(R.string.events_today)
     1 -> stringResource(R.string.events_tomorrow)
-    else -> formatEventDay(time, LocalContext.current)
+    else -> formatEventDay(time, LocalContext.current, otherDays)
+}
+
+/** «Today · 21:00 – 22:00». */
+@Composable
+internal fun eventRangeText(event: PrayerEvent, now: Long): String {
+    val context = LocalContext.current
+    return eventDayText(event.startsAt, now) + " · " + stringResource(
+        R.string.events_time_range, formatEventClock(event.startsAt, context), formatEventClockFrom(event.endsAt, event.startsAt, context),
+    )
 }
 
 /** «in 2 hours», or null once it has started. */

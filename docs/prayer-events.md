@@ -1,7 +1,8 @@
 # Private prayer events (Cloudflare Free)
 
 The Prayer Events tab supports creating and editing a scheduled event with one
-to nine prayers, joining with a 32-character invitation code, sharing codes with
+to nine prayers, joining with an invitation link, QR picture or 32-character code,
+sharing invitations with
 Android's share sheet, local reminder opt-out, leaving, and host cancellation.
 Prayer buttons open the existing reader. This is shared scheduling, not live
 audio/video or attendance tracking. Joining is stored on the participant's
@@ -142,6 +143,42 @@ they do not guarantee uninterrupted service if this Worker shares its account
 with other workloads or a free quota is exhausted. This design adds a shared
 limit for this app and explicit data-size ceilings; no client-side architecture
 can reserve capacity against unrelated account usage.
+
+## Invitation links
+
+An invitation is `https://agpeya1988.web.app/join#CODE`. The QR picture holds the
+same link. The code follows `#`, so browsers never send it to the website. The
+app shows the gathering first and joins only when the user confirms. The join
+field also accepts the link, the code, or the whole shared message.
+
+The host is set once, as `invitationHost` in `app/build.gradle.kts`; the page
+`hosting/join.html` repeats it in its script. The Content-Security-Policy in
+`firebase.json` allows that one script by its SHA-256 hash, and a unit test fails
+when the two differ.
+
+**Publish the website before releasing an app version that shares links.** Until
+then the links lead to a missing page.
+
+1. In Play Console, open the app signing page and copy the **SHA-256
+   certificate fingerprint of the app signing key** (not the upload key).
+2. Create `hosting/.well-known/assetlinks.json`:
+
+   ```json
+   [{
+     "relation": ["delegate_permission/common.handle_all_urls"],
+     "target": {
+       "namespace": "android_app",
+       "package_name": "com.mina.agpeya",
+       "sha256_cert_fingerprints": ["APP_SIGNING_KEY_SHA256"]
+     }
+   }]
+   ```
+
+3. Deploy with `firebase deploy --only hosting`, then open
+   `https://agpeya1988.web.app/.well-known/assetlinks.json` to check it.
+
+Without a verified `assetlinks.json`, Android 12 and later open the link in the
+browser instead of the app.
 
 ## Alerts and synchronization
 

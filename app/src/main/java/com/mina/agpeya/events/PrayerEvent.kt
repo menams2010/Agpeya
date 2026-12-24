@@ -78,6 +78,17 @@ internal fun List<PrayerEvent>.nextAfter(now: Long): PrayerEvent? =
 /** The prayer being prayed at [now]: the last one that has started. */
 internal fun PrayerEvent.prayerAt(now: Long): EventPrayer = prayers.lastOrNull { startOf(it) <= now } ?: prayers.first()
 
+/** How much of each prayer has passed at [now], from 0 to 1; the last one runs to the end of the gathering. */
+internal fun PrayerEvent.progressAt(now: Long): List<Float> = prayers.mapIndexed { index, prayer ->
+    val start = startOf(prayer)
+    val end = prayers.getOrNull(index + 1)?.let(::startOf) ?: endsAt
+    when {
+        now >= end -> 1f
+        now <= start -> 0f
+        else -> (now - start).toFloat() / (end - start)
+    }
+}
+
 /** The first prayer that starts after [now], or null. */
 internal fun PrayerEvent.prayerAfter(now: Long): EventPrayer? = prayers.firstOrNull { startOf(it) > now }
 

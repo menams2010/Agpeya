@@ -5,11 +5,14 @@ import com.mina.agpeya.events.EventPrayer
 import com.mina.agpeya.events.JoinedEvent
 import com.mina.agpeya.events.PrayerEvent
 import com.mina.agpeya.events.adding
+import com.mina.agpeya.events.invitationCodeIn
+import com.mina.agpeya.events.invitationLink
 import com.mina.agpeya.events.liveAt
 import com.mina.agpeya.events.nextAfter
 import com.mina.agpeya.events.offsetUntil
 import com.mina.agpeya.events.prayerAfter
 import com.mina.agpeya.events.prayerAt
+import com.mina.agpeya.events.progressAt
 import com.mina.agpeya.events.removing
 import com.mina.agpeya.events.shownOnHome
 import com.mina.agpeya.events.prayerEventFromCloudFields
@@ -89,6 +92,41 @@ class PrayerEventTest {
         listOf("", "a".repeat(31), "z".repeat(32), "https://example.com/${event.id}").forEach {
             assertThrows(IllegalArgumentException::class.java) { PrayerEvent.invitationCode(it) }
         }
+    }
+
+    @Test
+    fun invitationsAreFoundInTheLinkTheCodeAndTheWholeMessage() {
+        val code = "0123456789abcdef".repeat(2)
+        val link = invitationLink("example.com", code)
+        assertEquals("https://example.com/join#$code", link)
+        listOf(code, " ${code.uppercase()}\n", link, "Vespers\nOpen:\n$link\n\nor paste the code:\n$code").forEach {
+            assertEquals(code, invitationCodeIn(it))
+        }
+        listOf("", code.dropLast(1), code + "0", "https://example.com/join", "$code ${"a".repeat(32)}").forEach {
+            assertThrows(IllegalArgumentException::class.java) { invitationCodeIn(it) }
+        }
+    }
+
+    @Test
+    fun progressFollowsEachPrayerToTheEndOfTheGathering() {
+        val minute = 60_000L
+        assertEquals(listOf(0f, 0f), event.progressAt(event.startsAt - minute))
+        assertEquals(listOf(0.5f, 0f), event.progressAt(event.startsAt + 15 * minute))
+        assertEquals(listOf(1f, 0.5f), event.progressAt(event.startsAt + 45 * minute))
+        assertEquals(listOf(1f, 1f), event.progressAt(event.endsAt))
+        val together = event.copy(prayers = event.prayers.map { it.copy(offsetMinutes = 0) })
+        assertEquals(listOf(1f, 0f), together.progressAt(event.startsAt))
+    }
+
+    /** The website allows only this exact script, so a change to it must change firebase.json too. */
+    @Test
+    fun invitationPageScriptIsTheOneTheWebsiteAllows() {
+        val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "firebase.json").isFile }
+        val script = java.io.File(root, "hosting/join.html").readText().substringAfter("<script>").substringBefore("</script>")
+        val hash = java.util.Base64.getEncoder().encodeToString(
+            java.security.MessageDigest.getInstance("SHA-256").digest(script.toByteArray()),
+        )
+        assertTrue(java.io.File(root, "firebase.json").readText().contains("script-src 'sha256-$hash'"))
     }
 
     @Test

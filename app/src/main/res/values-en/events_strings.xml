@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="events_title">Prayer gatherings</string>
-    <string name="events_intro">Pray together at the same time. The invitation is private to those with the code and does not include audio or video calls.</string>
+    <string name="events_intro">Pray together at the same time. The invitation is private to those who receive it and does not include audio or video calls.</string>
     <string name="events_sync_info">Changes and cancellations arrive when you open the app or refresh. Saved reminders work offline.</string>
     <string name="events_quota_info">To protect the free quota: automatic refresh every %1$s, manual refresh every %2$s, and daily limits per device. These limits do not guarantee the entire project quota.</string>
     <string name="events_paused">Gathering sharing is paused for now. Saved reminders continue to work.</string>
@@ -11,11 +11,9 @@
     <string name="events_exact_alarm_warning">Without exact alarm permission, reminders may be delayed. Battery restrictions may also affect their timing.</string>
     <string name="events_allow_exact_alarms">Allow exact alarms</string>
     <string name="events_create">Create gathering</string>
-    <string name="events_join_by_code">Join with code</string>
+    <string name="events_join_by_invitation">Join by invitation</string>
     <string name="events_refresh">Refresh gatherings</string>
     <string name="events_empty">No gatherings yet</string>
-    <string name="events_status_cancelled">Gathering cancelled</string>
-    <string name="events_status_ended">Gathering ended</string>
     <string name="events_status_host">You are the organizer</string>
     <string name="events_status_joined">You are a participant</string>
     <string name="events_no_start_reminder">No reminder for the start</string>
@@ -29,7 +27,7 @@
     <string name="events_last_sync">Last synced: %1$s</string>
     <string name="events_enable_device_reminders">Enable reminders on this device</string>
     <string name="events_hide_from_home">Hide from the home screen for now</string>
-    <string name="events_share_template">%1$s\n%2$s (%3$s)\nIn the Agpeyaty app, open Prayer gatherings and choose Join with code:\n%4$s</string>
+    <string name="events_share_template">%1$s\n%2$s\n\nOpen the link to join:\n%3$s\n\nOr in the Agpeyaty app, open Prayer gatherings, choose Join by invitation and paste the code:\n%4$s</string>
     <string name="events_share_chooser">Share prayer invitation</string>
     <string name="events_edit">Edit gathering</string>
     <string name="events_cancel_for_all">Cancel gathering for everyone</string>
@@ -37,7 +35,7 @@
     <string name="events_leave">Leave gathering</string>
     <string name="events_identity_info">Your anonymous identity is tied to this installation. Clearing app data may prevent organizers from managing their gatherings.</string>
     <string name="events_join_title">Join a gathering</string>
-    <string name="events_join_info">Paste only the invitation code. Joining saves the gathering and its reminders on this device without publishing your name.</string>
+    <string name="events_join_info">Paste the invitation link or code. You will see the gathering before you join it.</string>
     <string name="events_invitation_code">Invitation code</string>
     <string name="events_join">Join</string>
     <string name="events_back">Back</string>
@@ -45,7 +43,7 @@
     <string name="events_cancel_info">Participants receive the cancellation only when they sync. If the gathering is soon, also notify them through the invitation channel.</string>
     <string name="events_cancel">Cancel gathering</string>
     <string name="events_remove_title">Remove gathering from this device?</string>
-    <string name="events_remove_info">Its reminders will stop on this device only. The gathering will not be cancelled for others. Keep the invitation code to rejoin.</string>
+    <string name="events_remove_info">Its reminders will stop on this device only. The gathering will not be cancelled for others. Keep the invitation to rejoin.</string>
     <string name="events_remove">Remove</string>
     <string name="events_create_title">Create prayer gathering</string>
     <string name="events_event_title">Gathering title</string>
@@ -73,7 +71,7 @@
     <string name="events_invalid_prayer_order">Put the prayer times in order: each prayer starts with the one before it or after it.</string>
     <string name="events_first_prayer_zero">The first prayer starts with the gathering.</string>
     <string name="events_invalid_reminder">Invalid reminder time.</string>
-    <string name="events_invalid_invitation">Enter the 32-character invitation code.</string>
+    <string name="events_invalid_invitation">Paste the whole invitation link, or its 32-character code.</string>
     <string name="events_invalid_prayer_data">Invalid gathering prayer data.</string>
     <string name="events_invalid_offset">Invalid prayer time.</string>
     <string name="events_quota_paused">The service paused synchronization after reaching the shared daily limit. Try after midnight UTC. Saved reminders continue to work.</string>
@@ -84,7 +82,7 @@
     <string name="events_network_error">Could not connect. Check your internet connection and try again.</string>
     <string name="events_auth_error">Could not verify the account. Check your internet connection and try again.</string>
     <string name="events_forbidden">You do not have permission to manage this gathering.</string>
-    <string name="events_not_found">Gathering not found. Check the invitation code.</string>
+    <string name="events_not_found">Gathering not found. Check the invitation.</string>
     <string name="events_conflict">The gathering changed since the last sync. Refresh and try again.</string>
     <string name="events_storage_full">The free storage capacity for gatherings is full.</string>
     <string name="events_shared_quota">The shared daily gathering limit has been reached. The service will return after midnight UTC.</string>
@@ -96,7 +94,7 @@
     <string name="events_future_start">Choose a time in the future.</string>
     <string name="events_max_events">The maximum is 20 gatherings. Remove an old gathering first.</string>
     <string name="events_host_edit_only">Only the organizer can edit the gathering.</string>
-    <string name="events_saved">Gathering saved. Share the invitation code with participants.</string>
+    <string name="events_saved">Gathering saved. Share the invitation with participants.</string>
     <string name="events_already_joined">You have already joined this gathering.</string>
     <string name="events_ended_or_cancelled">The gathering has ended or been cancelled.</string>
     <string name="events_joined">Joined and saved reminders on this device.</string>
@@ -105,7 +103,6 @@
     <string name="events_empty_info">Set a time and pray together, each from your own place.</string>
     <string name="events_about">About prayer gatherings</string>
     <string name="events_live">Gathering now</string>
-    <string name="events_upcoming">Upcoming</string>
     <string name="events_past">Past (%1$d)</string>
     <string name="events_show_past">Show past gatherings</string>
     <string name="events_hide_past">Hide past gatherings</string>
@@ -143,4 +140,29 @@
         <item quantity="one">in %1$d day</item>
         <item quantity="other">in %1$d days</item>
     </plurals>
+    <string name="events_when_zone">%1$s · %2$s, %3$s time</string>
+    <string name="events_invite">Invite</string>
+    <string name="events_details">Details</string>
+    <string name="events_invite_title">Gathering invitation</string>
+    <string name="events_qr_info">Point a phone camera at the square to join</string>
+    <string name="events_qr_description">QR code of the invitation</string>
+    <string name="events_share_link">Share link</string>
+    <string name="events_share_qr">Share QR picture</string>
+    <string name="events_share_qr_error">Could not prepare the picture. Try again or share the link.</string>
+    <string name="events_copy">Copy</string>
+    <string name="events_copied">Copied</string>
+    <string name="events_invite_info">Anyone with the invitation can join and share it.</string>
+    <string name="events_invitation">Invitation link or code</string>
+    <string name="events_find">Show gathering</string>
+    <string name="events_finding">Searching…</string>
+    <string name="events_your_time">In your device time</string>
+    <string name="events_join_saved_info">The gathering and its reminders are saved on this device without publishing your name.</string>
+    <string name="events_picture_heading">Invitation to a prayer gathering</string>
+    <string name="events_picture_info">Scan the square with a phone camera, or type the code in the Agpeyaty app</string>
+    <plurals name="events_more_prayers">
+        <item quantity="one">and %1$d more prayer</item>
+        <item quantity="other">and %1$d more prayers</item>
+    </plurals>
+    <string name="events_status_cancelled">Gathering cancelled</string>
+    <string name="events_status_ended">Gathering ended</string>
 </resources>

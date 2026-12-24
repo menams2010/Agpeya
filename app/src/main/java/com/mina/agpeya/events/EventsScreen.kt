@@ -7,7 +7,16 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,12 +34,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,7 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -70,19 +77,27 @@ fun EventsScreen(
     fontSettings: ReaderFontSettings,
 ) {
     val context = LocalContext.current
-    val resources = LocalResources.current
     val events by viewModel.events.collectAsState()
     val busy by viewModel.busy.collectAsState()
     val uid by viewModel.userId.collectAsState()
+    val join by viewModel.join.collectAsState()
+    val found by viewModel.found.collectAsState()
     val now = rememberNow()
     var editing by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
-    var joining by rememberSaveable { mutableStateOf(false) }
-    var code by rememberSaveable { mutableStateOf("") }
+    var inviteId by rememberSaveable { mutableStateOf<String?>(null) }
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
     var cancelId by rememberSaveable { mutableStateOf<String?>(null) }
     var removeId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(found) {
+        found?.let {
+            editing = false
+            openId = it
+            viewModel.clearFound()
+        }
+    }
 
     // Kept here so the list comes back as it was left after a gathering or the form is closed.
     val listState = rememberLazyListState()
@@ -101,18 +116,6 @@ fun EventsScreen(
         return
     }
 
-    val share = { event: PrayerEvent ->
-        context.startActivity(Intent.createChooser(
-            Intent(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, event.title)
-                .putExtra(
-                    Intent.EXTRA_TEXT,
-                    resources.getString(R.string.events_share_template, event.title,
-                        formatEventTime(event.startsAt, context), TimeZone.getDefault().id, event.id),
-                ),
-            resources.getString(R.string.events_share_chooser),
-        ))
-    }
     val opened = events.firstOrNull { it.event.id == openId }
     BackHandler(enabled = opened != null) { openId = null }
     if (opened != null) {
@@ -124,7 +127,7 @@ fun EventsScreen(
             fontSettings = fontSettings,
             onBack = { openId = null },
             onOpenPrayer = onOpenPrayer,
-            onShare = { share(opened.event) },
+            onShare = { inviteId = opened.event.id },
             onEdit = { editingId = opened.event.id; editing = true },
             onReminders = { viewModel.setReminders(opened, it) },
             onHidden = { viewModel.setHidden(opened, it) },
@@ -143,37 +146,17 @@ fun EventsScreen(
             pastOpen = pastOpen,
             onPastOpen = { pastOpen = it },
             onCreate = { editingId = null; editing = true },
-            onJoin = { joining = true },
+            onJoin = viewModel::startJoin,
             onAbout = { aboutOpen = true },
             onOpen = { openId = it.event.id },
             onOpenPrayer = onOpenPrayer,
-            onShare = share,
+            onShare = { inviteId = it.id },
         )
     }
 
     if (aboutOpen) AboutGatheringsDialog(viewModel) { aboutOpen = false }
-    if (joining) MessageDialog(
-        onDismissRequest = { if (!busy) joining = false },
-        title = { Text(stringResource(R.string.events_join_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
-                Text(stringResource(R.string.events_join_info))
-                OutlinedTextField(
-                    value = code, onValueChange = { code = it }, singleLine = true,
-                    enabled = !busy, label = { Text(stringResource(R.string.events_invitation_code)) },
-                    textStyle = MaterialTheme.typography.bodyLarge,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = !busy && code.isNotBlank(), onClick = {
-                viewModel.join(code) { joining = false; code = "" }
-            }) { Text(stringResource(R.string.events_join)) }
-        },
-        dismissButton = {
-            TextButton(enabled = !busy, onClick = { joining = false }) { Text(stringResource(R.string.events_back)) }
-        },
-    )
+    join?.let { JoinInvitation(it, now, busy, fontSettings, viewModel) }
+    events.firstOrNull { it.event.id == inviteId }?.let { InviteSheet(it.event, now, fontSettings) { inviteId = null } }
     val cancelling = events.firstOrNull { it.event.id == cancelId }
     if (cancelling != null) MessageDialog(
         onDismissRequest = { cancelId = null },
@@ -221,21 +204,23 @@ private fun EventList(
     val (coming, past) = remember(events, now) {
         events.sortedBy { it.event.startsAt }.partition { !it.event.cancelled && it.event.endsAt > now }
     }
+    val createLabel = @Composable {
+        Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(stringResource(R.string.events_create), Modifier.padding(start = LayoutSpacing.Text), maxLines = 1)
+    }
+    val joinButton = @Composable { modifier: Modifier ->
+        EventOutlinedButton(enabled = viewModel.available && !busy, onClick = onJoin, modifier = modifier) {
+            Text(stringResource(R.string.events_join_by_invitation), maxLines = 1)
+        }
+    }
     val actions = @Composable {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
             AppButton(
                 enabled = viewModel.available && !busy,
                 onClick = onCreate,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(stringResource(R.string.events_create), Modifier.padding(start = LayoutSpacing.Text), maxLines = 1)
-            }
-            EventOutlinedButton(
-                enabled = viewModel.available && !busy,
-                onClick = onJoin,
-                modifier = Modifier.weight(1f),
-            ) { Text(stringResource(R.string.events_join_by_code), maxLines = 1) }
+            ) { createLabel() }
+            joinButton(Modifier.weight(1f))
         }
     }
     LazyColumn(
@@ -285,17 +270,20 @@ private fun EventList(
                     stringResource(R.string.events_empty_info), fontSettings,
                     style = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
                 )
-                actions()
+                EventPrimaryButton(
+                    enabled = viewModel.available && !busy, onClick = onCreate, modifier = Modifier.fillMaxWidth(),
+                ) { createLabel() }
+                joinButton(Modifier.fillMaxWidth())
             }
         } else {
-            item { actions() }
+            // A gathering that is on now comes before everything else.
+            val live = coming.first().event.startsAt <= now
+            if (!live) item(key = "actions") { actions() }
             item(key = coming.first().event.id) {
                 FeaturedEvent(coming.first(), uid == coming.first().event.hostId, now, fontSettings, onOpen, onOpenPrayer, onShare)
             }
-            if (coming.size > 1) {
-                item { EventReadingText(stringResource(R.string.events_upcoming), fontSettings, heading = true) }
-                items(coming.drop(1), key = { it.event.id }) { EventRow(it, uid == it.event.hostId, now, fontSettings, onOpen) }
-            }
+            if (live) item(key = "actions") { actions() }
+            items(coming.drop(1), key = { it.event.id }) { EventRow(it, uid == it.event.hostId, now, fontSettings, onOpen) }
         }
         if (past.isNotEmpty()) {
             item {
@@ -335,78 +323,109 @@ private fun FeaturedEvent(
     val event = joined.event
     val live = event.startsAt <= now
     val prayer = event.prayerAt(now)
-    Card(onClick = { onOpen(joined) }, modifier = Modifier.fillMaxWidth()) {
+    Card(
+        onClick = { onOpen(joined) },
+        modifier = Modifier.fillMaxWidth(),
+        border = if (live) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+    ) {
         Column(Modifier.padding(LayoutSpacing.CardPadding), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
             Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
                     EventBadge(eventStartsIn(event.startsAt, now) ?: stringResource(R.string.events_live), filled = live)
                     EventReadingText(event.title, fontSettings, heading = true, onCard = true, style = MaterialTheme.typography.titleLarge)
+                    EventReadingText(eventRangeText(event, now), fontSettings, onCard = true)
                     EventReadingText(
-                        eventDayText(event.startsAt, now) + " · " + stringResource(
-                            R.string.events_time_range, formatEventClock(event.startsAt, context), formatEventClockFrom(event.endsAt, event.startsAt, context),
-                        ),
-                        fontSettings, onCard = true,
-                    )
-                    EventReadingText(
-                        pluralStringResource(R.plurals.events_prayer_count, event.prayers.size, event.prayers.size) + " · " +
-                            stringResource(if (host) R.string.events_status_host else R.string.events_status_joined),
+                        stringResource(if (host) R.string.events_status_host else R.string.events_status_joined),
                         fontSettings, onCard = true, style = MaterialTheme.typography.bodyMedium,
                     )
                 }
                 HourArt(prayer.key, Modifier.size(96.dp), MaterialTheme.shapes.medium)
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    EventReadingText(prayerTitle(prayer.key), fontSettings, heading = true, onCard = true)
-                    event.prayerAfter(maxOf(now, event.startsAt))?.let {
-                        EventReadingText(
-                            stringResource(R.string.events_next_prayer, prayerTitle(it.key), formatEventClockFrom(event.startOf(it), maxOf(now, event.startsAt), context)),
-                            fontSettings, onCard = true, style = MaterialTheme.typography.bodyMedium,
-                        )
+            if (live) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
+                    event.progressAt(now).forEach { passed ->
+                        Box(
+                            Modifier.weight(1f).height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant),
+                        ) { Box(Modifier.fillMaxWidth(passed).fillMaxHeight().background(MaterialTheme.colorScheme.primary)) }
                     }
                 }
-                AppButton(
-                    onClick = { if (live) onOpenPrayer(prayer.key) else onShare(event) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(stringResource(if (live) R.string.ui_pray_now else R.string.events_share), maxLines = 1) }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        EventReadingText(prayerTitle(prayer.key), fontSettings, heading = true, onCard = true)
+                        event.prayerAfter(now)?.let {
+                            EventReadingText(
+                                stringResource(R.string.events_next_prayer, prayerTitle(it.key), formatEventClockFrom(event.startOf(it), now, context)),
+                                fontSettings, onCard = true, style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                    EventPrimaryButton(onClick = { onOpenPrayer(prayer.key) }) {
+                        Text(stringResource(R.string.ui_pray_now), maxLines = 1)
+                    }
+                }
+            } else {
+                EventPrayerSteps(event, event.prayers.take(SHOWN_PRAYERS), fontSettings, context)
+                val more = event.prayers.size - SHOWN_PRAYERS
+                if (more > 0) EventReadingText(
+                    pluralStringResource(R.plurals.events_more_prayers, more, more), fontSettings, onCard = true,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
+                    EventPrimaryButton(onClick = { onShare(event) }, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.events_invite), maxLines = 1)
+                    }
+                    EventOutlinedButton(onClick = { onOpen(joined) }) {
+                        Text(stringResource(R.string.events_details), maxLines = 1)
+                    }
+                }
             }
         }
     }
 }
 
+/** How many prayers the nearest gathering lists before the rest are left to its own page. */
+private const val SHOWN_PRAYERS = 3
+
 @Composable
 private fun EventRow(joined: JoinedEvent, host: Boolean, now: Long, fontSettings: ReaderFontSettings, onOpen: (JoinedEvent) -> Unit) {
     val event = joined.event
+    val context = LocalContext.current
     val count = pluralStringResource(R.plurals.events_prayer_count, event.prayers.size, event.prayers.size)
     Card(onClick = { onOpen(joined) }, modifier = Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = LayoutSpacing.CardPadding, vertical = LayoutSpacing.Item),
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+                .padding(horizontal = LayoutSpacing.CardPadding, vertical = LayoutSpacing.Item),
             horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Text), verticalAlignment = Alignment.CenterVertically) {
-                    EventReadingText(event.title, fontSettings, Modifier.weight(1f, fill = false), heading = true, onCard = true)
-                    EventBadge(stringResource(when {
-                        event.cancelled -> R.string.events_cancelled
-                        event.endsAt <= now -> R.string.events_ended
-                        host -> R.string.events_role_host
-                        else -> R.string.events_role_joined
-                    }))
-                }
+            Column(Modifier.widthIn(min = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 EventReadingText(
-                    eventDayText(event.startsAt, now) + " · " + formatEventClock(event.startsAt, LocalContext.current),
-                    fontSettings, onCard = true,
+                    formatEventDay(event.startsAt, context, "d"), fontSettings, heading = true, onCard = true,
+                    style = MaterialTheme.typography.titleLarge,
                 )
                 EventReadingText(
-                    listOfNotNull(count, eventStartsIn(event.startsAt, now).takeUnless { event.cancelled }).joinToString(" · "),
+                    formatEventDay(event.startsAt, context, "MMMM"), fontSettings, onCard = true,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                EventReadingText(event.title, fontSettings, heading = true, onCard = true)
+                EventReadingText(
+                    listOf(eventDayText(event.startsAt, now, "EEEE"), formatEventClock(event.startsAt, context), count).joinToString(" · "),
                     fontSettings, onCard = true, style = MaterialTheme.typography.bodyMedium,
                 )
+                EventBadge(stringResource(when {
+                    event.cancelled -> R.string.events_cancelled
+                    event.endsAt <= now -> R.string.events_ended
+                    event.startsAt <= now -> R.string.events_live
+                    host -> R.string.events_role_host
+                    else -> R.string.events_role_joined
+                }), filled = !event.cancelled && event.startsAt <= now && now < event.endsAt)
             }
             HourArt(event.prayers.first().key, Modifier.size(56.dp), MaterialTheme.shapes.small)
         }

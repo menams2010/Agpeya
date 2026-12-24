@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="events_title">لقاءات الصلاة</string>
-    <string name="events_intro">صلّوا معاً في نفس الموعد. الدعوة خاصة بمن يملك الرمز، ولا تتضمن اتصالاً صوتياً أو مرئياً.</string>
+    <string name="events_intro">صلّوا معاً في نفس الموعد. الدعوة خاصة بمن تصله، ولا تتضمن اتصالاً صوتياً أو مرئياً.</string>
     <string name="events_sync_info">تصل التغييرات والإلغاءات عند فتح التطبيق أو التحديث. التنبيهات المحفوظة تعمل دون إنترنت.</string>
     <string name="events_quota_info">لحماية الحصة المجانية: تحديث تلقائي كل %1$s، ويدوي كل %2$s، وحدود يومية لكل جهاز. لا تضمن هذه الحدود حصة المشروع بالكامل.</string>
     <string name="events_paused">مشاركة اللقاءات متوقفة مؤقتاً. التنبيهات المحفوظة مستمرة.</string>
@@ -11,11 +11,9 @@
     <string name="events_exact_alarm_warning">بدون إذن المنبهات الدقيقة قد يتأخر التذكير. وقد تؤثر قيود البطارية في موعده.</string>
     <string name="events_allow_exact_alarms">السماح بالمنبهات الدقيقة</string>
     <string name="events_create">إنشاء لقاء</string>
-    <string name="events_join_by_code">انضمام برمز</string>
+    <string name="events_join_by_invitation">الانضمام بدعوة</string>
     <string name="events_refresh">تحديث اللقاءات</string>
     <string name="events_empty">لا توجد لقاءات بعد</string>
-    <string name="events_status_cancelled">تم إلغاء اللقاء</string>
-    <string name="events_status_ended">انتهى اللقاء</string>
     <string name="events_status_host">أنت منظم اللقاء</string>
     <string name="events_status_joined">أنت مشترك</string>
     <string name="events_no_start_reminder">بدون تذكير لبداية اللقاء</string>
@@ -33,7 +31,7 @@
     <string name="events_last_sync">آخر مزامنة: %1$s</string>
     <string name="events_enable_device_reminders">تفعيل التنبيهات على هذا الجهاز</string>
     <string name="events_hide_from_home">إخفاء مؤقتًا من الصفحة الرئيسية</string>
-    <string name="events_share_template">%1$s\n%2$s (%3$s)\nفي تطبيق أجبيتى، افتح لقاءات الصلاة ثم انضمام برمز:\n%4$s</string>
+    <string name="events_share_template">%1$s\n%2$s\n\nللانضمام افتح الرابط:\n%3$s\n\nأو في تطبيق أجبيتى، افتح لقاءات الصلاة ثم الانضمام بدعوة، والصق الرمز:\n%4$s</string>
     <string name="events_share_chooser">مشاركة دعوة الصلاة</string>
     <string name="events_edit">تعديل اللقاء</string>
     <string name="events_cancel_for_all">إلغاء اللقاء للجميع</string>
@@ -41,7 +39,7 @@
     <string name="events_leave">مغادرة اللقاء</string>
     <string name="events_identity_info">الهوية مجهولة ومرتبطة بهذا التثبيت. حذف بيانات التطبيق قد يفقد المنظم صلاحية إدارة لقاءاته.</string>
     <string name="events_join_title">الانضمام إلى لقاء</string>
-    <string name="events_join_info">الصق رمز الدعوة فقط. الانضمام يحفظ اللقاء وتنبيهاته على هذا الجهاز دون نشر اسمك.</string>
+    <string name="events_join_info">الصق رابط الدعوة أو رمزها. سترى اللقاء قبل أن تنضم إليه.</string>
     <string name="events_invitation_code">رمز الدعوة</string>
     <string name="events_join">انضمام</string>
     <string name="events_back">رجوع</string>
@@ -49,7 +47,7 @@
     <string name="events_cancel_info">يصل الإلغاء للمشاركين عند المزامنة فقط. أخبرهم أيضاً عبر وسيلة الدعوة إذا كان الموعد قريباً.</string>
     <string name="events_cancel">إلغاء اللقاء</string>
     <string name="events_remove_title">إزالة اللقاء من الجهاز؟</string>
-    <string name="events_remove_info">ستتوقف تنبيهاته على هذا الجهاز فقط. لن يتم إلغاء اللقاء للآخرين. احتفظ برمز الدعوة للعودة إليه.</string>
+    <string name="events_remove_info">ستتوقف تنبيهاته على هذا الجهاز فقط. لن يتم إلغاء اللقاء للآخرين. احتفظ بالدعوة للعودة إليه.</string>
     <string name="events_remove">إزالة</string>
     <string name="events_create_title">إنشاء لقاء صلاة</string>
     <string name="events_event_title">عنوان اللقاء</string>
@@ -85,7 +83,7 @@
     <string name="events_invalid_prayer_order">رتّب مواعيد الصلوات: كل صلاة في موعد الصلاة التي قبلها أو بعده.</string>
     <string name="events_first_prayer_zero">الصلاة الأولى تبدأ مع اللقاء.</string>
     <string name="events_invalid_reminder">وقت التذكير غير صالح.</string>
-    <string name="events_invalid_invitation">أدخل رمز الدعوة المكون من ٣٢ حرفاً ورقماً.</string>
+    <string name="events_invalid_invitation">الصق رابط الدعوة كاملاً، أو رمزها المكون من ٣٢ حرفاً ورقماً.</string>
     <string name="events_invalid_prayer_data">بيانات صلوات اللقاء غير صالحة.</string>
     <string name="events_invalid_offset">موعد الصلاة غير صالح.</string>
     <string name="events_quota_paused">أوقفت الخدمة المزامنة بعد بلوغ الحد اليومي المشترك. حاول بعد منتصف الليل UTC. التنبيهات المحفوظة مستمرة.</string>
@@ -96,7 +94,7 @@
     <string name="events_network_error">تعذر الاتصال. تحقق من الإنترنت ثم حاول مجدداً.</string>
     <string name="events_auth_error">تعذر التحقق من الحساب. تحقق من الإنترنت ثم أعد المحاولة.</string>
     <string name="events_forbidden">لا تملك صلاحية إدارة هذا اللقاء.</string>
-    <string name="events_not_found">لم يتم العثور على اللقاء. تحقق من رمز الدعوة.</string>
+    <string name="events_not_found">لم يتم العثور على اللقاء. تحقق من الدعوة.</string>
     <string name="events_conflict">تغير اللقاء منذ آخر مزامنة. حدّثه ثم أعد المحاولة.</string>
     <string name="events_storage_full">امتلأت سعة التخزين المجانية للقاءات.</string>
     <string name="events_shared_quota">تم بلوغ الحد اليومي المشترك للقاءات. ستعود الخدمة بعد منتصف الليل UTC.</string>
@@ -108,7 +106,7 @@
     <string name="events_future_start">اختر موعداً في المستقبل.</string>
     <string name="events_max_events">الحد الأقصى ٢٠ لقاء. احذف لقاءً قديماً أولاً.</string>
     <string name="events_host_edit_only">فقط المنظم يمكنه تعديل اللقاء.</string>
-    <string name="events_saved">تم حفظ اللقاء. شارك رمز الدعوة مع المشاركين.</string>
+    <string name="events_saved">تم حفظ اللقاء. شارك الدعوة مع المشاركين.</string>
     <string name="events_already_joined">أنت مشترك بالفعل في هذا اللقاء.</string>
     <string name="events_ended_or_cancelled">انتهى اللقاء أو تم إلغاؤه.</string>
     <string name="events_joined">تم الانضمام وحفظ التنبيهات على هذا الجهاز.</string>
@@ -117,7 +115,6 @@
     <string name="events_empty_info">حدّد موعداً وصلّوا معاً في نفس الوقت، كلٌّ من مكانه.</string>
     <string name="events_about">عن لقاءات الصلاة</string>
     <string name="events_live">لقاء الآن</string>
-    <string name="events_upcoming">القادمة</string>
     <string name="events_past">السابقة (%1$d)</string>
     <string name="events_show_past">إظهار السابقة</string>
     <string name="events_hide_past">إخفاء السابقة</string>
@@ -171,4 +168,33 @@
         <item quantity="many">بعد %1$d يوماً</item>
         <item quantity="other">بعد %1$d يوماً</item>
     </plurals>
+    <string name="events_when_zone">%1$s · %2$s بتوقيت %3$s</string>
+    <string name="events_invite">دعوة المشاركين</string>
+    <string name="events_details">التفاصيل</string>
+    <string name="events_invite_title">دعوة إلى اللقاء</string>
+    <string name="events_qr_info">وجّه كاميرا الهاتف إلى المربع للانضمام</string>
+    <string name="events_qr_description">مربع QR للدعوة</string>
+    <string name="events_share_link">مشاركة الرابط</string>
+    <string name="events_share_qr">مشاركة صورة QR</string>
+    <string name="events_share_qr_error">تعذر تجهيز الصورة. حاول مرة أخرى أو شارك الرابط.</string>
+    <string name="events_copy">نسخ</string>
+    <string name="events_copied">تم النسخ</string>
+    <string name="events_invite_info">كل من لديه الدعوة يمكنه الانضمام ومشاركتها.</string>
+    <string name="events_invitation">رابط الدعوة أو رمزها</string>
+    <string name="events_find">عرض اللقاء</string>
+    <string name="events_finding">جارٍ البحث…</string>
+    <string name="events_your_time">بتوقيت جهازك</string>
+    <string name="events_join_saved_info">يُحفظ اللقاء وتنبيهاته على هذا الجهاز، دون نشر اسمك.</string>
+    <string name="events_picture_heading">دعوة إلى لقاء صلاة</string>
+    <string name="events_picture_info">امسح المربع بكاميرا الهاتف، أو اكتب الرمز في تطبيق أجبيتى</string>
+    <plurals name="events_more_prayers">
+        <item quantity="zero">لا صلوات أخرى</item>
+        <item quantity="one">وصلاة أخرى</item>
+        <item quantity="two">وصلاتان أخريان</item>
+        <item quantity="few">و%1$d صلوات أخرى</item>
+        <item quantity="many">و%1$d صلاة أخرى</item>
+        <item quantity="other">و%1$d صلاة أخرى</item>
+    </plurals>
+    <string name="events_status_cancelled">تم إلغاء اللقاء</string>
+    <string name="events_status_ended">انتهى اللقاء</string>
 </resources>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>دعوة إلى لقاء صلاة - أجبيتي</title>
+  <style>
+    :root { color-scheme: light dark; --page: #f2f6f5; --card: #dfe8e6; --text: #14201e; --accent: #5b3a9e; --on: #fff; }
+    @media (prefers-color-scheme: dark) { :root { --page: #111b1a; --card: #243330; --text: #eef3f1; --accent: #c9b4f5; --on: #000; } }
+    body { font: 1.05rem/1.7 system-ui, sans-serif; color: var(--text); background: var(--page); margin: auto; max-width: 480px; padding: 32px 16px; text-align: center; }
+    h1 { font-size: 1.5rem; line-height: 1.35; }
+    .button { display: block; margin: 12px 0; padding: 12px 20px; border-radius: 24px; border: 1px solid var(--accent); color: var(--text); font-weight: 600; text-decoration: none; }
+    .main { background: var(--accent); color: var(--on); }
+    .card { background: var(--card); border-radius: 18px; padding: 16px; margin: 24px 0; }
+    #code { font: 1.05rem/1.6 ui-monospace, monospace; direction: ltr; white-space: pre; user-select: all; margin: 0; }
+    [lang="en"] { font-size: .95rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>دعوة إلى لقاء صلاة</h1>
+    <p lang="en" dir="ltr">You are invited to a prayer gathering in the Agpeyaty app.</p>
+    <div id="ready" hidden>
+      <a class="button main" id="open" href="#">فتح الدعوة في التطبيق · <span lang="en">Open in the app</span></a>
+      <a class="button" href="https://play.google.com/store/apps/details?id=com.mina.agpeya">تثبيت التطبيق · <span lang="en">Install the app</span></a>
+      <p>بعد التثبيت، افتح رابط الدعوة مرة أخرى.</p>
+      <p lang="en" dir="ltr">After installing, open the invitation link again.</p>
+      <div class="card">
+        <p>أو في التطبيق، افتح لقاءات الصلاة ثم الانضمام بدعوة، والصق الرمز:</p>
+        <p lang="en" dir="ltr">Or in the app, open Prayer gatherings, choose Join by invitation and paste the code:</p>
+        <p id="code"></p>
+      </div>
+    </div>
+    <p id="broken" hidden>رابط الدعوة غير مكتمل. اطلب من المنظم إرساله مرة أخرى.<br><span lang="en">This invitation link is incomplete. Ask the organizer to send it again.</span></p>
+    <noscript><p>انسخ رابط هذه الصفحة والصقه في التطبيق: لقاءات الصلاة ثم الانضمام بدعوة.<br><span lang="en">Copy this page's link and paste it in the app: Prayer gatherings, then Join by invitation.</span></p></noscript>
+  </main>
+  <script>(function(){var c=location.hash.slice(1).toLowerCase(),ok=/^[a-f0-9]{32}$/.test(c),d=document;d.getElementById(ok?'ready':'broken').hidden=false;if(!ok)return;d.getElementById('code').textContent=c.slice(0,16)+'\n'+c.slice(16);d.getElementById('open').href='intent://agpeya1988.web.app/join#'+c+'#Intent;scheme=https;package=com.mina.agpeya;end'})();</script>
+</body>
+</html>

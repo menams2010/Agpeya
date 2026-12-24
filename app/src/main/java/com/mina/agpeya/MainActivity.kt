@@ -168,6 +168,7 @@ import com.mina.agpeya.data.PrayerLanguage
 import com.mina.agpeya.events.EventAlerts
 import com.mina.agpeya.events.EventsScreen
 import com.mina.agpeya.events.EventsViewModel
+import com.mina.agpeya.events.invitationText
 import com.mina.agpeya.events.shownOnHome
 import java.util.Locale
 import kotlinx.coroutines.flow.catch
@@ -203,6 +204,8 @@ class MainActivity : ComponentActivity() {
         com.mina.agpeya.data.PrayerContentSync.schedule(this)
         appUpdates = AppUpdates(this)
         if (savedInstanceState == null) lifecycleScope.launch { appUpdates.check() }
+        val invitation = intent.invitationText(getString(R.string.invitation_host))
+        if (savedInstanceState == null && invitation != null) eventsViewModel.openInvitation(invitation)
         val appReview = AppReview(this)
         lifecycleScope.launch {
             var wasReading = viewModel.reading.value != null
@@ -248,7 +251,7 @@ class MainActivity : ComponentActivity() {
                     viewModel = viewModel,
                     initialPrayerKey = intent.getStringExtra(PrayerNotification.EXTRA_OPEN_PRAYER),
                     eventsViewModel = eventsViewModel,
-                    initialEvents = intent.getBooleanExtra(EventAlerts.EXTRA_OPEN_EVENTS, false),
+                    initialEvents = invitation != null || intent.getBooleanExtra(EventAlerts.EXTRA_OPEN_EVENTS, false),
                     fontUnavailable = fontUnavailable,
                 )
                 AppUpdatePrompt(appUpdates)

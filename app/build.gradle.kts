@@ -103,6 +103,11 @@ android {
         versionCode = productVersionCode
         versionName = productVersionName
 
+        // The website that opens invitation links; see "Invitation links" in docs/prayer-events.md.
+        val invitationHost = "agpeya1988.web.app"
+        manifestPlaceholders["invitationHost"] = invitationHost
+        resValue("string", "invitation_host", invitationHost)
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         listOf("project_id", "application_id", "api_key", "backend_url").forEach { key ->
             val value = eventFirebaseProperties.getProperty(key, "")
@@ -214,6 +219,7 @@ dependencies {
     implementation(libs.play.app.update)
     implementation(libs.play.review)
     implementation(libs.glance.appwidget)
+    implementation(libs.zxing.core)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.config)
