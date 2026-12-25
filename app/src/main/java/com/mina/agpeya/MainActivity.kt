@@ -726,14 +726,6 @@ private fun AgpeyaApp(
                     }
                 }
                 }
-                // TEMPORARY: the layout review panel (LayoutReviewPanel.kt), floating over the whole screen.
-                if (selectedTab == 0 && reading == null && drawerState.isClosed && sectionsDrawerState.isClosed) {
-                    LayoutReviewPanel(
-                        current = readerFontSettings.layoutStyle,
-                        onShow = { viewModel.reviewLayout(it, systemDark) },
-                        modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().imePadding(),
-                    )
-                }
               }
     }
 }

@@ -43,8 +43,7 @@ decisions during the home-screen layout review sessions.
 - **Highlights:** the current-hour highlight colour must contrast with the card or background behind it.
 - **Image side:** in Arabic the picture sits on the left, in English on the right (follow the layout
   direction, don't hard-code it).
-- **Orientation:** fix portrait first, then landscape. Designs 15, 16 and 17 currently lose their main
-  picture or dial in landscape.
+- **Orientation:** fix portrait first, then landscape.
 
 ## Build, install, run
 
@@ -63,8 +62,6 @@ JAVA_HOME="/c/Program Files/Android/Android Studio/jbr" ./gradlew.bat :app:insta
 
 - Find buttons with `adb shell uiautomator dump` and tap the centre of their `bounds`. **Never tap blind
   coordinates.**
-- Don't swipe while the review panel is expanded.
-- Never type into the review panel's saved notes or decisions field.
 - Changing emulator settings (orientation, time, locale) needs the owner's OK first.
 - Test data that you create in the app (for example a test gathering) needs the owner's OK. Remove it when
   the review ends.
@@ -76,15 +73,11 @@ JAVA_HOME="/c/Program Files/Android/Android Studio/jbr" ./gradlew.bat :app:insta
   use a script that preserves CRLF.
 - Never delete `docs/theme-catalog/themes.json` without the owner's approval.
 
-## Temporary review code (remove at clean-up)
+## Reviewing designs
 
-These exist only for the layout review and must not ship:
-
-- `LayoutReviewPanel.kt`: the floating design switcher. It saves its drag offset in SharedPreferences
-  `layout_review`.
-- The `LayoutReviewPanel(...)` block in `MainActivity.kt`.
-- `fun reviewLayout(...)` in `AgpeyaViewModel.kt`.
-- The `layout_review` shared preference and any test gathering on the device.
+- The temporary design switcher (`LayoutReviewPanel`) was removed after the review. Don't add review-only
+  code back without the owner's OK; if you do, remove it before the work is committed.
+- To show a design, choose it in Settings (the home design gallery).
 
 ## Git
 
@@ -101,5 +94,3 @@ These exist only for the layout review and must not ship:
 ## Known open issues
 
 - BENTO (design 20): the «صلوات اليوم» counter shows «10 / 0».
-- The review panel's saved position isn't clamped and once ended up off screen.
-- Landscape layouts for designs 15, 16 and 17.

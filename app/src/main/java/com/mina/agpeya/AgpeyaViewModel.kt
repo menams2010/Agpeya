@@ -640,21 +640,6 @@ class AgpeyaViewModel(
         else it.copy(font = applyLayoutPalette(it.font, style, resolveDark(it.font.themeMode, systemDark)))
     }
 
-    /** TEMPORARY (layout review panel): switches the saved design at once, outside the Settings draft. */
-    fun reviewLayout(style: AppLayoutStyle, systemDark: Boolean) {
-        if (_settingsDraft.value != null || _savingSettings.value || _syncAction.value != null) return
-        viewModelScope.launch {
-            val font = readerFontSettings.value
-            if (font.layoutStyle == style) return@launch
-            repository.saveSettings(
-                settings.value,
-                applyLayoutPalette(font, style, resolveDark(font.themeMode, systemDark)),
-                pagedReading.value,
-                appLanguage.value,
-            )
-        }
-    }
-
     /** Saves the Colours page choice for the design in use and shows it at once. */
     fun setDesignColours(choice: DesignColours, systemDark: Boolean) = editDraft {
         val font = it.font
