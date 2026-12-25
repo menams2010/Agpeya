@@ -1,0 +1,85 @@
+name: Build
+
+# Builds the debug app and runs every test for each push and pull request that changes the product. Nothing is
+# signed, packaged or released.
+#
+# Version = MAJOR.MINOR.PATCH.BUILD, calculated by build/Get-Version.ps1 from the commit messages, following the
+# version-management skill. The checkout needs the full history.
+
+# Keep this list in step with $nonProductPaths in build/Get-Version.ps1. Later patterns override earlier ones.
+on:
+  push:
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**.md'
+      - '!.idea/**'
+      - '!.run/**'
+      - '!.gitmessage'
+      - '!.gitignore'
+      - '!.gitattributes'
+      - '!.claude/**'
+  pull_request:
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**.md'
+      - '!.idea/**'
+      - '!.run/**'
+      - '!.gitmessage'
+      - '!.gitignore'
+      - '!.gitattributes'
+      - '!.claude/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Calculate version
+        id: version
+        shell: pwsh
+        run: |
+          $version = (./build/Get-Version.ps1).Trim()
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "## Version $version" >> $env:GITHUB_STEP_SUMMARY
+          '```' >> $env:GITHUB_STEP_SUMMARY
+          ./build/Get-Version.ps1 -Explain | Select-Object -Last 10 >> $env:GITHUB_STEP_SUMMARY
+          '```' >> $env:GITHUB_STEP_SUMMARY
+
+      # Gradle itself runs on the Java version in gradle/gradle-daemon-jvm.properties.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: App unit tests and debug build
+        run: bash ./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+      - name: Check the built app carries the version
+        shell: pwsh
+        run: |
+          $expected = '${{ steps.version.outputs.version }}'
+          $built = Get-Content app/build/outputs/apk/debug/output-metadata.json -Raw | ConvertFrom-Json
+          $actual = $built.elements[0].versionName
+          if ($actual -ne $expected) { throw "The app has version '$actual', expected '$expected'." }
+          Write-Host "app-debug.apk $actual (versionCode $($built.elements[0].versionCode))"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Gatherings server tests
+        working-directory: cloudflare/prayer-events
+        run: |
+          npm ci
+          npm test

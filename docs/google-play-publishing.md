@@ -10,7 +10,7 @@ submitting it. Do not publish while any item in **Release blockers** is open.
 |---|---|
 | App name | Agpeyaty - أجبيتى |
 | Package name | `com.mina.agpeya` |
-| Version | Generated from first-parent Git history; see `scripts/Get-ProductVersion.ps1`. Android `versionCode` is the first-parent commit count, so keep release history linear to avoid duplicate codes across branches. |
+| Version | Calculated from the commit messages; run `build/Get-Version.ps1` (`-Explain` lists each commit). Android `versionCode` is the first-parent commit count, so keep release history linear to avoid duplicate codes across branches. |
 | Minimum Android version | Android 7.0 (API 24) |
 | Target API | 37 |
 | Category suggestion | Books & Reference |

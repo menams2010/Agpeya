@@ -89,9 +89,12 @@ These exist only for the layout review and must not ship:
 ## Git
 
 - **Never commit or push unless the owner asks.**
-- Commits follow the owner's `version-management` rules: sections (`Features:`, `Changes:`, `Fixes:`,
-  `Docs:`, `Build/CI:`) and a Version impact block. If the repository is not set up for it (no
-  `build/Get-Version.ps1`, `.gitmessage`), remind the owner once before the first commit.
+- Follow the user-level `version-management` skill for every commit message, version question and build or
+  release workflow change: the commit sections, the `Version impact` block and the version rules live there,
+  not in this file.
+- This project's files for it: `build/Get-Version.ps1` (version calculation; Gradle takes `versionName` from
+  it), `.gitmessage` (commit template) and `.github/workflows/build.yml` (build only). `versionCode` is the
+  first-parent commit count.
 - Don't commit secrets: `keystore.properties`, `local.properties`, `firebase-events.properties`.
 - The owner's email address is private. Never put it into anything shared or external.
 

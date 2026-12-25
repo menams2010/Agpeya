@@ -1,0 +1,34 @@
+# <type>(<scope>): <summary>
+#
+# The sections below set the version (build/Get-Version.ps1); each one present raises its part once:
+#   Features = MINOR + 1   Changes/Fixes/Security = PATCH + 1   Build/CI = BUILD + 1   Docs = nothing
+#   feat!/fix! or a line starting "BREAKING CHANGE:" = MAJOR + 1, always X.0.0.0 (other sections raise nothing more)
+#   product files changed but nothing raised (e.g. only Docs) = BUILD + 1
+#   only docs/, Markdown, .idea/, .run/, .gitmessage, .gitignore, .gitattributes or .claude/ changed:
+#   no version change and no CI build
+#
+# List EVERY feature, change and fix in this commit (compare with git diff --cached).
+# One section per kind, in this order; delete the empty ones. One bullet per item.
+#
+# Features:
+# - 
+# Changes:
+# - 
+# Fixes:
+# - 
+# Security:
+# - 
+# Docs:
+# - 
+# Build/CI:
+# - 
+#
+# Only for a real breaking change (also put "!" after the type):
+# BREAKING CHANGE: <what breaks and what to do>
+#
+# Version impact (x.y.z.w):
+# - MAJOR + 1: breaking change   (then this is the only row)
+# - MINOR + 1: Features
+# - PATCH + 1: Changes, Fixes
+# - BUILD + 1: Build/CI
+# (one row per raised part; Docs raises nothing; check the number with build/Get-Version.ps1)

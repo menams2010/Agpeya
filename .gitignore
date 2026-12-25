@@ -8,7 +8,10 @@
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
 .DS_Store
-/build
+/build/*
+# The version script lives beside Gradle's output.
+!/build/Get-Version.ps1
+!/build/source-history.txt
 /captures
 .externalNativeBuild
 .cxx
