@@ -41,22 +41,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.mina.agpeya.data.AppLayoutStyle
 import com.mina.agpeya.data.DesignColours
 import com.mina.agpeya.data.ReaderFontSettings
 import com.mina.agpeya.data.hasDarkColors
 
-/** Every design in one grid by its number, the one in use first; choosing one opens [DesignDetail]. */
+/** Every design in one grid by its name, the one in use first; choosing one opens [DesignDetail]. */
 @Composable
 internal fun DesignGallery(
     settings: ReaderFontSettings,
@@ -77,6 +75,10 @@ internal fun DesignGallery(
         horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
         verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
     ) {
+        item(key = "count", span = { GridItemSpan(maxLineSpan) }) {
+            val count = AppLayoutStyle.entries.size
+            Text(pluralStringResource(R.plurals.ui_hub_designs_subtitle, count, count), style = MaterialTheme.typography.bodyMedium)
+        }
         item(key = "current", span = { GridItemSpan(maxLineSpan) }) {
             CurrentDesignCard(settings, dark, enabled) { onOpen(settings.layoutStyle) }
         }
@@ -90,12 +92,7 @@ internal fun DesignGallery(
             ) {
                 DesignPicture(style, dark, settings, marked = inUse, Modifier.fillMaxWidth())
                 Text(
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)) {
-                            append("${style.ordinal + 1}")
-                        }
-                        append(" " + stringResource(style.title))
-                    },
+                    stringResource(style.title),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (inUse) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     fontWeight = if (inUse) FontWeight.Bold else null,
@@ -119,7 +116,6 @@ private fun CurrentDesignCard(settings: ReaderFontSettings, dark: Boolean, enabl
             Column(verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
                 Text(stringResource(R.string.ui_your_design_now), style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(style.title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(designPosition(style), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -193,7 +189,7 @@ private fun LargePicture(
     }
 }
 
-/** The design's number and what it is, with the light and dark switch for the picture only. */
+/** What the design is, with the light and dark switch for the picture only. */
 @Composable
 private fun DesignFacts(style: AppLayoutStyle, dark: Boolean, enabled: Boolean, onDark: (Boolean) -> Unit) {
     Column(
@@ -201,7 +197,6 @@ private fun DesignFacts(style: AppLayoutStyle, dark: Boolean, enabled: Boolean, 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text),
     ) {
-        Text(designPosition(style), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(stringResource(style.description), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         Box(Modifier.width(240.dp)) {
             PillChoices(
@@ -236,7 +231,7 @@ private fun DesignStrip(
         horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Text),
     ) {
         items(all, key = { it.name }, contentType = { "design" }) { other ->
-            val name = "${other.ordinal + 1} " + stringResource(other.title)
+            val name = stringResource(other.title)
             DesignPicture(
                 other, dark, settings, marked = other == style,
                 Modifier.fillMaxHeight()
@@ -278,7 +273,3 @@ private fun DesignPicture(style: AppLayoutStyle, dark: Boolean, settings: Reader
         }
     }
 }
-
-@Composable
-private fun designPosition(style: AppLayoutStyle): String =
-    stringResource(R.string.ui_position_of, style.ordinal + 1, AppLayoutStyle.entries.size)
