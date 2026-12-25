@@ -14,6 +14,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,15 @@ internal fun LayoutReviewPanel(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // The panel's position is kept in preferences, so it stays where it was dropped after a relaunch.
     val prefs = LocalContext.current.getSharedPreferences("layout_review", Context.MODE_PRIVATE)
+    // Hidden until the owner asks for it (preference "hidden"). The preference "goto" opens a design by its number instead.
+    LaunchedEffect(Unit) {
+        val goto = prefs.getInt("goto", 0)
+        if (goto in 1..styles.size) {
+            prefs.edit { remove("goto") }
+            onShow(styles[goto - 1])
+        }
+    }
+    if (prefs.getBoolean("hidden", true)) return
     var dragX by remember { mutableFloatStateOf(prefs.getFloat("x", 0f)) }
     var dragY by remember { mutableFloatStateOf(prefs.getFloat("y", 0f)) }
 

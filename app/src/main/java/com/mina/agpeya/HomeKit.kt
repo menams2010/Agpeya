@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -30,9 +32,13 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,12 +54,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -61,6 +74,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -68,6 +82,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mina.agpeya.data.AppLayoutStyle
 import com.mina.agpeya.data.HistorySnapshot
@@ -117,11 +132,12 @@ internal fun rememberHistory(preview: Boolean): HistorySnapshot {
     return flow.collectAsState().value ?: HistorySnapshot()
 }
 
-/** The parts of a prayer, in the prayer language; empty in the picker preview. */
+/** The parts a prayer opens with, in the prayer language and by the hour's psalm settings; empty in the picker preview. */
 @Composable
 internal fun rememberSections(ctx: HomeContext, key: String): List<com.mina.agpeya.data.PrayerSection> =
     // A new hour starts empty, so it never shows the parts of the hour before it.
-    key(key) { produceState(emptyList(), key, ctx.source) { value = ctx.source?.sectionsFor(key).orEmpty() }.value }
+    // The day is a key too: psalms chosen at random change with it.
+    key(key) { produceState(emptyList(), key, ctx.source, dayKey()) { ctx.source?.sectionsFor(key)?.collect { value = it } }.value }
 
 @Composable
 internal fun rememberChurchDay(): ChurchDay {
@@ -262,10 +278,49 @@ internal fun WholeHourPicture(key: String, zoom: Float, modifier: Modifier = Mod
     }
 }
 
+/** The visible side under a raised button. */
+internal val RaisedEdge = 2.dp
+
+/** A button standing out of the page: a shadow, a darker side under it and light from above; on a dark page, where a shadow is lost, also a light rim. */
+internal fun Modifier.raised(color: Color, shape: Shape): Modifier {
+    val dark = color.luminance() < 0.18f
+    return shadow(3.dp, shape)
+        .background(lerp(color, Color.Black, if (dark) 0.45f else 0.22f), shape)
+        .padding(bottom = RaisedEdge)
+        .background(Brush.verticalGradient(listOf(lerp(color, Color.White, if (dark) 0.14f else 0.6f), if (dark) lerp(color, Color.White, 0.06f) else color)), shape)
+        .then(if (dark) Modifier.border(1.dp, Color.White.copy(alpha = 0.2f), shape) else Modifier)
+}
+
+/** The main button of a home page: in [color] with a thin [rim], and only a light shadow under it, since a large button looks heavy when it is [raised]. */
+@Composable
+internal fun RaisedButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surfaceVariant.compositeOver(MaterialTheme.colorScheme.solidSurface),
+    ink: Color = MaterialTheme.colorScheme.onSurface,
+    rim: Color = MaterialTheme.colorScheme.outlineVariant,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier.shadow(2.dp, CircleShape).background(color, CircleShape).border(1.dp, rim, CircleShape).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = LayoutSpacing.Text),
+        contentAlignment = Alignment.Center,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides ink, LocalTextStyle provides MaterialTheme.typography.labelLarge.copy(textAlign = TextAlign.Center), content = content)
+    }
+}
+
+/** The words of a [RaisedButton], in one line: where it is short of room they get smaller rather than cut or broken over two lines. */
+@Composable
+internal fun ButtonWords(text: String, fontWeight: FontWeight? = null) {
+    val style = LocalTextStyle.current
+    Text(text, fontWeight = fontWeight, autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.7f, maxFontSize = style.fontSize), maxLines = 1)
+}
+
 @Composable
 internal fun PrayNowButton(ctx: HomeContext, modifier: Modifier = Modifier, key: String = ctx.current, label: String? = null) {
-    AppButton(onClick = { ctx.open(key) }, modifier = modifier) {
-        Text(label ?: stringResource(R.string.ui_pray_now), fontWeight = FontWeight.Bold)
+    RaisedButton(onClick = { ctx.open(key) }, modifier = modifier) {
+        ButtonWords(label ?: stringResource(R.string.ui_pray_now), FontWeight.Bold)
     }
 }
 
@@ -383,6 +438,69 @@ internal fun Gap(height: Int) = Spacer(Modifier.size(width = 0.dp, height = heig
 @Composable
 internal fun HGap(width: Int) = Spacer(Modifier.width(width.dp))
 
+/** On a phone on its side, the outline round everything that belongs to the [current] hour (picture, name and time), so it is found at a glance. */
+@Composable
+internal fun Modifier.currentHourOutline(current: Boolean, shape: Shape): Modifier =
+    if (current && LocalWideHome.current) border(3.dp, MaterialTheme.colorScheme.primary, shape) else this
+
+/** The card of one hour in a list, with a thin outline of its own so the hours don't run into each other; the [current] hour gets its accent outline elsewhere. */
+@Composable
+internal fun Modifier.hourCard(current: Boolean, shape: Shape): Modifier =
+    clip(shape).background(MaterialTheme.colorScheme.surface)
+        .then(if (current) Modifier else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape))
+
+/** A design's own background, on a phone on its side drawn on behind the status and gesture bars too, so it ends at the edges of the screen. */
+@Composable
+internal fun Modifier.homeBackground(brush: Brush): Modifier {
+    if (!LocalWideHome.current) return background(brush)
+    return drawBehind {
+        val beyond = 64.dp.toPx()
+        drawRect(brush, Offset(0f, -beyond), Size(size.width, size.height + beyond * 2))
+    }
+}
+
+/**
+ * A dark background of a phone on its side: the [sky] goes on behind the gesture bar, over a [ground] as high as [groundHeight],
+ * while the strip of the clock keeps the colour [bar] of the side bar, so that both are read.
+ */
+internal fun Modifier.wideNight(bar: Color, sky: Brush, ground: Color = Color.Transparent, groundHeight: Dp = 0.dp): Modifier = drawBehind {
+    val beyond = 64.dp.toPx()
+    drawRect(sky, Offset.Zero, Size(size.width, size.height + beyond))
+    drawRect(ground, Offset(0f, size.height - groundHeight.toPx()), Size(size.width, groundHeight.toPx() + beyond))
+    drawRect(bar, Offset(0f, -beyond), Size(size.width, beyond))
+}
+
+/**
+ * A home page on a phone on its side: two columns as high as the screen. [text] stands at the start (right in Arabic), and
+ * [picture], the design's main drawing, at the end. Nothing scrolls: in each column a part with a weight takes the height left over,
+ * and without one the parts spread over the height. [above] and [below] run over and under both columns.
+ */
+@Composable
+internal fun WideHome(
+    modifier: Modifier,
+    textShare: Float = 0.5f,
+    padding: PaddingValues = PaddingValues(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item),
+    text: @Composable ColumnScope.() -> Unit,
+    above: (@Composable ColumnScope.() -> Unit)? = null,
+    below: (@Composable ColumnScope.() -> Unit)? = null,
+    picture: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
+        above?.invoke(this)
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section)) {
+            listOf(textShare to text, 1f - textShare to picture).forEach { (share, part) ->
+                Column(
+                    Modifier.weight(share).fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = SpreadAtLeast(LayoutSpacing.Item),
+                    content = part,
+                )
+            }
+        }
+        below?.invoke(this)
+    }
+}
+
 /** The designed layouts, by set. */
 @Composable
 internal fun DesignedHome(layout: AppLayoutStyle, ctx: HomeContext, modifier: Modifier) {
@@ -411,7 +529,7 @@ internal fun FallbackHome(ctx: HomeContext, modifier: Modifier) {
 /** A short caption, centred unless [align] says otherwise, whose words are never broken: a word wider than the space makes the text smaller instead. */
 @Composable
 internal fun WholeWordsText(text: String, color: Color, style: TextStyle, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center) {
-    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = if (align == TextAlign.End) Alignment.CenterEnd else Alignment.Center) {
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = when (align) { TextAlign.End -> Alignment.CenterEnd; TextAlign.Start -> Alignment.CenterStart; else -> Alignment.Center }) {
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         // Through pixels: with large text Android enlarges small sizes more than big ones, so a smaller sp doesn't shrink in step.

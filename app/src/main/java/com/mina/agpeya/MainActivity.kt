@@ -80,6 +80,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -113,6 +114,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.imePadding
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.window.DialogWindowProvider
@@ -169,6 +175,7 @@ import com.mina.agpeya.events.EventAlerts
 import com.mina.agpeya.events.EventsScreen
 import com.mina.agpeya.events.EventsViewModel
 import com.mina.agpeya.events.invitationText
+import com.mina.agpeya.events.isLandscape
 import com.mina.agpeya.events.shownOnHome
 import java.util.Locale
 import kotlinx.coroutines.flow.catch
@@ -315,6 +322,8 @@ private fun AgpeyaApp(
     var settingsPrayer by rememberSaveable { mutableStateOf<String?>(null) }
     // The design pages name themselves in the top bar, which leaves their pictures more room.
     var settingsTitle by remember { mutableStateOf<String?>(null) }
+    // The designs and colours pages have a save button of their own.
+    var settingsSaveBar by remember { mutableStateOf(false) }
     var pendingPrayer by rememberSaveable { mutableStateOf(initialPrayerKey) }
     var pendingSoundPrayer by rememberSaveable { mutableStateOf<String?>(null) }
     var photoPalette by remember { mutableStateOf(emptyList<Int>()) }
@@ -470,10 +479,49 @@ private fun AgpeyaApp(
     CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection, LocalSectionSource provides viewModel) {
               Box(Modifier.fillMaxSize()) {
                 AppBackground(readerFontSettings)
+                val selectTab: (Int) -> Unit = { tab ->
+                    if (tab == 1) {
+                        settingsPrayer = null
+                        selectedTab = 1
+                    } else {
+                        navigate { selectedTab = tab }
+                    }
+                }
+                val prayerMenuButton = @Composable {
+                    IconButton(onClick = {
+                        scope.launch {
+                            if (drawerState.isOpen) drawerState.close()
+                            else {
+                                sectionsDrawerState.close()
+                                drawerState.open()
+                            }
+                        }
+                    }) {
+                        Icon(
+                            painterResource(R.drawable.ic_menu),
+                            contentDescription = stringResource(R.string.ui_prayer_menu),
+                        )
+                    }
+                }
+                // On its side the phone has little height: the tabs go down the side, and the home page has no title bar.
+                val sideTabs = isLandscape() && reading == null
+                val homeOnSide = sideTabs && selectedTab == 0
+                Row(Modifier.fillMaxSize()) {
+                if (sideTabs) DrawerDismissArea(anyDrawerOpen, ::closeDrawers) {
+                    LayoutSideBar(
+                        layout = (settingsDraft?.font ?: readerFontSettings).layoutStyle,
+                        selectedTab = selectedTab,
+                        onSelect = selectTab,
+                        menu = if (homeOnSide) prayerMenuButton else null,
+                    )
+                }
                 Scaffold(
+                    modifier = Modifier.weight(1f).then(
+                        if (sideTabs) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier,
+                    ),
                     containerColor = Color.Transparent,
                     topBar = {
-                      DrawerDismissArea(anyDrawerOpen, ::closeDrawers) {
+                      if (!homeOnSide) DrawerDismissArea(anyDrawerOpen, ::closeDrawers) {
                         TopAppBar(
                             title = {
                                 Text(
@@ -510,43 +558,27 @@ private fun AgpeyaApp(
                                     }
                                 }
                             },
+                            expandedHeight = if (sideTabs) 52.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
                             actions = {
+                                if (sideTabs && selectedTab == 1 && settingsDraft != null && settingsSaveBar) {
+                                    SettingsSaveBar(settingsChanged, savingSettings, syncAction != null, viewModel::saveSettings, viewModel::cancelSettings)
+                                }
                                 if (reading != null) {
                                     TextButton(onClick = viewModel::closeReading) {
                                         Text(stringResource(R.string.ui_back))
                                     }
                                 }
-                                IconButton(onClick = {
-                                    scope.launch {
-                                        if (drawerState.isOpen) drawerState.close()
-                                        else {
-                                            sectionsDrawerState.close()
-                                            drawerState.open()
-                                        }
-                                    }
-                                }) {
-                                    Icon(
-                                        painterResource(R.drawable.ic_menu),
-                                        contentDescription = stringResource(R.string.ui_prayer_menu),
-                                    )
-                                }
+                                prayerMenuButton()
                             },
                         )
                       }
                     },
                     bottomBar = {
-                        if (reading == null) DrawerDismissArea(anyDrawerOpen, ::closeDrawers) {
+                        if (reading == null && !sideTabs) DrawerDismissArea(anyDrawerOpen, ::closeDrawers) {
                             LayoutBottomBar(
                                 layout = (settingsDraft?.font ?: readerFontSettings).layoutStyle,
                                 selectedTab = selectedTab,
-                                onSelect = { tab ->
-                                    if (tab == 1) {
-                                        settingsPrayer = null
-                                        selectedTab = 1
-                                    } else {
-                                        navigate { selectedTab = tab }
-                                    }
-                                },
+                                onSelect = selectTab,
                             )
                         }
                     },
@@ -679,6 +711,7 @@ private fun AgpeyaApp(
                                 onRestore = { viewModel.requestSettingsSync(SettingsSyncAction.RESTORE) },
                                 prayerKey = settingsPrayer,
                                 onTitleChanged = { settingsTitle = it },
+                                onSaveBarChanged = { settingsSaveBar = it },
                                 onLayoutStyleChanged = { viewModel.setLayoutStyle(it, systemDark) },
                                 onThemeModeChanged = { viewModel.setThemeMode(it, systemDark) },
                                 onDesignColoursChanged = { viewModel.setDesignColours(it, systemDark) },
@@ -691,6 +724,7 @@ private fun AgpeyaApp(
                     }
                         }
                     }
+                }
                 }
                 // TEMPORARY: the layout review panel (LayoutReviewPanel.kt), floating over the whole screen.
                 if (selectedTab == 0 && reading == null && drawerState.isClosed && sectionsDrawerState.isClosed) {
@@ -936,16 +970,19 @@ private fun DesignSaveBar(
     unchangedLabel: Int = R.string.ui_no_changes,
 ) {
     val active = changed && !saving
+    // On a phone on its side the page needs the height.
+    val low = isLandscape()
+    val buttonHeight = if (low) 48.dp else 56.dp
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = if (low) 2.dp else 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppButton(
             onClick = onSave,
             enabled = active,
-            modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+            modifier = Modifier.weight(1f).heightIn(min = buttonHeight),
         ) {
             Text(
                 when {
@@ -958,7 +995,7 @@ private fun DesignSaveBar(
         OutlinedButton(
             onClick = onCancel,
             enabled = active,
-            modifier = Modifier.heightIn(min = 56.dp),
+            modifier = Modifier.heightIn(min = buttonHeight),
             colors = ButtonDefaults.outlinedButtonColors(
                 disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA),
             ),
@@ -1061,6 +1098,27 @@ private data class SettingsCategory(
     @DrawableRes val icon: Int,
 )
 
+/** Save and cancel, and whether there is anything to save. */
+@Composable
+private fun SettingsSaveBar(changed: Boolean, saving: Boolean, syncing: Boolean, onSave: () -> Unit, onCancel: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        AppButton(onClick = onSave, enabled = changed && !saving) {
+            Text(if (saving && !syncing) stringResource(R.string.ui_saving) else stringResource(R.string.ui_save))
+        }
+        OutlinedButton(
+            onClick = onCancel,
+            enabled = changed && !saving,
+            colors = ButtonDefaults.outlinedButtonColors(
+                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA),
+            ),
+        ) { Text(stringResource(R.string.ui_cancel)) }
+        Text(
+            if (changed) stringResource(R.string.ui_unsaved_changes) else stringResource(R.string.ui_saved_settings),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
 @Composable
 private fun SettingsScreen(
     settings: List<PrayerPreference>,
@@ -1120,6 +1178,7 @@ private fun SettingsScreen(
     onRestore: () -> Unit,
     prayerKey: String?,
     onTitleChanged: (String?) -> Unit,
+    onSaveBarChanged: (Boolean) -> Unit,
     onLayoutStyleChanged: (AppLayoutStyle) -> Unit,
     onThemeModeChanged: (ThemeMode) -> Unit,
     onDesignColoursChanged: (DesignColours) -> Unit,
@@ -1188,28 +1247,16 @@ private fun SettingsScreen(
     }
     BackHandler(enabled = selectedSettingsSection != null) { backFromSection() }
     val designPage = selectedSettingsSection == "designs" || selectedSettingsSection == "colours"
+    LaunchedEffect(designPage) { onSaveBarChanged(!designPage) }
+    DisposableEffect(Unit) { onDispose { onSaveBarChanged(false) } }
     Column(modifier.fillMaxSize()) {
         if (designPage) {
             if (changed && detail == null) DesignPreviewBanner(readerFontSettings)
-        } else Row(
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppButton(onClick = onSave, enabled = changed && !saving) {
-                Text(if (saving && !syncing) stringResource(R.string.ui_saving) else stringResource(R.string.ui_save))
+        } else if (!isLandscape()) {
+            // On a phone on its side it stands in the title bar, which leaves the page its height.
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp)) {
+                SettingsSaveBar(changed, saving, syncing, onSave, onCancel)
             }
-            OutlinedButton(
-                onClick = onCancel,
-                enabled = changed && !saving,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA),
-                ),
-            ) { Text(stringResource(R.string.ui_cancel)) }
-            Text(
-                if (changed) stringResource(R.string.ui_unsaved_changes) else stringResource(R.string.ui_saved_settings),
-                style = MaterialTheme.typography.bodySmall,
-            )
         }
         if (selectedSettingsSection == "reading") {
             Box(
@@ -1419,6 +1466,7 @@ private fun SettingsScreen(
                                                 role = Role.Checkbox,
                                                 onValueChange = { onHomePrayerToggled(prayer.key) },
                                             ),
+                                            horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             androidx.compose.material3.Checkbox(
@@ -2347,7 +2395,48 @@ private fun FullAppearancePreview(
                     Color(settings.overlayColor).copy(alpha = settings.backgroundTransparency),
                 ),
             )
-            Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+            val page = @Composable {
+                if (previewTab == 0) {
+                    val previewContext = LocalContext.current
+                    val eventStore = remember { com.mina.agpeya.events.EventStore(previewContext) }
+                    // Unreadable saved gatherings must not close the preview.
+                    val joinedEvents by remember { eventStore.events.catch { emit(emptyList()) } }.collectAsState(initial = emptyList())
+                    LayoutHomeScreen(
+                        layout = settings.layoutStyle,
+                        prayers = prayers,
+                        fontSettings = settings,
+                        onOpenPrayer = { previewTab = 1 },
+                        onPrayerSettings = {},
+                        onOpenEvents = {},
+                        events = joinedEvents.shownOnHome(),
+                    )
+                } else {
+                    ReadingScreen(sampleReading, sectionsDrawer, paged = false, fontSettings = settings)
+                }
+            }
+            if (isLandscape()) {
+                // The controls take the place of the app's own side bar, so the page has the size it has in the app.
+                Row(Modifier.fillMaxSize()) {
+                    LayoutSideBar(
+                        layout = settings.layoutStyle,
+                        selectedTab = previewTab,
+                        onSelect = { previewTab = it },
+                        tabs = listOf(
+                            Triple(0, R.drawable.ic_prayers, R.string.ui_preview_home),
+                            Triple(1, R.drawable.ic_book, R.string.ui_preview_reading),
+                        ),
+                        menu = {
+                            IconButton(onClick = onDismiss) {
+                                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.ui_back))
+                            }
+                        },
+                    )
+                    Column(Modifier.weight(1f).navigationBarsPadding()) {
+                        Spacer(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding())
+                        Box(Modifier.weight(1f).fillMaxWidth()) { page() }
+                    }
+                }
+            } else Column(Modifier.fillMaxSize().navigationBarsPadding()) {
                 Column(
                     Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
                         .statusBarsPadding()
@@ -2386,25 +2475,7 @@ private fun FullAppearancePreview(
                         enabled = { true },
                     )
                 }
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (previewTab == 0) {
-                        val previewContext = LocalContext.current
-                        val eventStore = remember { com.mina.agpeya.events.EventStore(previewContext) }
-                        // Unreadable saved gatherings must not close the preview.
-                        val joinedEvents by remember { eventStore.events.catch { emit(emptyList()) } }.collectAsState(initial = emptyList())
-                        LayoutHomeScreen(
-                            layout = settings.layoutStyle,
-                            prayers = prayers,
-                            fontSettings = settings,
-                            onOpenPrayer = { previewTab = 1 },
-                            onPrayerSettings = {},
-                            onOpenEvents = {},
-                            events = joinedEvents.shownOnHome(),
-                        )
-                    } else {
-                        ReadingScreen(sampleReading, sectionsDrawer, paged = false, fontSettings = settings)
-                    }
-                }
+                Box(Modifier.weight(1f).fillMaxWidth()) { page() }
                 if (previewTab == 0) {
                     LayoutBottomBar(settings.layoutStyle, selectedTab = 0, onSelect = {})
                 }

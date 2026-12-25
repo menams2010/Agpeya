@@ -2,10 +2,12 @@ package com.mina.agpeya
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.mina.agpeya.data.PrayerSection
+import kotlinx.coroutines.flow.Flow
 
 /** Prayer parts for the home layouts that show them: listing, searching, and opening a prayer at a part. */
 interface SectionSource {
-    suspend fun sectionsFor(prayerKey: String): List<PrayerSection>
+    /** The parts the prayer opens with now: its psalms follow the hour's psalm settings, and change with them. */
+    fun sectionsFor(prayerKey: String): Flow<List<PrayerSection>>
 
     /** Matches as (prayer key, part). */
     suspend fun searchPrayers(query: String): List<Pair<String, PrayerSection>>

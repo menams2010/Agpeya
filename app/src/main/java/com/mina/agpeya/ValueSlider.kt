@@ -1,6 +1,7 @@
 package com.mina.agpeya
 
 import androidx.annotation.IntRange
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
@@ -19,7 +20,8 @@ internal fun ValueSlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     @IntRange(from = 0) steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
-    colors: SliderColors = SliderDefaults.colors(),
+    // The default track has the colour of a card, where it can't be seen.
+    colors: SliderColors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant),
 ) {
     val state = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
     state.value = value

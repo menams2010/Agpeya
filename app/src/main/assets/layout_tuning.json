@@ -1,7 +1,15 @@
 {
+  "DASHBOARD": {
+    "version": 1,
+    "values": {
+      "maxTextScale": 1.15,
+      "wide.maxTextScale": 1
+    }
+  },
   "GRID": {
     "version": 1,
     "values": {
+      "maxTextScale": 1.15,
       "card.maxHeight": 160,
       "grid.columns": 3,
       "card.paddingHorizontal": 4,
@@ -10,29 +18,35 @@
       "settings.iconSize": 18,
       "settings.cornerShift": 6,
       "settings.reserved": 28,
-      "now.borderWidth": 3
+      "now.borderWidth": 3,
+      "wide.columns": 5
     }
   },
   "TODAY": {
     "version": 1,
     "values": {
+      "maxTextScale": 1.15,
       "current.imageSize": 80,
       "hours.cardWidth": 112,
       "hours.imageSize": 48,
-      "now.borderWidth": 2
+      "now.borderWidth": 2,
+      "wide.onlyRowHeight": 120
     }
   },
   "IMMERSIVE": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1.3,
       "image.maxSize": 260,
       "dots.size": 8,
-      "dots.selectedWidth": 18
+      "dots.selectedWidth": 18,
+      "wide.imageMaxSize": 330
     }
   },
   "PRAYER_BOOK": {
     "version": 1,
     "values": {
+      "maxTextScale": 1,
       "row.maxHeight": 72,
       "row.height": 44,
       "thumb.size": 32,
@@ -61,16 +75,20 @@
   "GOLD_NIGHT": {
     "version": 1,
     "values": {
+      "maxTextScale": 1.15,
+      "wide.maxTextScale": 1,
       "current.imageSize": 96,
       "next.imageSize": 44,
       "hours.cardWidth": 124,
       "hours.imageSize": 44,
-      "now.borderWidth": 3
+      "now.borderWidth": 3,
+      "wide.onlyRowHeight": 120
     }
   },
   "ICONOSTASIS": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1.3,
       "arches.minHeight": 96,
       "hours.cardWidth": 80,
       "hours.imageHeight": 88,
@@ -86,20 +104,25 @@
   "DAY_PATH": {
     "version": 1,
     "values": {
+      "maxTextScale": 1.15,
       "row.maxHeight": 72,
       "row.height": 38,
-      "thumb.size": 34,
+      "thumb.size": 28,
       "current.imageSize": 76,
-      "now.borderWidth": 2
+      "now.borderWidth": 2,
+      "wide.currentImageSize": 124,
+      "wide.thumbSize": 46
     }
   },
   "MANUSCRIPT": {
     "version": 1,
     "values": {
+      "maxTextScale": 1.15,
       "row.maxHeight": 72,
       "row.height": 32,
       "current.imageSize": 72,
-      "now.borderWidth": 2
+      "now.borderWidth": 2,
+      "wide.rowHeight": 28
     }
   },
   "SUN_ARC": {
@@ -114,6 +137,7 @@
   "TIME_RING": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1,
       "image.zoomPercent": 116,
       "ring.maxSize": 280,
       "ring.width": 14
@@ -131,16 +155,20 @@
   "PICTURE_VERSE": {
     "version": 1,
     "values": {
+      "maxTextScale": 1.15,
       "chip.corner": 14,
       "chip.minHeight": 48,
       "image.widthPercent": 54,
       "image.zoomPercent": 116,
-      "now.borderWidth": 2
+      "now.borderWidth": 2,
+      "wide.imagePercent": 62
     }
   },
   "STAINED_GLASS": {
     "version": 1,
     "values": {
+      "event.lines": 2,
+      "wide.maxTextScale": 1.3,
       "arch.cornerPercent": 40,
       "arch.topPadding": 28,
       "image.zoomPercent": 116,
@@ -151,6 +179,7 @@
   "EAST_COMPASS": {
     "version": 1,
     "values": {
+      "maxTextScale": 1.15,
       "chip.corner": 14,
       "chip.minHeight": 48,
       "dial.imagePercent": 32,
@@ -162,6 +191,7 @@
   "COPTIC_CROSS": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1.3,
       "arm.imagePercent": 15,
       "center.imagePercent": 36,
       "image.zoomPercent": 116
@@ -170,12 +200,16 @@
   "DAY_JOURNEY": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1,
       "current.height": 120,
       "current.imageSize": 84,
       "image.zoomPercent": 116,
       "now.borderWidth": 2,
       "stop.height": 88,
-      "stop.imageSize": 60
+      "stop.imageSize": 60,
+      "wide.roadHeight": 192,
+      "wide.stopImageSize": 58,
+      "wide.nowBorderWidth": 3
     }
   },
   "BENTO": {
@@ -194,12 +228,15 @@
       "short.height": 580,
       "sun.maxSize": 220,
       "thumb.shortSize": 44,
-      "thumb.size": 60
+      "thumb.size": 60,
+      "wide.sunSize": 196,
+      "wide.thumbSize": 54
     }
   },
   "HOUR_PICTURES": {
     "version": 1,
     "values": {
+      "event.lines": 2,
       "image.zoomPercent": 116,
       "now.borderWidth": 4,
       "short.height": 580
@@ -210,15 +247,18 @@
     "values": {
       "image.zoomPercent": 116,
       "number.size": 130,
-      "short.height": 580
+      "short.height": 580,
+      "wide.numberSize": 120
     }
   },
   "COVERFLOW": {
     "version": 1,
     "values": {
+      "event.lines": 2,
       "cover.sidePadding": 72,
       "image.zoomPercent": 116,
-      "now.borderWidth": 5
+      "now.borderWidth": 5,
+      "wide.coverPercent": 48
     }
   },
   "STORIES": {
@@ -229,7 +269,8 @@
       "short.height": 620,
       "thumb.shortSize": 40,
       "thumb.size": 56,
-      "verse.minHeight": 580
+      "verse.minHeight": 580,
+      "wide.thumbSize": 50
     }
   },
   "FROSTED_GLASS": {
@@ -243,6 +284,7 @@
   "COPTIC_ICON": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1.3,
       "image.zoomPercent": 116,
       "ring.width": 8,
       "short.height": 520
@@ -256,7 +298,8 @@
       "image.zoomPercent": 116,
       "low.height": 500,
       "now.borderWidth": 2,
-      "short.height": 600
+      "short.height": 600,
+      "wide.chainLength": 18
     }
   },
   "COPTIC_ARABIC": {
@@ -269,7 +312,8 @@
       "now.borderWidth": 2,
       "short.height": 620,
       "stripe.height": 10,
-      "thumb.size": 28
+      "thumb.size": 28,
+      "wide.currentImageSize": 88
     }
   },
   "MONASTERY_DOMES": {
@@ -281,7 +325,8 @@
       "image.zoomPercent": 112,
       "now.borderWidth": 2,
       "row.height": 36,
-      "smallDome.minPage": 440
+      "smallDome.minPage": 440,
+      "wide.rowHeight": 38
     }
   },
   "CENSER": {
@@ -294,7 +339,8 @@
       "image.maxHeight": 220,
       "image.zoomPercent": 112,
       "now.borderWidth": 3,
-      "now.minHeight": 112
+      "now.minHeight": 112,
+      "wide.imageSize": 178
     }
   },
   "COPTIC_TEXTILE": {
@@ -308,7 +354,8 @@
       "now.borderWidth": 2,
       "small.imageSize": 76,
       "small.minPage": 440,
-      "stripe.width": 14
+      "stripe.width": 14,
+      "wide.hourImageSize": 48
     }
   },
   "SYNAXARIUM": {
@@ -319,12 +366,15 @@
       "now.borderWidth": 2,
       "now.minHeight": 124,
       "row.height": 36,
-      "short.height": 580
+      "short.height": 580,
+      "wide.imageSize": 178,
+      "wide.rowHeight": 38
     }
   },
   "CHURCH_DOME": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1.3,
       "cards.height": 260,
       "dome.minSize": 300,
       "image.maxHeight": 220,
@@ -355,7 +405,8 @@
       "niche.picture": 40,
       "now.borderWidth": 2,
       "picture.minCover": 76,
-      "title.minCover": 280
+      "title.minCover": 280,
+      "wide.nichePicture": 44
     }
   },
   "BELL_TOWER": {
@@ -365,9 +416,9 @@
       "image.zoomPercent": 112,
       "now.borderWidth": 3,
       "picture.minHeight": 64,
-      "sub.minHeight": 400,
       "tower.widthPercent": 48,
-      "window.maxHeight": 100
+      "window.maxHeight": 100,
+      "wide.towerWidthPercent": 54
     }
   },
   "COPTIC_NUMERALS": {
@@ -379,18 +430,23 @@
       "tile.minPage": 600,
       "tile.minWidth": 66,
       "tile.numeral": 30,
-      "tile.picture": 40
+      "tile.picture": 40,
+      "wide.imageSize": 178,
+      "wide.tileNumeral": 22
     }
   },
   "PALM_BRANCH": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1.3,
       "cross.minPage": 620,
       "image.zoomPercent": 112,
       "leaf.height": 48,
       "leaf.minPage": 540,
       "leaf.pictureMin": 44,
-      "now.borderWidth": 3
+      "now.borderWidth": 3,
+      "wide.imageSize": 172,
+      "wide.leafHeight": 58
     }
   },
   "HANGING_CHURCH": {
@@ -403,11 +459,13 @@
       "image.zoomPercent": 112,
       "now.borderWidth": 3,
       "picture.minHeight": 64,
-      "sub.minPage": 620,
       "tower.widthPercent": 27,
       "window.maxHeight": 110,
       "window.minWidth": 74,
-      "window.pictureMin": 24
+      "window.pictureMin": 24,
+      "wide.textPercent": 44,
+      "wide.towerWidthPercent": 30,
+      "wide.windowPicture": 34
     }
   },
   "HOLY_FAMILY": {
@@ -422,7 +480,8 @@
       "stop.maxHeight": 120,
       "stop.picture": 56,
       "stop.pictureMin": 32,
-      "sub.minPage": 560
+      "wide.imageSize": 172,
+      "wide.seaHeight": 20
     }
   },
   "SANCTUARY_CURTAIN": {
@@ -439,7 +498,9 @@
       "middle.minWidth": 124,
       "now.borderWidth": 3,
       "picture.minHeight": 64,
-      "sub.minPage": 620
+      "wide.halfWidth": 112,
+      "wide.hourPicture": 34,
+      "wide.textPercent": 44
     }
   },
   "LECTERN": {
@@ -452,7 +513,8 @@
       "panel.minPage": 620,
       "panel.minWidth": 66,
       "panel.picture": 40,
-      "part.minHeight": 40
+      "part.minHeight": 40,
+      "wide.textPercent": 44
     }
   },
   "THUMB_INDEX": {
@@ -466,7 +528,11 @@
       "tab.maxHeight": 64,
       "tab.twoLines": 44,
       "tab.wideWidth": 116,
-      "tab.width": 80
+      "tab.width": 80,
+      "wide.imageWidth": 264,
+      "wide.tabWidth": 120,
+      "parts.minHeight": 210,
+      "parts.picturePercent": 86
     }
   },
   "SALVATION_EVENTS": {
@@ -481,7 +547,10 @@
       "frame.pictureMin": 32,
       "image.zoomPercent": 112,
       "now.borderWidth": 3,
-      "verse.minPage": 690
+      "verse.minPage": 690,
+      "wide.imageWidth": 156,
+      "wide.imageHeight": 176,
+      "wide.textPercent": 48
     }
   },
   "FULL_SCREEN": {
@@ -498,6 +567,7 @@
   "SEARCH_FIRST": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1,
       "continue.row": 40,
       "image.zoomPercent": 112,
       "now.borderWidth": 3,
@@ -505,14 +575,15 @@
       "now.picture": 200,
       "panel.lowPage": 560,
       "panel.minWidth": 66,
-      "title.minPage": 520,
       "words.minPage": 500,
-      "words.twoRowsPage": 690
+      "words.twoRowsPage": 690,
+      "wide.textPercent": 46
     }
   },
   "PRAYER_MAP": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1,
       "day.growScreen": 600,
       "day.low": 22,
       "day.lowPage": 560,
@@ -520,13 +591,12 @@
       "day.lowestPage": 430,
       "day.maxHeight": 40,
       "figures.minPage": 620,
-      "help.minPage": 620,
-      "help.minWidth": 340,
       "image.zoomPercent": 112,
       "now.borderWidth": 3,
       "now.picture": 200,
       "panel.lowPage": 560,
-      "panel.minWidth": 66
+      "panel.minWidth": 66,
+      "wide.dayHeight": 42
     }
   },
   "QUIET_NIGHT": {
@@ -540,12 +610,14 @@
       "now.picture": 200,
       "panel.lowPage": 560,
       "panel.minWidth": 66,
-      "verse.minHeight": 300
+      "verse.minHeight": 300,
+      "wide.clockSize": 54
     }
   },
   "KIDS": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1,
       "frame.width": 6,
       "greeting.stars": 40,
       "greeting.whole": 100,
@@ -558,7 +630,8 @@
       "panel.minWidth": 66,
       "star.height": 24,
       "title.onePage": 520,
-      "title.twoPage": 620
+      "title.twoPage": 620,
+      "wide.textPercent": 58
     }
   },
   "LARGE_TEXT": {
@@ -575,7 +648,8 @@
       "page.normal": 500,
       "size.button": 48,
       "title.onePage": 520,
-      "title.twoPage": 620
+      "title.twoPage": 620,
+      "wide.textPercent": 53
     }
   },
   "BETHLEHEM_CAVE": {
@@ -598,6 +672,7 @@
   "KIAHK_NIGHTS": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1.3,
       "candles.width": 120,
       "hour.pictured": 132,
       "image.widthPercent": 46,
@@ -613,7 +688,9 @@
       "panel.lowPage": 600,
       "panel.minWidth": 66,
       "title.onePage": 520,
-      "title.twoPage": 620
+      "title.twoPage": 620,
+      "wide.imagePercent": 59,
+      "wide.textPercent": 45
     }
   },
   "CHRISTMAS_TREE": {
@@ -629,12 +706,16 @@
       "star.height": 56,
       "title.onePage": 520,
       "title.twoPage": 620,
-      "tree.small": 262
+      "tree.small": 262,
+      "wide.imagePercent": 52,
+      "wide.starHeight": 36,
+      "wide.textPercent": 45
     }
   },
   "SNOW_GLOBE": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1,
       "count.minPage": 560,
       "globe.neck": 16,
       "globe.widthPercent": 84,
@@ -653,6 +734,7 @@
   "FROSTED_WINDOW": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1.3,
       "count.minPage": 580,
       "image.zoomPercent": 112,
       "now.borderWidth": 3,
@@ -662,7 +744,9 @@
       "scene.pictured": 56,
       "title.onePage": 520,
       "title.twoPage": 620,
-      "window.arch": 40
+      "window.arch": 40,
+      "wide.arch": 28,
+      "wide.textPercent": 45
     }
   },
   "SNOW_MODE": {
@@ -714,6 +798,7 @@
   "SNOW_STEPS": {
     "version": 1,
     "values": {
+      "wide.maxTextScale": 1.3,
       "count.minPage": 600,
       "image.borderWidth": 3,
       "image.roundPercent": 26,
@@ -727,7 +812,10 @@
       "scene.pictured": 40,
       "steps.minPage": 560,
       "title.onePage": 520,
-      "title.twoPage": 620
+      "title.twoPage": 620,
+      "wide.wayPercent": 54,
+      "wide.caveReach": 64,
+      "wide.maxRise": 40
     }
   },
   "SNOWFLAKE": {
@@ -745,7 +833,8 @@
       "panel.minWidth": 74,
       "scene.pictured": 40,
       "title.onePage": 520,
-      "title.twoPage": 620
+      "title.twoPage": 620,
+      "wide.flakePercent": 54
     }
   }
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -129,29 +130,39 @@ private fun TimeRingHome(ctx: HomeContext, modifier: Modifier) {
     val track = accent.copy(alpha = 0.25f)
     val fraction = ctx.fractionToNext()
     val minutes = ctx.schedule.minutesUntilNext
-    // Fits one screen without scrolling: the ring takes the height left over.
-    Column(
-        modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
-    ) {
-        ReadablePanel {
-            TodayDateLine()
-            LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
+    val left = @Composable {
+        val until = @Composable {
             Text(
                 stringResource(R.string.ui_left_until, prayerTitle(ctx.schedule.nextKey)),
                 style = MaterialTheme.typography.titleSmall,
                 textAlign = TextAlign.Center,
             )
+        }
+        val time = @Composable {
             Text(
                 stringResource(R.string.ui_duration, minutes / 60, minutes % 60),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
         }
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+        // Beside each other on a phone on its side, where the height is short.
+        if (LocalWideHome.current) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item, Alignment.CenterHorizontally),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                until()
+                time()
+            }
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
+                until()
+                time()
+            }
+        }
+    }
+    val ring = @Composable { space: Modifier ->
+        BoxWithConstraints(space, contentAlignment = Alignment.Center) {
             val side = minOf(maxWidth, maxHeight, tuneDp("ring.maxSize", 280.dp))
             val ringWidth = tuneDp("ring.width", 14.dp)
             Box(Modifier.size(side), contentAlignment = Alignment.Center) {
@@ -169,6 +180,8 @@ private fun TimeRingHome(ctx: HomeContext, modifier: Modifier) {
                 }
             }
         }
+    }
+    val now = @Composable {
         Text(
             prayerTitle(ctx.current),
             style = MaterialTheme.typography.titleLarge,
@@ -182,6 +195,33 @@ private fun TimeRingHome(ctx: HomeContext, modifier: Modifier) {
             PrayNowButton(ctx)
             Text(hourTimeLabel(ctx, ctx.current), style = MaterialTheme.typography.labelLarge)
         }
+    }
+    if (LocalWideHome.current) {
+        WideHome(
+            modifier,
+            above = { WideTodayPanel(ctx.events, ctx.schedule, ctx.onOpenEvents) },
+            text = {
+                left()
+                now()
+                HistoryStats(ctx)
+            },
+            picture = { ring(Modifier.fillMaxWidth().weight(1f)) },
+        )
+        return
+    }
+    // Fits one screen without scrolling: the ring takes the height left over.
+    Column(
+        modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+    ) {
+        ReadablePanel {
+            TodayDateLine()
+            LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+        }
+        left()
+        ring(Modifier.fillMaxWidth().weight(1f))
+        now()
         HistoryStats(ctx)
     }
 }
@@ -216,8 +256,35 @@ private fun ChangingSkyHome(ctx: HomeContext, modifier: Modifier) {
     val text = MaterialTheme.colorScheme.onSurface
     val sky = listOf(0.55f, 0.45f, 0.35f, 0.25f, 0.15f, 0f).map { lerp(surface, skyColor(minutes), it) }
         .firstOrNull { colorContrast(text.toArgb(), it.toArgb()) >= 4.5f } ?: surface
+    val brush = Brush.verticalGradient(listOf(sky, lerp(surface, sky, 0.4f)))
+    val words = @Composable {
+        Column(verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
+            Text(partOfDay(minutes) + " · " + hourTimeLabel(ctx, ctx.current), style = MaterialTheme.typography.titleSmall)
+            // A no-break space keeps the dash of a long name at the end of its first line.
+            Text(prayerTitle(ctx.current).replace(" - ", "\u00A0- "), style = MaterialTheme.typography.displaySmall.copy(lineBreak = LineBreak.Heading), fontWeight = FontWeight.Bold)
+        }
+    }
+    if (LocalWideHome.current) {
+        WideHome(
+            modifier.homeBackground(brush),
+            above = { WideTodayPanel(ctx.events, ctx.schedule, ctx.onOpenEvents) },
+            text = { Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) { words() } },
+            picture = {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Section, Alignment.CenterVertically),
+                ) {
+                    Text(hourVerse(ctx.current), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                    PrayNowButton(ctx)
+                }
+            },
+            below = { HourChips(ctx, showTime = true, across = ctx.keys.size) },
+        )
+        return
+    }
     Column(
-        modifier.fillMaxSize().background(Brush.verticalGradient(listOf(sky, lerp(surface, sky, 0.4f))))
+        modifier.fillMaxSize().background(brush)
             .padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item),
         verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
     ) {
@@ -230,12 +297,7 @@ private fun ChangingSkyHome(ctx: HomeContext, modifier: Modifier) {
             Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
-                Text(partOfDay(minutes) + " · " + hourTimeLabel(ctx, ctx.current), style = MaterialTheme.typography.titleSmall)
-                // A no-break space keeps the dash of a long name at the end of its first line.
-                Text(prayerTitle(ctx.current).replace(" - ", "\u00A0- "), style = MaterialTheme.typography.displaySmall.copy(lineBreak = LineBreak.Heading), fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.ui_sky_changes), style = MaterialTheme.typography.bodyMedium)
-            }
+            words()
             PrayNowButton(ctx)
             Text(hourVerse(ctx.current), style = MaterialTheme.typography.titleMedium)
         }
@@ -243,21 +305,20 @@ private fun ChangingSkyHome(ctx: HomeContext, modifier: Modifier) {
     }
 }
 
-/** Every hour of the day as chips in rows of five; each name wraps inside its chip, so none is cut. */
+/** Every hour of the day as chips in rows of [across]; each name wraps inside its chip, so none is cut. */
 @Composable
-internal fun HourChips(ctx: HomeContext, showTime: Boolean = false) {
+internal fun HourChips(ctx: HomeContext, showTime: Boolean = false, across: Int = 5) {
     val nowText = stringResource(R.string.ui_now)
     val shape = RoundedCornerShape(tuneDp("chip.corner", 14.dp))
-    ctx.keys.chunked(5).forEach { row ->
+    ctx.keys.chunked(across).forEach { row ->
         // A row of fewer hours stands in the middle, its chips as wide as the others.
-        val side = (5 - row.size) / 2f
+        val side = (across - row.size) / 2f
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
             if (side > 0f) Spacer(Modifier.weight(side))
             row.forEach { key ->
                 val now = key == ctx.current
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().heightIn(min = tuneDp("chip.minHeight", 48.dp)).clip(shape)
-                        .background(MaterialTheme.colorScheme.solidSurface.copy(alpha = if (now) 0.9f else 0.5f))
+                    Modifier.weight(1f).fillMaxHeight().heightIn(min = tuneDp("chip.minHeight", 48.dp)).raised(MaterialTheme.colorScheme.solidSurface, shape).clip(shape)
                         .then(if (now) Modifier.border(tuneDp("now.borderWidth", 2.dp), MaterialTheme.colorScheme.onSurface, shape) else Modifier)
                         .clickable(role = Role.Button) { ctx.open(key) }
                         .semantics { if (now) stateDescription = nowText }
@@ -308,7 +369,8 @@ private fun CurrentHourCard(ctx: HomeContext, modifier: Modifier = Modifier) {
         modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.surface)
             .padding(LayoutSpacing.CardPadding),
     ) {
-        val side = minOf(maxHeight, maxWidth * (tuneCount("image.widthPercent", 54, 30..70) / 100f))
+        val share = if (LocalWideHome.current) tuneCount("wide.imagePercent", 62, 30..70) else tuneCount("image.widthPercent", 54, 30..70)
+        val side = minOf(maxHeight, maxWidth * (share / 100f))
         Row(
             Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
@@ -334,24 +396,50 @@ private fun CurrentHourCard(ctx: HomeContext, modifier: Modifier = Modifier) {
 
 @Composable
 private fun PictureVerseHome(ctx: HomeContext, modifier: Modifier) {
+    val today = @Composable {
+        ReadablePanel {
+            TodayDateLine()
+            LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+        }
+    }
+    val verse = @Composable {
+        ReadablePanel {
+            Text(stringResource(R.string.ui_hour_verse), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(hourVerse(ctx.current), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+    val settings = @Composable {
+        AppButton(onClick = { ctx.onPrayerSettings(ctx.current) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.ui_prayer_settings_description, prayerTitle(ctx.current)), textAlign = TextAlign.Center)
+        }
+    }
+    if (LocalWideHome.current) {
+        WideHome(
+            modifier,
+            textShare = 0.53f,
+            text = {
+                today()
+                Column(verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) { HourChips(ctx, showTime = true) }
+                settings()
+            },
+            // The verse may take two lines: the picture gives way to it.
+            picture = {
+                CurrentHourCard(ctx, Modifier.weight(1f))
+                verse()
+            },
+        )
+        return
+    }
     // Fits one screen: the current hour's card takes the height left over.
     Column(
         modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item),
         verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
     ) {
-        ReadablePanel {
-            TodayDateLine()
-            LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
-        }
+        today()
         CurrentHourCard(ctx, Modifier.weight(1f))
-        ReadablePanel {
-            Text(stringResource(R.string.ui_hour_verse), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            Text(hourVerse(ctx.current), style = MaterialTheme.typography.bodyLarge)
-        }
+        verse()
         HourChips(ctx, showTime = true)
-        AppButton(onClick = { ctx.onPrayerSettings(ctx.current) }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.ui_prayer_settings_description, prayerTitle(ctx.current)), textAlign = TextAlign.Center)
-        }
+        settings()
     }
 }
 
@@ -367,6 +455,31 @@ internal fun <T> archRows(items: List<T>, across: Int = 3): List<List<T>> {
     return top.map { size -> items.subList(from, from + size).also { from += size } } + items.drop(from).chunked(across)
 }
 
+/** The current hour's whole name, its pray button and time in one card; in a card given more height they stand in its middle. */
+@Composable
+private fun CurrentHourPanel(ctx: HomeContext, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surface).padding(LayoutSpacing.CardPadding),
+        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text, Alignment.CenterVertically),
+    ) {
+        Text(
+            prayerTitle(ctx.current),
+            Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PrayNowButton(ctx)
+            Text(hourTimeLabel(ctx, ctx.current), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
 @Composable
 private fun StainedGlassHome(ctx: HomeContext, modifier: Modifier) {
     val nowText = stringResource(R.string.ui_now)
@@ -376,17 +489,15 @@ private fun StainedGlassHome(ctx: HomeContext, modifier: Modifier) {
     val round = tuneCount("arch.cornerPercent", 40, 0..50)
     val arch = RoundedCornerShape(topStartPercent = round, topEndPercent = round, bottomStartPercent = 6, bottomEndPercent = 6)
     val zoom = tuneCount("image.zoomPercent", 116, 100..150) / 100f
-    // Nothing scrolls: the window takes the height left over and its rows share it.
-    Column(
-        modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item),
-        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
-    ) {
+    val today = @Composable {
         ReadablePanel {
             TodayDateLine()
             LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
         }
+    }
+    val window = @Composable { space: Modifier ->
         BoxWithConstraints(
-            Modifier.weight(1f).fillMaxWidth().clip(arch).background(Color.Black.copy(alpha = 0.6f))
+            space.fillMaxWidth().clip(arch).background(Color.Black.copy(alpha = 0.6f))
                 .border(3.dp, MaterialTheme.colorScheme.primary, arch)
                 .padding(start = LayoutSpacing.Item, end = LayoutSpacing.Item, top = tuneDp("arch.topPadding", 28.dp), bottom = LayoutSpacing.Item),
         ) {
@@ -444,23 +555,27 @@ private fun StainedGlassHome(ctx: HomeContext, modifier: Modifier) {
                 }
             }
         }
-        ReadablePanel {
-            Text(
-                prayerTitle(ctx.current),
-                Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PrayNowButton(ctx)
-                Text(hourTimeLabel(ctx, ctx.current), style = MaterialTheme.typography.labelLarge)
-            }
-        }
+    }
+    if (LocalWideHome.current) {
+        WideHome(
+            modifier,
+            textShare = 0.42f,
+            text = {
+                today()
+                CurrentHourPanel(ctx, Modifier.weight(1f))
+            },
+            picture = { window(Modifier.weight(1f)) },
+        )
+        return
+    }
+    // Nothing scrolls: the window takes the height left over and its rows share it.
+    Column(
+        modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item),
+        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+    ) {
+        today()
+        window(Modifier.weight(1f))
+        CurrentHourPanel(ctx)
     }
 }
 
@@ -591,7 +706,8 @@ private fun CompassText(hasCompass: Boolean, azimuth: Float?) {
         else -> stringResource(R.string.ui_east_left, -relative.roundToInt())
     }
     if (direction != null) Text(direction, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-    Text(stringResource(R.string.ui_face_east), style = MaterialTheme.typography.bodyMedium)
+    // While the compass answers, its own line says it.
+    if (!hasCompass || relative == null) Text(stringResource(R.string.ui_face_east), style = MaterialTheme.typography.bodyMedium)
 }
 
 /** The compass with its text beside it. Without a sensor the dial is dimmed, as it can't follow the phone. */
@@ -612,41 +728,43 @@ private fun CompassCard(ctx: HomeContext, modifier: Modifier = Modifier) {
         CompassDial(
             ctx,
             { azimuth.value ?: 0f },
-            Modifier.weight(tune("dial.widthRatio", 1.9f).coerceIn(1f, 3f)).fillMaxHeight().alpha(if (hasCompass) 1f else 0.4f),
+            // On its side the phone gives the dial the whole height of the card, and the text what is left beside it.
+            (if (LocalWideHome.current) Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
+            else Modifier.weight(tune("dial.widthRatio", 1.9f).coerceIn(1f, 3f)).fillMaxHeight()).alpha(if (hasCompass) 1f else 0.4f),
         )
     }
 }
 
 @Composable
 private fun EastCompassHome(ctx: HomeContext, modifier: Modifier) {
+    val today = @Composable {
+        ReadablePanel {
+            TodayDateLine()
+            LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+        }
+    }
+    if (LocalWideHome.current) {
+        WideHome(
+            modifier,
+            textShare = 0.42f,
+            text = {
+                today()
+                CurrentHourPanel(ctx, Modifier.weight(1f))
+            },
+            // One row of all the hours leaves the most height for the compass.
+            below = { HourChips(ctx, showTime = true, across = ctx.keys.size) },
+            picture = { CompassCard(ctx, Modifier.weight(1f)) },
+        )
+        return
+    }
     // Nothing scrolls: the compass takes the height left over.
     Column(
         modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item),
         verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
     ) {
-        ReadablePanel {
-            TodayDateLine()
-            LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
-        }
+        today()
         CompassCard(ctx, Modifier.weight(1f))
-        // The current hour's name, time and pray button, grouped in one card.
-        ReadablePanel {
-            Text(
-                prayerTitle(ctx.current),
-                Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PrayNowButton(ctx)
-                Text(hourTimeLabel(ctx, ctx.current), style = MaterialTheme.typography.labelLarge)
-            }
-        }
+        CurrentHourPanel(ctx)
         HourChips(ctx, showTime = true)
     }
 }
@@ -660,8 +778,23 @@ internal fun <T> evenParts(items: List<T>, parts: Int): List<List<T>> {
     }
 }
 
-/** The hours on the cross's four arms (top, right, bottom, left), so the day runs clockwise round it. */
-internal fun <T> crossArms(items: List<T>): List<List<T>> = evenParts(items, 4)
+/**
+ * The hours on the cross's four arms (top, right, bottom, left), so the day runs clockwise round it.
+ * The right and the left arm always carry the same number, whatever hours are hidden.
+ */
+internal fun <T> crossArms(items: List<T>): List<List<T>> {
+    val fuller = when (items.size % 4) {
+        1 -> setOf(0)
+        2 -> setOf(0, 2)
+        3 -> setOf(0, 1, 3)
+        else -> emptySet()
+    }
+    var from = 0
+    return List(4) { arm ->
+        val size = items.size / 4 + if (arm in fuller) 1 else 0
+        items.subList(from, from + size).also { from += size }
+    }
+}
 
 /** An hour's picture in a circle with a light edge; the frame drawn into the picture is enlarged out of sight. */
 @Composable
@@ -676,16 +809,14 @@ private fun CrossPicture(key: String, border: Dp, modifier: Modifier) {
 private fun CopticCrossHome(ctx: HomeContext, modifier: Modifier) {
     val accent = MaterialTheme.colorScheme.primary
     val nowText = stringResource(R.string.ui_now)
-    // Nothing scrolls: the cross is as large as the height left over by the two panels.
-    Column(
-        modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item),
-        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
-    ) {
+    val today = @Composable {
         ReadablePanel {
             TodayDateLine()
             LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+    }
+    val cross = @Composable { space: Modifier ->
+        BoxWithConstraints(space, contentAlignment = Alignment.Center) {
             val side = minOf(maxWidth, maxHeight)
             Box(Modifier.size(side)) {
                 val bar = RoundedCornerShape(6.dp)
@@ -696,6 +827,7 @@ private fun CopticCrossHome(ctx: HomeContext, modifier: Modifier) {
                     ctx.current,
                     5.dp,
                     Modifier.align(Alignment.Center).size(side * (tuneCount("center.imagePercent", 36, 20..46) / 100f))
+                        .currentHourOutline(true, CircleShape)
                         .clip(CircleShape).clickable(role = Role.Button) { ctx.open(ctx.current) }
                         .semantics {
                             contentDescription = current
@@ -721,6 +853,8 @@ private fun CopticCrossHome(ctx: HomeContext, modifier: Modifier) {
                 }
             }
         }
+    }
+    val now = @Composable {
         ReadablePanel {
             Text(
                 prayerTitle(ctx.current),
@@ -738,5 +872,25 @@ private fun CopticCrossHome(ctx: HomeContext, modifier: Modifier) {
                 Text(hourTimeLabel(ctx, ctx.current), style = MaterialTheme.typography.labelLarge)
             }
         }
+    }
+    if (LocalWideHome.current) {
+        WideHome(
+            modifier,
+            text = {
+                today()
+                now()
+            },
+            picture = { cross(Modifier.weight(1f).fillMaxWidth()) },
+        )
+        return
+    }
+    // Nothing scrolls: the cross is as large as the height left over by the two panels.
+    Column(
+        modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item),
+        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+    ) {
+        today()
+        cross(Modifier.weight(1f).fillMaxWidth())
+        now()
     }
 }

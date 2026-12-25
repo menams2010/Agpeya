@@ -13,7 +13,7 @@
     <string name="ui_layout_set_10">Feast night</string>
     <string name="ui_layout_iconostasis">Iconostasis</string>
     <string name="ui_layout_iconostasis_help">The hours as icons on an iconostasis, with the current hour in the middle.</string>
-    <string name="ui_layout_day_path">Day path</string>
+    <string name="ui_layout_day_path">Timeline</string>
     <string name="ui_layout_day_path_help">The hours on a vertical timeline, with the ones you prayed marked.</string>
     <string name="ui_layout_manuscript">Manuscript</string>
     <string name="ui_layout_manuscript_help">A Coptic manuscript page with an illuminated first letter and the hours.</string>
@@ -39,7 +39,7 @@
     <string name="ui_layout_day_night_help">Day hours and night hours in two halves.</string>
     <string name="ui_layout_hour_pictures">Hour pictures</string>
     <string name="ui_layout_hour_pictures_help">The hours\' pictures as overlapping instant photos.</string>
-    <string name="ui_layout_poster">Poster</string>
+    <string name="ui_layout_poster">Hour poster</string>
     <string name="ui_layout_poster_help">A large poster of the current hour with the Coptic date.</string>
     <string name="ui_layout_coverflow">Coverflow</string>
     <string name="ui_layout_coverflow_help">Flip through the hours\' pictures.</string>
@@ -50,7 +50,7 @@
     <string name="ui_layout_coptic_icon">Coptic icon</string>
     <string name="ui_layout_coptic_icon_help">The current hour inside a gilded Coptic icon frame.</string>
     <string name="ui_layout_sanctuary_lamps">Sanctuary lamps</string>
-    <string name="ui_layout_sanctuary_lamps_help">A lamp for each hour, lit for those you prayed today.</string>
+    <string name="ui_layout_sanctuary_lamps_help">A lamp for each hour: the current one is lit and the prayed ones are marked.</string>
     <string name="ui_layout_coptic_arabic">Coptic &amp; Arabic</string>
     <string name="ui_layout_coptic_arabic_help">The hours\' names in Coptic and Arabic.</string>
     <string name="ui_layout_monastery_domes">Monastery domes</string>
@@ -61,11 +61,11 @@
     <string name="ui_layout_coptic_textile_help">Coptic textile patterns around the hours.</string>
     <string name="ui_layout_synaxarium">Synaxarium</string>
     <string name="ui_layout_synaxarium_help">The Coptic date, the day\'s commemoration and the fast.</string>
-    <string name="ui_layout_church_dome">Church dome</string>
-    <string name="ui_layout_church_dome_help">The hours around a church dome.</string>
+    <string name="ui_layout_church_dome">Inside the dome</string>
+    <string name="ui_layout_church_dome_help">The hours around a church dome, seen from inside.</string>
     <string name="ui_layout_agpeya_book">Agpeya book</string>
     <string name="ui_layout_agpeya_book_help">An Agpeya book open at the current hour.</string>
-    <string name="ui_layout_cave_church">Cave church</string>
+    <string name="ui_layout_cave_church">Church in the rock</string>
     <string name="ui_layout_cave_church_help">The hours in a church carved into rock.</string>
     <string name="ui_layout_bell_tower">Bell tower</string>
     <string name="ui_layout_bell_tower_help">A bell tower ringing for the current hour.</string>
@@ -89,10 +89,10 @@
     <string name="ui_layout_full_screen_help">The current hour\'s picture fills the screen, with the pray button.</string>
     <string name="ui_layout_search_first">Search first</string>
     <string name="ui_layout_search_first_help">Search prayers and psalms, and continue where you stopped.</string>
-    <string name="ui_layout_prayer_map">Prayer map</string>
-    <string name="ui_layout_prayer_map_help">A map of the days you prayed this month.</string>
-    <string name="ui_layout_quiet_night">Quiet night</string>
-    <string name="ui_layout_quiet_night_help">A calm screen for praying at night.</string>
+    <string name="ui_layout_prayer_map">Prayer calendar</string>
+    <string name="ui_layout_prayer_map_help">A calendar of the days you prayed this month.</string>
+    <string name="ui_layout_quiet_night">Quiet clock</string>
+    <string name="ui_layout_quiet_night_help">A large clock on a calm screen for prayer.</string>
     <string name="ui_layout_kids">Children mode</string>
     <string name="ui_layout_kids_help">Bright colors, large buttons and a star for each hour.</string>
     <string name="ui_layout_large_text">Large text</string>
@@ -141,7 +141,7 @@
     <string name="ui_hello_hero">Hello, champ!</string>
     <string name="ui_lets_pray">Let\'s pray</string>
     <string name="ui_bigger_text">A+</string>
-    <string name="ui_kiahk_night">Night %1$d of Koiak</string>
+    <string name="ui_kiahk_night">Night %1$d of Kiahk</string>
     <string name="ui_steps_arrived">You have reached the cave</string>
     <plurals name="ui_steps_to_cave">
         <item quantity="one">%1$d step to the cave</item>
@@ -152,7 +152,7 @@
         <item>Thout</item>
         <item>Paopi</item>
         <item>Hathor</item>
-        <item>Koiak</item>
+        <item>Kiahk</item>
         <item>Tobi</item>
         <item>Meshir</item>
         <item>Paremhat</item>
@@ -167,7 +167,7 @@
         <item></item>
         <item>Wednesday and Friday fast</item>
         <item>Nativity fast</item>
-        <item>Month of Koiak</item>
+        <item>Month of Kiahk</item>
         <item>Feast of the Nativity</item>
         <item>Feast of Theophany</item>
         <item>Fast of Jonah</item>
@@ -228,7 +228,6 @@
     <string name="ui_south">S</string>
     <string name="ui_west">W</string>
     <string name="ui_east_short">E</string>
-    <string name="ui_sky_changes">The screen color changes with each hour of the day</string>
     <string name="ui_psalms_short">Psalms</string>
     <string name="ui_hour_verse">Verse of the hour</string>
     <string name="ui_prayed">Prayed</string>
@@ -242,13 +241,11 @@
     <string name="ui_afternoon">Afternoon</string>
     <string name="ui_sunset">Sunset</string>
     <string name="ui_night">Night</string>
-    <string name="ui_each_station">Each prayer a stop · %1$d of %2$d</string>
     <string name="ui_share">Share</string>
     <string name="ui_before">Before: %1$s</string>
     <string name="ui_after">After: %1$s</string>
     <string name="ui_hour_psalms">Psalms of the hour</string>
     <string name="ui_kyrie">Ⲕⲩⲣⲓⲉ ⲉ̀ⲗⲉⲏ̀ⲥⲟⲛ · Lord, have mercy</string>
-    <string name="ui_lit_lamp">Lit lamps: the current hour and the ones you prayed today</string>
     <string name="ui_incense_verse">“Let my prayer be set before You as incense” (Psalm 141:2)</string>
     <string name="ui_tune">Tune</string>
     <string name="ui_tune_annual">Annual</string>
@@ -257,21 +254,11 @@
     <string name="ui_tune_joyful">Joyful</string>
     <string name="ui_tune_passion">Passion</string>
     <string name="ui_ordinary_day">Ordinary day</string>
-    <string name="ui_book_of_hours">Book of the Hours</string>
-    <string name="ui_cave_sub">Carved into the rock like the Mokattam churches</string>
-    <string name="ui_bell_sub">The hour\'s bell rings when its time comes</string>
-    <string name="ui_numerals_sub">Each hour with its number in Coptic letters</string>
-    <string name="ui_palm_sub">A Palm Sunday branch, each leaf an hour</string>
-    <string name="ui_hanging_sub">The Hanging Church: each window an hour, the door the current one</string>
-    <string name="ui_family_stop">Stop %1$d of the Holy Family\'s journey</string>
-    <string name="ui_curtain_sub">The embroidered sanctuary curtain opens on the current hour</string>
     <string name="ui_favourite">Favourite</string>
     <string name="ui_remind">Reminder</string>
     <string name="ui_swipe_up_next">Swipe up for the next hour</string>
-    <string name="ui_what_pray">What would you like to pray?</string>
     <string name="ui_search_hint">Search a prayer, psalm or verse…</string>
     <string name="ui_clear_search">Clear the search</string>
-    <string name="ui_heat_sub">Each square is a day, colored by the hours you prayed</string>
     <string name="ui_less">Less</string>
     <string name="ui_more">More</string>
     <string name="ui_month_total">Prayed this month</string>
@@ -287,12 +274,11 @@
     </string-array>
     <string name="ui_prayer_now_label">Prayer now</string>
     <string name="ui_smaller_text_short">A-</string>
-    <string name="ui_kiahk_title">Koiak vigils</string>
-    <string name="ui_kiahk_starts">Koiak · days left: %1$d</string>
+    <string name="ui_kiahk_title">Kiahk vigils</string>
+    <string name="ui_kiahk_starts">Kiahk · days left: %1$d</string>
     <string name="ui_kiahk_hail">Ⲭⲉⲣⲉ ⲛⲉ Ⲙⲁⲣⲓⲁ · Hail to you, Mary</string>
     <string name="ui_kiahk_candles">Sundays: %1$d of 4</string>
     <string name="ui_shake_snow">Shake the phone for snow</string>
-    <string name="ui_snow_auto">Snow mode · turns on by itself from the Nativity Fast to the feast</string>
     <string name="ui_snow_always">Snow all year</string>
     <string name="prayer_short_prime">Prime</string>
     <string name="prayer_short_terce">Terce</string>

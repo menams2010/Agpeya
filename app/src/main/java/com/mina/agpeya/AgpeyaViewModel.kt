@@ -40,15 +40,18 @@ import com.mina.agpeya.data.ReaderFontSettings
 import com.mina.agpeya.data.PrayerSpec
 import com.mina.agpeya.data.PsalmMode
 import com.mina.agpeya.alarm.PrayerAlarmScheduler
+import com.mina.agpeya.domain.PsalmSelection
 import com.mina.agpeya.domain.PsalmSelector
 import com.mina.agpeya.domain.normalizeSearch
 import com.mina.agpeya.widget.WidgetRefresh
 import java.util.Calendar
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -470,12 +473,20 @@ class AgpeyaViewModel(
         }
     }
 
-    /**
-     * Opens a prayer. With [restoring], reopens the prayer that was showing when Android ended the
-     * process, with the same psalms ([restoredOffset]) and without advancing the sequential position.
-     */
-    override suspend fun sectionsFor(prayerKey: String): List<PrayerSection> =
-        texts.translate(prayerKey, dao.getSections(prayerKey), repository.prayerLanguage.first()).second
+    /** The psalms of an hour by its settings: the same on the home screen and in the opened prayer. */
+    private fun selectPsalms(sections: List<PrayerSection>, preference: PrayerPreference): PsalmSelection {
+        val today = Calendar.getInstance().let { calendar ->
+            calendar.get(Calendar.YEAR) * 1000L + calendar.get(Calendar.DAY_OF_YEAR)
+        }
+        return PsalmSelector.select(sections = sections, preference = preference, dailySeed = today)
+    }
+
+    override fun sectionsFor(prayerKey: String): Flow<List<PrayerSection>> =
+        combine(repository.settings, repository.prayerLanguage) { preferences, language ->
+            val sections = dao.getSections(prayerKey)
+            val preference = preferences.firstOrNull { it.key == prayerKey }
+            texts.translate(prayerKey, preference?.let { selectPsalms(sections, it).sections } ?: sections, language).second
+        }.distinctUntilChanged()
 
     private var searchIndex: Pair<PrayerLanguage, List<Triple<String, PrayerSection, String>>>? = null
 
@@ -497,6 +508,10 @@ class AgpeyaViewModel(
         openPrayer(prayerKey)
     }
 
+    /**
+     * Opens a prayer. With [restoring], reopens the prayer that was showing when Android ended the
+     * process, with the same psalms ([restoredOffset]) and without advancing the sequential position.
+     */
     fun openPrayer(prayerKey: String, restoredOffset: Int? = null, restoring: Boolean = false) {
         viewModelScope.launch {
             try {
@@ -515,14 +530,7 @@ class AgpeyaViewModel(
                     val (title, translated) = texts.translate(prayerKey, sections, language)
                     _reading.value = PrayerReading(spec.copy(title = title), translated, language)
                 } else {
-                    val today = Calendar.getInstance().let { calendar ->
-                        calendar.get(Calendar.YEAR) * 1000L + calendar.get(Calendar.DAY_OF_YEAR)
-                    }
-                    val selection = PsalmSelector.select(
-                        sections = sections,
-                        preference = preference,
-                        dailySeed = today,
-                    )
+                    val selection = selectPsalms(sections, preference)
                     val (title, translated) = texts.translate(prayerKey, selection.sections, language)
                     if (preference.psalmMode == PsalmMode.SEQUENTIAL && !restoring) {
                         repository.setSequentialOffset(prayerKey, selection.nextSequentialOffset)

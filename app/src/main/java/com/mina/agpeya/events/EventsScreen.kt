@@ -254,14 +254,16 @@ private fun EventList(
         } }
         if (!notificationsAllowed || !exactAllowed) item { EventPermissionCards(notificationsAllowed, exactAllowed, fontSettings) }
         if (coming.isEmpty()) item {
+            // On its side the phone has little height: the buttons stand beside each other so both are seen without scrolling.
+            val onSide = isLandscape()
             Column(
-                Modifier.fillMaxWidth().padding(vertical = LayoutSpacing.Bottom),
+                Modifier.fillMaxWidth().padding(vertical = if (onSide) 0.dp else LayoutSpacing.Bottom),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
             ) {
                 Icon(
                     painterResource(R.drawable.ic_event), contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp),
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(if (onSide) 48.dp else 64.dp),
                 )
                 EventReadingText(
                     stringResource(R.string.events_empty), fontSettings, heading = true,
@@ -271,10 +273,16 @@ private fun EventList(
                     stringResource(R.string.events_empty_info), fontSettings,
                     style = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
                 )
-                EventPrimaryButton(
-                    enabled = viewModel.available && !busy, onClick = onCreate, modifier = Modifier.fillMaxWidth(),
-                ) { createLabel() }
-                joinButton(Modifier.fillMaxWidth())
+                val createButton = @Composable { modifier: Modifier ->
+                    EventPrimaryButton(enabled = viewModel.available && !busy, onClick = onCreate, modifier = modifier) { createLabel() }
+                }
+                if (onSide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
+                    createButton(Modifier.weight(1f))
+                    joinButton(Modifier.weight(1f))
+                } else {
+                    createButton(Modifier.fillMaxWidth())
+                    joinButton(Modifier.fillMaxWidth())
+                }
             }
         } else {
             // A gathering that is on now comes before everything else.

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -137,12 +138,12 @@ private object RibbonShape : Shape {
 internal fun shortHourName(name: String, narrow: Boolean): String =
     (if (narrow) name.replaceFirst(' ', '\n') else name).replace(' ', '\u00A0')
 
-/** The book's ribbons, one for each hour: five hang in front, and the later hours show below them on longer ones behind. */
+/** The book's ribbons, one for each hour: five hang in front, and the later hours show below them on longer ones behind. On a phone on its side all hang in one row. */
 @Composable
 private fun BookRibbons(ctx: HomeContext) {
     val density = LocalDensity.current
     val textScale = density.fontScale.coerceAtMost(1.3f)
-    val rows = ctx.schedule.timeline.chunked(5)
+    val rows = ctx.schedule.timeline.chunked(if (LocalWideHome.current) 10 else 5)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val large = textScale.coerceAtLeast(1f)
         val ribbon = (maxWidth - LayoutSpacing.Item * 2 - LayoutSpacing.Text * (rows.first().size - 1)) / rows.first().size
@@ -150,25 +151,22 @@ private fun BookRibbons(ctx: HomeContext) {
         val narrow = ribbon < tuneDp("ribbon.minWidth", 62.dp) * large
         val part = (tuneDp("ribbon.height", 60.dp) + if (narrow) 14.dp else 0.dp) * large
         CompositionLocalProvider(LocalDensity provides Density(density.density, textScale)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = LayoutSpacing.Item), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Text, Alignment.CenterHorizontally)) {
-                rows.first().indices.forEach { column ->
-                    Box(Modifier.weight(1f)) {
-                        // The longer ribbon first, so the shorter one lies on it.
-                        rows.indices.reversed().forEach { line ->
-                            val key = rows[line].getOrNull(column) ?: return@forEach
-                            val paint = RibbonColors[(column + line * 2) % RibbonColors.size]
-                            val ink = if (paint.luminance() > 0.4f) Color(0xFF2B2118) else Color.White
-                            val style = MaterialTheme.typography.labelMedium.copy(lineHeight = 16.sp, letterSpacing = 0.sp, fontWeight = if (key == ctx.current) FontWeight.Bold else null)
-                            Box(Modifier.fillMaxWidth().height(part * (line + 1)).clip(RibbonShape).background(paint), contentAlignment = Alignment.BottomCenter) {
-                                Column(
-                                    Modifier.fillMaxWidth().height(part).padding(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 12.dp)
-                                        .hourButton(ctx, key, ink).padding(horizontal = if (key == ctx.current) 3.dp else 1.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center,
-                                ) {
-                                    WholeWordsText(shortHourName(shortPrayerTitle(key), narrow), ink, style)
-                                    WholeWordsText(ctx.time(key), ink, style)
-                                }
+            // The longer ribbons first, so the shorter ones lie on them. A row of fewer hours hangs in the middle, its ribbons as wide as the others.
+            rows.indices.reversed().forEach { line ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = LayoutSpacing.Item), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Text, Alignment.CenterHorizontally)) {
+                    rows[line].forEachIndexed { column, key ->
+                        val paint = RibbonColors[(column + (column / 5 + line) * 2) % RibbonColors.size]
+                        val ink = if (paint.luminance() > 0.4f) Color(0xFF2B2118) else Color.White
+                        val style = MaterialTheme.typography.labelMedium.copy(lineHeight = 16.sp, letterSpacing = 0.sp, fontWeight = if (key == ctx.current) FontWeight.Bold else null)
+                        Box(Modifier.width(ribbon).height(part * (line + 1)).clip(RibbonShape).background(paint), contentAlignment = Alignment.BottomCenter) {
+                            Column(
+                                Modifier.fillMaxWidth().height(part).padding(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 12.dp)
+                                    .hourButton(ctx, key, ink).padding(horizontal = if (key != ctx.current) 1.dp else if (LocalWideHome.current) LayoutSpacing.Text else 3.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                WholeWordsText(shortHourName(shortPrayerTitle(key), narrow), ink, style)
+                                WholeWordsText(ctx.time(key), ink, style)
                             }
                         }
                     }
@@ -181,10 +179,10 @@ private fun BookRibbons(ctx: HomeContext) {
 /**
  * The current hour's picture, name, button and time on a dark ground that is the same in both looks.
  * Under an [arched] top the picture stays clear of the curve.
- * With less height the [heading] goes first, then the picture, and at last the button stands beside the name.
+ * With less height the [heading], if there is one, goes first, then the picture, and at last the button stands beside the name.
  */
 @Composable
-private fun HourOnDark(ctx: HomeContext, modifier: Modifier, arched: Boolean = false, heading: @Composable () -> Unit) {
+private fun HourOnDark(ctx: HomeContext, modifier: Modifier, arched: Boolean = false, heading: (@Composable () -> Unit)? = null) {
     val zoom = tuneCount("image.zoomPercent", 112, 100..150) / 100f
     val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     BoxWithConstraints(modifier) {
@@ -200,8 +198,8 @@ private fun HourOnDark(ctx: HomeContext, modifier: Modifier, arched: Boolean = f
             }
         }
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-            val headed = room >= tuneDp("title.minCover", 280.dp) * scale
-            if (headed) heading()
+            val headed = heading != null && room >= tuneDp("title.minCover", 280.dp) * scale
+            if (headed) heading?.invoke()
             if (room >= tuneDp("picture.minCover", 76.dp) + 100.dp * scale) {
                 BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(top = if (arched && !headed) LayoutSpacing.Text else 0.dp), contentAlignment = Alignment.Center) {
                     val high = minOf(maxHeight, if (arched) maxWidth * 0.6f else maxWidth)
@@ -245,23 +243,46 @@ private fun HourOnDark(ctx: HomeContext, modifier: Modifier, arched: Boolean = f
 /** The book's cover with the current hour on it. It keeps its leather red and gold in both looks. */
 @Composable
 private fun BookCover(ctx: HomeContext, modifier: Modifier) {
-    HourOnDark(
-        ctx,
-        modifier.fillMaxWidth().clip(RoundedCornerShape(topEnd = 18.dp, bottomEnd = 18.dp, topStart = 6.dp, bottomStart = 6.dp)).background(BookRed)
-            .padding(LayoutSpacing.Text).border(1.dp, BookGold, RoundedCornerShape(6.dp)).padding(LayoutSpacing.Item),
-    ) {
+    val cover = modifier.fillMaxWidth().clip(RoundedCornerShape(topEnd = 18.dp, bottomEnd = 18.dp, topStart = 6.dp, bottomStart = 6.dp)).background(BookRed)
+        .padding(LayoutSpacing.Text).border(1.dp, BookGold, RoundedCornerShape(6.dp)).padding(LayoutSpacing.Item)
+    val title = @Composable {
         Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item), verticalAlignment = Alignment.CenterVertically) {
             CopticCrossMark(BookGold, Modifier.size(tuneDp("cross.size", 56.dp)))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(R.string.ui_agpeya), color = BookGold, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.ui_book_of_hours), color = BookGold, style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.ui_agpeya), color = BookGold, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
+    }
+    if (LocalWideHome.current) {
+        // The book lies on its side: its title and the current hour's words beside the picture.
+        Row(cover, horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
+                title()
+                Text(prayerTitle(ctx.current), color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item), verticalAlignment = Alignment.CenterVertically) {
+                    PrayNowButton(ctx)
+                    Text(hourTimeLabel(ctx, ctx.current), color = Color.White, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                val corner = RoundedCornerShape(WholePictureCorner)
+                HourPane(ctx.current, tuneCount("image.zoomPercent", 112, 100..150) / 100f, Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true).clip(corner).border(2.dp, BookGold, corner))
             }
         }
+    } else {
+        HourOnDark(ctx, cover, heading = title)
     }
 }
 
 @Composable
 private fun AgpeyaBookHome(ctx: HomeContext, modifier: Modifier) {
+    if (LocalWideHome.current) {
+        // The date in one line above the book, and all its ribbons hanging under it in one row.
+        Column(modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item)) {
+            WideTodayPanel(ctx.events, ctx.schedule, ctx.onOpenEvents)
+            BookCover(ctx, Modifier.padding(top = LayoutSpacing.Item).weight(1f))
+            BookRibbons(ctx)
+        }
+        return
+    }
     val density = LocalDensity.current
     // Nothing scrolls: the cover takes the height left by the date and the ribbons.
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -299,19 +320,20 @@ private val CaveShape = GenericShape { size, _ ->
     close()
 }
 
-/** All the hours as small niches cut into the rock, five in a row. */
+/** All the hours as small niches cut into the rock, five in a row, or all in one row on a phone on its side. */
 @Composable
 private fun CaveNiches(ctx: HomeContext, pictures: Boolean) {
     val density = LocalDensity.current
     val textScale = density.fontScale.coerceAtMost(1.3f)
-    val rows = ctx.schedule.timeline.chunked(5)
+    val wide = LocalWideHome.current
+    val rows = ctx.schedule.timeline.chunked(if (wide) 10 else 5)
     val zoom = tuneCount("image.zoomPercent", 112, 100..150) / 100f
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = rows.first().size
         val niche = (maxWidth - LayoutSpacing.Text * (columns - 1)) / columns
         // In a narrow niche the longest names take two lines rather than small letters.
-        val narrow = niche < tuneDp("niche.minWidth", 66.dp) * textScale.coerceAtLeast(1f)
-        val picture = if (pictures) tuneDp("niche.picture", 40.dp) else 0.dp
+        val narrow = !wide && niche < tuneDp("niche.minWidth", 66.dp) * textScale.coerceAtLeast(1f)
+        val picture = if (wide) tuneDp("wide.nichePicture", 44.dp) else if (pictures) tuneDp("niche.picture", 40.dp) else 0.dp
         val high = picture + LayoutSpacing.Text * 3 + 16.dp * textScale * (if (narrow) 3 else 2)
         val top = if (pictures) 24.dp else 14.dp
         val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = 6.dp, bottomEnd = 6.dp)
@@ -326,7 +348,8 @@ private fun CaveNiches(ctx: HomeContext, pictures: Boolean) {
                             val style = MaterialTheme.typography.labelMedium.copy(lineHeight = 16.sp, letterSpacing = 0.sp, fontWeight = if (key == ctx.current) FontWeight.Bold else null)
                             Column(
                                 Modifier.weight(1f).fillMaxHeight().clip(shape).background(CaveDark).then(if (key == ctx.current) Modifier else Modifier.border(1.dp, CaveEdge, shape)).hourButton(ctx, key, BookGold, shape)
-                                    .padding(horizontal = 4.dp, vertical = LayoutSpacing.Text),
+                                    .then(if (wide && key == ctx.current) Modifier.border(3.dp, BookGold, shape) else Modifier)
+                                    .padding(horizontal = if (wide) LayoutSpacing.Text else 4.dp, vertical = LayoutSpacing.Text),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 // The pictures of a row stand at one height.
                                 verticalArrangement = if (pictures) Arrangement.Top else Arrangement.Center,
@@ -348,8 +371,44 @@ private fun CaveNiches(ctx: HomeContext, pictures: Boolean) {
 private fun CaveChurchHome(ctx: HomeContext, modifier: Modifier) {
     val rock = lerp(MaterialTheme.colorScheme.solidSurface, CaveEdge, 0.35f)
     val density = LocalDensity.current
+    val wall = Brush.verticalGradient(listOf(rock, MaterialTheme.colorScheme.solidSurface))
+    if (LocalWideHome.current) {
+        // The picture in the mouth of the cave, the words beside it, and all the niches in one row under both.
+        WideHome(
+            modifier.homeBackground(wall),
+            text = {
+                ReadablePanel {
+                    TodayDateLine()
+                    LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+                }
+                ReadablePanel {
+                    Text(prayerTitle(ctx.current), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item), verticalAlignment = Alignment.CenterVertically) {
+                        PrayNowButton(ctx)
+                        Text(hourTimeLabel(ctx, ctx.current), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            },
+            picture = {
+                Column(
+                    Modifier.fillMaxWidth().weight(1f).clip(CaveShape).background(CaveDark).border(3.dp, CaveEdge, CaveShape).padding(LayoutSpacing.Item),
+                    verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    val corner = RoundedCornerShape(WholePictureCorner)
+                    HourPane(
+                        ctx.current,
+                        tuneCount("image.zoomPercent", 112, 100..150) / 100f,
+                        Modifier.weight(1f).aspectRatio(1f, matchHeightConstraintsFirst = true).clip(corner).border(2.dp, BookGold, corner),
+                    )
+                }
+            },
+            below = { CaveNiches(ctx, pictures = true) },
+        )
+        return
+    }
     // Nothing scrolls: the cave takes the height left by the date and the niches.
-    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(rock, MaterialTheme.colorScheme.solidSurface)))) {
+    BoxWithConstraints(modifier.fillMaxSize().background(wall)) {
         val pageScale = density.fontScale.coerceAtMost((maxHeight / 400.dp).coerceAtLeast(1f))
         val pictures = maxHeight >= tuneDp("niche.minPage", 560.dp) * pageScale.coerceAtLeast(1f)
         CompositionLocalProvider(LocalDensity provides Density(density.density, pageScale)) {
@@ -358,9 +417,7 @@ private fun CaveChurchHome(ctx: HomeContext, modifier: Modifier) {
                     TodayDateLine()
                     LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
                 }
-                HourOnDark(ctx, Modifier.fillMaxWidth().weight(1f).clip(CaveShape).background(CaveDark).border(3.dp, CaveEdge, CaveShape).padding(LayoutSpacing.Item), arched = true) {
-                    Text(stringResource(R.string.ui_cave_sub), Modifier.fillMaxWidth(0.6f).padding(top = LayoutSpacing.Text), color = BookGold, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-                }
+                HourOnDark(ctx, Modifier.fillMaxWidth().weight(1f).clip(CaveShape).background(CaveDark).border(3.dp, CaveEdge, CaveShape).padding(LayoutSpacing.Item), arched = true)
                 CaveNiches(ctx, pictures)
             }
         }
@@ -413,6 +470,30 @@ private fun TowerDome(high: Dp, fill: Color) {
 /** The tower of the current hour: a cross and a dome over its card. */
 @Composable
 private fun NowTower(ctx: HomeContext, modifier: Modifier) {
+    if (LocalWideHome.current) {
+        // A low tower on a phone on its side: the words stand beside the picture.
+        Column(modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+            CopticCrossMark(MaterialTheme.colorScheme.primary, Modifier.size(BellCross))
+            TowerDome(BellDome, MaterialTheme.colorScheme.surface)
+            Row(
+                Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.surface).border(2.dp, MaterialTheme.colorScheme.primary).padding(LayoutSpacing.Item),
+                horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(prayerTitle(ctx.current), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(hourTimeLabel(ctx, ctx.current), style = MaterialTheme.typography.labelLarge)
+                    PrayNowButton(ctx)
+                }
+                HourPane(
+                    ctx.current,
+                    tuneCount("image.zoomPercent", 112, 100..150) / 100f,
+                    Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(WholePictureCorner)),
+                )
+            }
+        }
+        return
+    }
     val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     BoxWithConstraints(modifier.fillMaxHeight()) {
         // The name, the time and the button come first on a low page.
@@ -448,7 +529,7 @@ private fun TowerStones(line: Color, modifier: Modifier) {
     }
 }
 
-/** The bell tower, always down to the ground: a cross and a dome, a window for every hour, two in a row, and stone under them. */
+/** The bell tower, always down to the ground: a cross and a dome, a window for every hour, two in a row (five on a phone on its side), and stone under them. */
 @Composable
 private fun BellTower(ctx: HomeContext, modifier: Modifier) {
     val gold = MaterialTheme.colorScheme.primary
@@ -456,7 +537,7 @@ private fun BellTower(ctx: HomeContext, modifier: Modifier) {
         -14f, 14f, infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse), label = "swing",
     )
     val density = LocalDensity.current
-    val rows = ctx.schedule.timeline.chunked(2)
+    val rows = ctx.schedule.timeline.chunked(if (LocalWideHome.current) 5 else 2)
     BoxWithConstraints(modifier.fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
         val gap = LayoutSpacing.Text
         // Higher windows on a tablet, where the tower is wider.
@@ -494,9 +575,9 @@ private fun BellTower(ctx: HomeContext, modifier: Modifier) {
     }
 }
 
-/** The current hour beside the tower, or between two of them: its picture, name, time, button and the design's sentence [sub]. */
+/** The current hour beside the tower, or between two of them: its picture, name, time and button. */
 @Composable
-private fun BellNowCard(ctx: HomeContext, modifier: Modifier, sub: Int? = R.string.ui_bell_sub, shape: Shape = MaterialTheme.shapes.large, line: Dp = 1.dp) {
+private fun BellNowCard(ctx: HomeContext, modifier: Modifier, shape: Shape = MaterialTheme.shapes.large, line: Dp = 1.dp) {
     val density = LocalDensity.current
     val zoom = tuneCount("image.zoomPercent", 112, 100..150) / 100f
     BoxWithConstraints(modifier.fillMaxHeight().clip(shape).background(MaterialTheme.colorScheme.surface).border(line, MaterialTheme.colorScheme.primary, shape).padding(LayoutSpacing.Item)) {
@@ -517,9 +598,6 @@ private fun BellNowCard(ctx: HomeContext, modifier: Modifier, sub: Int? = R.stri
                 Text(prayerTitle(ctx.current), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Text(hourTimeLabel(ctx, ctx.current), style = MaterialTheme.typography.labelLarge)
                 PrayNowButton(ctx)
-                if (sub != null && room >= tuneDp("sub.minHeight", 400.dp) * large) {
-                    Text(stringResource(sub), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                }
             }
         }
     }
@@ -531,8 +609,21 @@ private fun BellTowerHome(ctx: HomeContext, modifier: Modifier) {
     // Little light in a dark sky, or the cross fades into it.
     val sky = lerp(ground, Color(0xFFBFD8EE), if (ground.luminance() < 0.3f) 0.15f else 0.45f)
     val density = LocalDensity.current
+    val air = Brush.verticalGradient(listOf(sky, MaterialTheme.colorScheme.solidSurface))
+    if (LocalWideHome.current) {
+        // The date in one line, and the two towers side by side under it.
+        Column(modifier.fillMaxSize().homeBackground(air).padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
+            WideTodayPanel(ctx.events, ctx.schedule, ctx.onOpenEvents)
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
+                val tower = tuneCount("wide.towerWidthPercent", 54, 35..65) / 100f
+                NowTower(ctx, Modifier.weight(1f - tower).semantics { isTraversalGroup = true })
+                BellTower(ctx, Modifier.weight(tower).semantics { isTraversalGroup = true })
+            }
+        }
+        return
+    }
     // Nothing scrolls: the tower and the card beside it take the height left by the date.
-    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(sky, MaterialTheme.colorScheme.solidSurface)))) {
+    BoxWithConstraints(modifier.fillMaxSize().background(air)) {
         val pageScale = density.fontScale.coerceAtMost((maxHeight / 400.dp).coerceAtLeast(1f))
         CompositionLocalProvider(LocalDensity provides Density(density.density, pageScale)) {
             Column(Modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
@@ -576,7 +667,6 @@ private fun NumeralNowCard(ctx: HomeContext, modifier: Modifier) {
         val words = 126.dp * scale
         val pictured = room >= numeral * 1.3f + words && maxWidth >= 252.dp * scale
         val low = room < words
-        val sub = pictured && room >= numeral * 1.3f + 40.dp + (if (maxWidth < 280.dp * scale) 116.dp else 100.dp) * scale
         Row(Modifier.fillMaxSize().padding(vertical = edge), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.CardPadding), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
                 val time = @Composable { Text(hourTimeLabel(ctx, ctx.current), color = ink, style = MaterialTheme.typography.labelLarge) }
@@ -591,7 +681,6 @@ private fun NumeralNowCard(ctx: HomeContext, modifier: Modifier) {
                 Text(prayerTitle(ctx.current), color = ink, style = if (low) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 // Beside the button on a narrow card the longest name takes three lines.
                 if (!pictured && room >= (if (low && this@BoxWithConstraints.maxWidth < 240.dp * scale) 88.dp else 68.dp) * scale) time()
-                if (sub) Text(stringResource(R.string.ui_numerals_sub), color = ink, style = MaterialTheme.typography.bodySmall)
                 if (!low) PrayNowButton(ctx)
             }
             if (low) PrayNowButton(ctx)
@@ -607,22 +696,45 @@ private fun NumeralNowCard(ctx: HomeContext, modifier: Modifier) {
     }
 }
 
-/** All the hours by their numbers, five in a row. On a [low] page they leave more height to the current hour. */
+/** On a phone on its side: the current hour's words beside its picture; its number stands on a card of its own. */
+@Composable
+private fun WideNumeralNowCard(ctx: HomeContext, modifier: Modifier) {
+    val ink = MaterialTheme.colorScheme.solidSurface
+    Row(
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.onSurface).padding(LayoutSpacing.CardPadding),
+        horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
+            Text(prayerTitle(ctx.current), color = ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(hourTimeLabel(ctx, ctx.current), color = ink, style = MaterialTheme.typography.labelLarge)
+            PrayNowButton(ctx)
+        }
+        HourPane(
+            ctx.current,
+            tuneCount("image.zoomPercent", 112, 100..150) / 100f,
+            Modifier.size(tuneDp("wide.imageSize", 178.dp)).clip(RoundedCornerShape(WholePictureCorner)),
+        )
+    }
+}
+
+/** All the hours by their numbers, five in a row, or all in one row on a phone on its side. On a [low] page they leave more height to the current hour. */
 @Composable
 private fun NumeralTiles(ctx: HomeContext, pictures: Boolean, low: Boolean) {
     val density = LocalDensity.current
     val textScale = density.fontScale.coerceAtMost(1.3f)
     val zoom = tuneCount("image.zoomPercent", 112, 100..150) / 100f
-    val rows = ctx.schedule.timeline.chunked(5)
+    val wide = LocalWideHome.current
+    val rows = ctx.schedule.timeline.chunked(if (wide) 10 else 5)
     val shape = MaterialTheme.shapes.medium
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = rows.first().size
         val tile = (maxWidth - LayoutSpacing.Text * (columns - 1)) / columns
         // In a narrow tile the longest names take two lines rather than small letters.
-        val narrow = tile < tuneDp("tile.minWidth", 66.dp) * textScale.coerceAtLeast(1f)
+        val narrow = !wide && tile < tuneDp("tile.minWidth", 66.dp) * textScale.coerceAtLeast(1f)
         val picture = if (pictures) tuneDp("tile.picture", 40.dp) else 0.dp
-        val numeral = if (pictures) tuneDp("tile.numeral", 30.dp) else if (low) 18.dp else 22.dp
-        val air = if (low) 12.dp else if (narrow) 22.dp else if (pictures) 18.dp else 12.dp
+        val numeral = if (wide) tuneDp("wide.tileNumeral", 22.dp) else if (pictures) tuneDp("tile.numeral", 30.dp) else if (low) 18.dp else 22.dp
+        val air = if (low || wide) 12.dp else if (narrow) 22.dp else if (pictures) 18.dp else 12.dp
         val high = picture + numeral * 1.3f + air + 16.dp * textScale * (if (narrow) 3 else 2)
         CompositionLocalProvider(LocalDensity provides Density(density.density, textScale)) {
             Column(verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
@@ -634,7 +746,7 @@ private fun NumeralTiles(ctx: HomeContext, pictures: Boolean, low: Boolean) {
                         row.forEach { key ->
                             val style = MaterialTheme.typography.labelMedium.copy(lineHeight = 16.sp, letterSpacing = 0.sp, fontWeight = if (key == ctx.current) FontWeight.Bold else null)
                             Column(
-                                Modifier.weight(1f).fillMaxHeight().clip(shape).background(MaterialTheme.colorScheme.surfaceVariant).hourButton(ctx, key, shape = shape).padding(horizontal = if (key == ctx.current) 5.dp else 4.dp, vertical = 2.dp),
+                                Modifier.weight(1f).fillMaxHeight().clip(shape).background(MaterialTheme.colorScheme.surfaceVariant).hourButton(ctx, key, shape = shape).padding(horizontal = if (wide) LayoutSpacing.Text else if (key == ctx.current) 5.dp else 4.dp, vertical = 2.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center,
                             ) {
@@ -654,6 +766,28 @@ private fun NumeralTiles(ctx: HomeContext, pictures: Boolean, low: Boolean) {
 
 @Composable
 private fun CopticNumeralsHome(ctx: HomeContext, modifier: Modifier) {
+    if (LocalWideHome.current) {
+        // The big number under the date, the current hour's card beside them, and all the hours in one row under both.
+        WideHome(
+            modifier,
+            text = {
+                ReadablePanel {
+                    TodayDateLine()
+                    LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = LayoutSpacing.CardPadding, vertical = LayoutSpacing.Text),
+                    horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CopticNumeral(ctx.current, tuneDp("now.numeral", 54.dp), MaterialTheme.colorScheme.primary)
+                }
+            },
+            picture = { WideNumeralNowCard(ctx, Modifier.weight(1f)) },
+            below = { NumeralTiles(ctx, pictures = true, low = false) },
+        )
+        return
+    }
     val density = LocalDensity.current
     // Nothing scrolls: the current hour takes the height left by the date and the tiles.
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -691,7 +825,7 @@ private fun leafShape(first: Boolean) = GenericShape { size, direction ->
 private val FirstLeaf = leafShape(true)
 private val SecondLeaf = leafShape(false)
 
-/** The current hour: its name, time and button, and its picture beside them. With less height the sentence goes first, then the picture. */
+/** The current hour: its name, time and button, and its picture beside them. With less height the picture goes. */
 @Composable
 private fun PalmNowCard(ctx: HomeContext, modifier: Modifier) {
     val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -712,14 +846,14 @@ private fun PalmNowCard(ctx: HomeContext, modifier: Modifier) {
                 if (room >= (if (low && wide < 240.dp * scale) 88.dp else 68.dp) * scale) {
                     Text(hourTimeLabel(ctx, ctx.current), style = MaterialTheme.typography.labelLarge)
                 }
-                if (room >= words + 50.dp * scale) Text(stringResource(R.string.ui_palm_sub), style = MaterialTheme.typography.bodySmall)
                 if (!low) PrayNowButton(ctx)
             }
             if (low) PrayNowButton(ctx)
             if (pictured) {
                 // Near a square: higher would cut the arms of the cross.
-                val high = minOf(room, wide * 0.45f * 1.3f)
-                HourPane(ctx.current, zoom, Modifier.size(minOf(wide * 0.45f, high), high).clip(RoundedCornerShape(WholePictureCorner)))
+                val square = LocalWideHome.current
+                val high = if (square) minOf(room, tuneDp("wide.imageSize", 172.dp)) else minOf(room, wide * 0.45f * 1.3f)
+                HourPane(ctx.current, zoom, Modifier.size(if (square) high else minOf(wide * 0.45f, high), high).clip(RoundedCornerShape(WholePictureCorner)))
             }
         }
     }
@@ -786,6 +920,28 @@ private fun PalmBranch(ctx: HomeContext, leaf: Dp, cross: Dp) {
 
 @Composable
 private fun PalmBranchHome(ctx: HomeContext, modifier: Modifier) {
+    if (LocalWideHome.current) {
+        // The branch takes the whole height of the page, the current hour stands beside it.
+        WideHome(
+            modifier,
+            text = {
+                ReadablePanel {
+                    TodayDateLine()
+                    LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+                }
+                PalmNowCard(ctx, Modifier.weight(1f))
+            },
+            picture = {
+                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    val cross = 32.dp
+                    val pairs = (ctx.keys.size + 1) / 2
+                    val leaf = ((maxHeight - cross - LayoutSpacing.Text * (pairs - 1)) / pairs.coerceAtLeast(1)).coerceAtMost(tuneDp("wide.leafHeight", 58.dp))
+                    PalmBranch(ctx, leaf, cross)
+                }
+            },
+        )
+        return
+    }
     val density = LocalDensity.current
     // Nothing scrolls: the current hour takes the height left by the date and the branch.
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -822,6 +978,24 @@ private val DoorShape = GenericShape { size, _ ->
 /** One window of the church: an hour's picture where it has room, its short name and its time. */
 @Composable
 private fun ChurchWindow(ctx: HomeContext, key: String, high: Dp, modifier: Modifier) {
+    if (LocalWideHome.current) {
+        // A low window on a phone on its side: the picture stands beside the words.
+        val shape = RoundedCornerShape(topStart = LayoutSpacing.Item, topEnd = LayoutSpacing.Item, bottomStart = 4.dp, bottomEnd = 4.dp)
+        val ink = MaterialTheme.colorScheme.onSurface
+        val style = MaterialTheme.typography.labelMedium.copy(lineHeight = 16.sp, letterSpacing = 0.sp, fontWeight = if (key == ctx.current) FontWeight.Bold else null)
+        Row(
+            modifier.height(high).clip(shape).background(MaterialTheme.colorScheme.solidSurface).hourButton(ctx, key, shape = shape).padding(horizontal = LayoutSpacing.Text),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HourPane(key, tuneCount("image.zoomPercent", 112, 100..150) / 100f, Modifier.size(tuneDp("wide.windowPicture", 34.dp)).clip(RoundedCornerShape(WholePictureCorner)))
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                WholeWordsText(shortHourName(shortPrayerTitle(key), narrow = false), ink, style)
+                WholeWordsText(ctx.time(key), ink, style)
+            }
+        }
+        return
+    }
     val density = LocalDensity.current
     val zoom = tuneCount("image.zoomPercent", 112, 100..150) / 100f
     val textScale = density.fontScale.coerceAtMost(minOf(1.3f, high / 42.dp))
@@ -897,7 +1071,7 @@ private fun ChurchFront(ctx: HomeContext, keys: List<String>, row: Dp, modifier:
             .semantics { isTraversalGroup = true },
         verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) { keys.forEach { ChurchWindow(ctx, it, row, Modifier.weight(1f)) } }
+        if (keys.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) { keys.forEach { ChurchWindow(ctx, it, row, Modifier.weight(1f)) } }
         // The door stands on the ground.
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
             val edge = LayoutSpacing.Text + 2.dp
@@ -916,9 +1090,9 @@ private fun ChurchFront(ctx: HomeContext, keys: List<String>, row: Dp, modifier:
     }
 }
 
-/** The current hour under the church or the map: its name, time and button, and the design's [sentence] on a high page. On a [low] one its name is smaller. */
+/** The current hour under the church or the map: its name, time and button. On a [low] one its name is smaller. */
 @Composable
-private fun NowPanel(ctx: HomeContext, sentence: String?, low: Boolean = false) {
+private fun NowPanel(ctx: HomeContext, low: Boolean = false) {
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surface).padding(horizontal = LayoutSpacing.CardPadding, vertical = if (low) LayoutSpacing.Text else LayoutSpacing.Item),
         horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item), verticalAlignment = Alignment.CenterVertically,
@@ -926,9 +1100,54 @@ private fun NowPanel(ctx: HomeContext, sentence: String?, low: Boolean = false) 
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(prayerTitle(ctx.current), style = if (low) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(hourTimeLabel(ctx, ctx.current), style = MaterialTheme.typography.labelLarge)
-            if (sentence != null) Text(sentence, style = MaterialTheme.typography.bodySmall)
         }
         PrayNowButton(ctx)
+    }
+}
+
+/** The church on a phone on its side: all the hours in the two towers, so the door in the middle keeps a large picture. */
+@Composable
+private fun WideChurch(ctx: HomeContext, modifier: Modifier) {
+    val gold = MaterialTheme.colorScheme.primary
+    val hours = ctx.schedule.timeline
+    val side = ((hours.size + 1) / 2).coerceAtLeast(1)
+    val tower = tuneCount("wide.towerWidthPercent", 30, 25..35) / 100f
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val row = ((maxHeight - TowerTop - LayoutSpacing.Text * (side + 1)) / side).coerceAtMost(tuneDp("window.maxHeight", 110.dp))
+        val domeWide = maxWidth * (1f - tower * 2) * (tuneCount("dome.widthPercent", 75, 40..100) / 100f)
+        val dome = domeWide / 2
+        // The cross over the middle ends where the narrow storeys of the towers end.
+        val front = maxHeight - TowerTop + ChurchWall * 2 - dome
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(-ChurchWall), verticalAlignment = Alignment.Bottom) {
+            ChurchTower(ctx, hours.take(side), row, true, Modifier.weight(tower))
+            Column(Modifier.weight(1f - tower * 2), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(-ChurchWall)) {
+                CopticCrossMark(gold, Modifier.size(ChurchCross))
+                Box(Modifier.size(domeWide, dome).clip(DomeShape).background(MaterialTheme.colorScheme.surfaceVariant).border(ChurchWall, gold, DomeShape))
+                ChurchFront(ctx, emptyList(), row, Modifier.fillMaxWidth().height(front))
+            }
+            ChurchTower(ctx, hours.drop(side), row, true, Modifier.weight(tower))
+        }
+    }
+}
+
+/** The current hour beside the map on a phone on its side: its name, time and button, and its picture. */
+@Composable
+private fun WideNowPanel(ctx: HomeContext) {
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surface).padding(LayoutSpacing.CardPadding),
+        horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
+            Text(prayerTitle(ctx.current), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(hourTimeLabel(ctx, ctx.current), style = MaterialTheme.typography.labelLarge)
+            PrayNowButton(ctx)
+        }
+        HourPane(
+            ctx.current,
+            tuneCount("image.zoomPercent", 112, 100..150) / 100f,
+            Modifier.size(tuneDp("wide.imageSize", 172.dp)).clip(RoundedCornerShape(WholePictureCorner)),
+        )
     }
 }
 
@@ -939,10 +1158,26 @@ private fun HangingChurchHome(ctx: HomeContext, modifier: Modifier) {
     // Little light in a dark sky, or the church fades into it.
     val sky = lerp(ground, Color(0xFFBFD8EE), if (ground.luminance() < 0.3f) 0.15f else 0.45f)
     val density = LocalDensity.current
+    val air = Brush.verticalGradient(listOf(sky, ground))
+    if (LocalWideHome.current) {
+        // The church takes the whole height, the date and the current hour's words stand beside it.
+        WideHome(
+            modifier.homeBackground(air),
+            textShare = tuneCount("wide.textPercent", 44, 35..55) / 100f,
+            text = {
+                ReadablePanel {
+                    TodayDateLine()
+                    LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+                }
+                NowPanel(ctx)
+            },
+            picture = { WideChurch(ctx, Modifier.weight(1f)) },
+        )
+        return
+    }
     // Nothing scrolls: the church takes the height left by the date and the current hour.
-    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(sky, ground)))) {
+    BoxWithConstraints(modifier.fillMaxSize().background(air)) {
         val pageScale = density.fontScale.coerceAtMost((maxHeight / 400.dp).coerceAtLeast(1f))
-        val sentence = maxHeight >= tuneDp("sub.minPage", 620.dp) * pageScale.coerceAtLeast(1f)
         CompositionLocalProvider(LocalDensity provides Density(density.density, pageScale)) {
             Column(Modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
                 ReadablePanel {
@@ -987,12 +1222,12 @@ private fun HangingChurchHome(ctx: HomeContext, modifier: Modifier) {
                                         ChurchFront(ctx, hours.drop(side).take(middle), minOf(row, front * 0.4f), Modifier.fillMaxWidth().height(front))
                                     }
                                 } else {
-                                    BellNowCard(ctx, Modifier.weight(1f - wide * 2).padding(top = if (topped) TowerTop + LayoutSpacing.Text else 0.dp).semantics { isTraversalGroup = true }, null, RectangleShape, ChurchWall)
+                                    BellNowCard(ctx, Modifier.weight(1f - wide * 2).padding(top = if (topped) TowerTop + LayoutSpacing.Text else 0.dp).semantics { isTraversalGroup = true }, RectangleShape, ChurchWall)
                                 }
                                 ChurchTower(ctx, hours.drop(side + middle), row, topped, Modifier.weight(wide))
                             }
                         }
-                        if (door) NowPanel(ctx, if (sentence) stringResource(R.string.ui_hanging_sub) else null)
+                        if (door) NowPanel(ctx)
                     }
                 }
             }
@@ -1117,6 +1352,21 @@ private fun FamilyMap(ctx: HomeContext, sea: Dp, modifier: Modifier) {
 
 @Composable
 private fun HolyFamilyHome(ctx: HomeContext, modifier: Modifier) {
+    if (LocalWideHome.current) {
+        // The map takes the whole height, the current hour stands beside it.
+        WideHome(
+            modifier,
+            text = {
+                ReadablePanel {
+                    TodayDateLine()
+                    LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+                }
+                WideNowPanel(ctx)
+            },
+            picture = { FamilyMap(ctx, tuneDp("wide.seaHeight", 20.dp), Modifier.weight(1f)) },
+        )
+        return
+    }
     val density = LocalDensity.current
     // Nothing scrolls: the map takes the height left by the date and the current hour.
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -1124,7 +1374,6 @@ private fun HolyFamilyHome(ctx: HomeContext, modifier: Modifier) {
         val page = maxHeight / pageScale.coerceAtLeast(1f)
         val low = page < tuneDp("now.minPage", 500.dp)
         val sea = if (low) 0.dp else tuneDp("sea.height", 28.dp)
-        val stop = stringResource(R.string.ui_family_stop, ctx.schedule.timeline.indexOf(ctx.current) + 1)
         CompositionLocalProvider(LocalDensity provides Density(density.density, pageScale)) {
             Column(Modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
                 ReadablePanel {
@@ -1132,7 +1381,7 @@ private fun HolyFamilyHome(ctx: HomeContext, modifier: Modifier) {
                     LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
                 }
                 FamilyMap(ctx, sea, Modifier.weight(1f))
-                NowPanel(ctx, if (page >= tuneDp("sub.minPage", 560.dp)) stop else null, low)
+                NowPanel(ctx, low)
             }
         }
     }
@@ -1141,11 +1390,45 @@ private fun HolyFamilyHome(ctx: HomeContext, modifier: Modifier) {
 private val CurtainGold = Color(0xFFE2B55C)
 private val CurtainThread = Color(0xFFFFF6E4)
 
+/** The two halves of the curtain on their [rod]: each covers half the width when closed, and is [half] wide at its side when open. */
+@Composable
+private fun CurtainCloth(half: Dp, rod: Dp, open: () -> Float) {
+    Canvas(Modifier.fillMaxSize()) {
+        val wide = size.width / 2 + (half.toPx() - size.width / 2) * open()
+        val fold = Color(0xFFA9241D)
+        val folds = Brush.horizontalGradient(listOf(CurtainRed, fold, CurtainRed, fold, CurtainRed, fold, CurtainRed), 0f, wide)
+        val hem = 2.dp.toPx()
+        listOf(0f, size.width - wide).forEach { left ->
+            translate(left) {
+                drawRect(folds, size = Size(wide, size.height))
+                drawRect(CurtainGold, Offset(if (left == 0f) wide - hem else 0f, 0f), Size(hem, size.height))
+                drawRect(CurtainGold, Offset(0f, size.height - hem * 2), Size(wide, hem * 2))
+            }
+        }
+        drawRect(CurtainGold, size = Size(size.width, rod.toPx()))
+    }
+}
+
 /** One hour embroidered on the curtain: its picture where there is room, its short name and its time; the current one in a gold frame. */
 @Composable
 private fun CurtainHour(ctx: HomeContext, key: String, high: Dp, modifier: Modifier) {
     val large = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val style = MaterialTheme.typography.labelMedium.copy(lineHeight = 16.sp, letterSpacing = 0.sp, fontWeight = if (key == ctx.current) FontWeight.Bold else null)
+    if (LocalWideHome.current) {
+        // A low place on a phone on its side: the picture stands beside the words.
+        Row(
+            modifier.height(high).hourButton(ctx, key, CurtainGold, RoundedCornerShape(LayoutSpacing.Item)).padding(horizontal = LayoutSpacing.Text),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HourPane(key, tuneCount("image.zoomPercent", 112, 100..150) / 100f, Modifier.size(tuneDp("wide.hourPicture", 34.dp)).clip(RoundedCornerShape(WholePictureCorner)))
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                WholeWordsText(shortHourName(shortPrayerTitle(key), narrow = false), CurtainThread, style)
+                WholeWordsText(ctx.time(key), CurtainThread, style)
+            }
+        }
+        return
+    }
     val picture = (high - 42.dp * large - LayoutSpacing.Item).coerceAtMost(tuneDp("hour.picture", 48.dp))
     Column(
         modifier.height(high).hourButton(ctx, key, CurtainGold, RoundedCornerShape(LayoutSpacing.Item)).padding(horizontal = 4.dp),
@@ -1159,9 +1442,45 @@ private fun CurtainHour(ctx: HomeContext, key: String, high: Dp, modifier: Modif
     }
 }
 
+/** The curtain on a phone on its side, as high as the page: it opens on the picture alone, the words stand beside the curtain. */
+@Composable
+private fun WideCurtain(ctx: HomeContext, open: () -> Float, modifier: Modifier) {
+    val hours = ctx.schedule.timeline
+    val rows = ((hours.size + 1) / 2).coerceAtLeast(1)
+    val rod = LayoutSpacing.Text
+    val half = tuneDp("wide.halfWidth", 112.dp)
+    val cross = tuneDp("cross.size", 40.dp)
+    BoxWithConstraints(modifier.fillMaxWidth().clip(RoundedCornerShape(LayoutSpacing.Item)).background(MaterialTheme.colorScheme.surface)) {
+        val high = (maxHeight - rod - cross - LayoutSpacing.Text * 2) / rows - 2.dp
+        val wide = maxWidth - half * 2 - LayoutSpacing.Text * 2
+        val edge = LayoutSpacing.Text
+        val title = prayerTitle(ctx.current)
+        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
+            CopticCrossMark(CurtainGold, Modifier.size(cross))
+            Box(
+                Modifier.size(wide, wide * 1.2f).clip(DoorShape).background(MaterialTheme.colorScheme.surfaceVariant)
+                    .border(tuneDp("now.borderWidth", 3.dp), CurtainGold, DoorShape).clickable { ctx.open() }.clearAndSetSemantics { contentDescription = title }
+                    .padding(start = edge, end = edge, top = LayoutSpacing.Item, bottom = edge),
+            ) {
+                HourPane(ctx.current, tuneCount("image.zoomPercent", 112, 100..150) / 100f, Modifier.fillMaxSize().clip(RoundedCornerShape(topStartPercent = WholePictureCorner, topEndPercent = WholePictureCorner)))
+            }
+        }
+        CurtainCloth(half, rod, open)
+        listOf(hours.take(rows) to Alignment.TopStart, hours.drop(rows) to Alignment.TopEnd).forEach { (side, place) ->
+            Column(
+                Modifier.align(place).width(half).fillMaxHeight().padding(start = 3.dp, end = 3.dp, top = rod + 2.dp).semantics { isTraversalGroup = true },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                CopticCrossMark(CurtainGold, Modifier.padding(vertical = 3.dp).size(cross))
+                side.forEach { CurtainHour(ctx, it, high, Modifier.fillMaxWidth()) }
+            }
+        }
+    }
+}
+
 /** What the curtain opens on: the picture of the current hour in the sanctuary's arch, over its name, time and button. */
 @Composable
-private fun CurtainOpening(ctx: HomeContext, sentence: Boolean, modifier: Modifier) {
+private fun CurtainOpening(ctx: HomeContext, modifier: Modifier) {
     val ink = MaterialTheme.colorScheme.onSurface
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text, Alignment.CenterVertically)) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false), contentAlignment = Alignment.Center) {
@@ -1180,7 +1499,6 @@ private fun CurtainOpening(ctx: HomeContext, sentence: Boolean, modifier: Modifi
         }
         WholeWordsText(prayerTitle(ctx.current), ink, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), Modifier.padding(top = LayoutSpacing.Text))
         WholeWordsText(hourTimeLabel(ctx, ctx.current), ink, MaterialTheme.typography.labelLarge)
-        if (sentence) WholeWordsText(stringResource(R.string.ui_curtain_sub), ink, MaterialTheme.typography.bodySmall)
         PrayNowButton(ctx)
     }
 }
@@ -1190,11 +1508,26 @@ private fun CurtainOpening(ctx: HomeContext, sentence: Boolean, modifier: Modifi
 private fun SanctuaryCurtainHome(ctx: HomeContext, modifier: Modifier) {
     val open = remember { Animatable(if (ctx.preview) 1f else 0f) }
     LaunchedEffect(Unit) { open.animateTo(1f, tween(1400)) }
+    if (LocalWideHome.current) {
+        // The curtain takes the whole height, the date and the current hour's words stand beside it.
+        WideHome(
+            modifier,
+            textShare = tuneCount("wide.textPercent", 44, 35..55) / 100f,
+            text = {
+                ReadablePanel {
+                    TodayDateLine()
+                    LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+                }
+                NowPanel(ctx)
+            },
+            picture = { WideCurtain(ctx, { open.value }, Modifier.weight(1f)) },
+        )
+        return
+    }
     val density = LocalDensity.current
     // Nothing scrolls: the curtain takes the height left by the date.
     BoxWithConstraints(modifier.fillMaxSize()) {
         val pageScale = density.fontScale.coerceAtMost((maxHeight / 400.dp).coerceAtLeast(1f))
-        val sentence = maxHeight >= tuneDp("sub.minPage", 620.dp) * pageScale.coerceAtLeast(1f)
         CompositionLocalProvider(LocalDensity provides Density(density.density, pageScale)) {
             Column(Modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
                 ReadablePanel {
@@ -1218,23 +1551,10 @@ private fun SanctuaryCurtainHome(ctx: HomeContext, modifier: Modifier) {
                     val crossed = room - cross - LayoutSpacing.Text >= tuneDp("cross.minHour", 56.dp) * hourScale * rows
                     val high = ((room - if (crossed) cross + LayoutSpacing.Text else 0.dp) / rows - 2.dp).coerceAtMost(tuneDp("hour.maxHeight", 110.dp))
                     CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(pageScale, middle / middleWide))) {
-                        CurtainOpening(ctx, sentence, Modifier.align(Alignment.Center).width(middle).fillMaxHeight().padding(top = rod + LayoutSpacing.Item, bottom = LayoutSpacing.Item).semantics { isTraversalGroup = true; traversalIndex = -1f })
+                        CurtainOpening(ctx, Modifier.align(Alignment.Center).width(middle).fillMaxHeight().padding(top = rod + LayoutSpacing.Item, bottom = LayoutSpacing.Item).semantics { isTraversalGroup = true; traversalIndex = -1f })
                     }
                     // Each half covers half the width when closed and folds to its side as it opens.
-                    Canvas(Modifier.fillMaxSize()) {
-                        val wide = size.width / 2 + (half.toPx() - size.width / 2) * open.value
-                        val fold = Color(0xFFA9241D)
-                        val folds = Brush.horizontalGradient(listOf(CurtainRed, fold, CurtainRed, fold, CurtainRed, fold, CurtainRed), 0f, wide)
-                        val hem = 2.dp.toPx()
-                        listOf(0f, size.width - wide).forEach { left ->
-                            translate(left) {
-                                drawRect(folds, size = Size(wide, size.height))
-                                drawRect(CurtainGold, Offset(if (left == 0f) wide - hem else 0f, 0f), Size(hem, size.height))
-                                drawRect(CurtainGold, Offset(0f, size.height - hem * 2), Size(wide, hem * 2))
-                            }
-                        }
-                        drawRect(CurtainGold, size = Size(size.width, rod.toPx()))
-                    }
+                    CurtainCloth(half, rod) { open.value }
                     CompositionLocalProvider(LocalDensity provides Density(density.density, hourScale)) {
                         listOf(hours.take(rows) to Alignment.TopStart, hours.drop(rows) to Alignment.TopEnd).forEach { (side, place) ->
                             Column(

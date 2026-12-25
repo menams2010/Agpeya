@@ -40,6 +40,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -48,6 +49,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +61,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
@@ -103,17 +106,19 @@ import kotlin.random.Random
 
 @Composable
 internal fun WinterHome(layout: AppLayoutStyle, ctx: HomeContext, modifier: Modifier) {
-    when (layout) {
-        AppLayoutStyle.BETHLEHEM_CAVE -> BethlehemCaveHome(ctx, modifier)
-        AppLayoutStyle.KIAHK_NIGHTS -> KiahkNightsHome(ctx, modifier)
-        AppLayoutStyle.CHRISTMAS_TREE -> ChristmasTreeHome(ctx, modifier)
-        AppLayoutStyle.SNOW_GLOBE -> SnowGlobeHome(ctx, modifier)
-        AppLayoutStyle.FROSTED_WINDOW -> FrostedWindowHome(ctx, modifier)
-        AppLayoutStyle.SNOW_MODE -> SnowModeHome(ctx, modifier)
-        AppLayoutStyle.BETHLEHEM_VILLAGE -> BethlehemVillageHome(ctx, modifier)
-        AppLayoutStyle.GREETING_CARD -> GreetingCardHome(ctx, modifier)
-        AppLayoutStyle.SNOW_STEPS -> SnowStepsHome(ctx, modifier)
-        else -> SnowflakeHome(ctx, modifier)
+    CompositionLocalProvider(LocalDarkLook provides (MaterialTheme.colorScheme.onSurface.luminance() > 0.5f)) {
+        when (layout) {
+            AppLayoutStyle.BETHLEHEM_CAVE -> BethlehemCaveHome(ctx, modifier)
+            AppLayoutStyle.KIAHK_NIGHTS -> KiahkNightsHome(ctx, modifier)
+            AppLayoutStyle.CHRISTMAS_TREE -> ChristmasTreeHome(ctx, modifier)
+            AppLayoutStyle.SNOW_GLOBE -> SnowGlobeHome(ctx, modifier)
+            AppLayoutStyle.FROSTED_WINDOW -> FrostedWindowHome(ctx, modifier)
+            AppLayoutStyle.SNOW_MODE -> SnowModeHome(ctx, modifier)
+            AppLayoutStyle.BETHLEHEM_VILLAGE -> BethlehemVillageHome(ctx, modifier)
+            AppLayoutStyle.GREETING_CARD -> GreetingCardHome(ctx, modifier)
+            AppLayoutStyle.SNOW_STEPS -> SnowStepsHome(ctx, modifier)
+            else -> SnowflakeHome(ctx, modifier)
+        }
     }
 }
 
@@ -121,9 +126,15 @@ private val Gold = Color(0xFFE9C46A)
 
 private val Snow = Color(0xFFF4F7FB)
 
-/** Falling snow over the whole area; a recent shake (milliseconds) makes it fall thicker and faster for a few seconds. */
+/** Snow under the moon: what is white by day is this in the dark look, so it doesn't dazzle. */
+private val MoonSnow = Color(0xFFC2D2EA)
+
+/** Whether the app is in its dark look; inside [NightColours] the colours no longer tell. */
+private val LocalDarkLook = staticCompositionLocalOf { false }
+
+/** Falling snow over the whole area, or beside the part [clear] of its width in the middle; a recent shake (milliseconds) makes it fall thicker and faster for a few seconds. */
 @Composable
-internal fun SnowFall(modifier: Modifier = Modifier, count: Int = 70, color: Color = Color.White, shakenAt: Long = 0L, flake: Float = 1f) {
+internal fun SnowFall(modifier: Modifier = Modifier, count: Int = 70, color: Color = Color.White, shakenAt: Long = 0L, flake: Float = 1f, clear: Float = 0f) {
     val flakes = remember(count) {
         val random = Random(7)
         List(count * 2) { floatArrayOf(random.nextFloat(), random.nextFloat(), 0.5f + random.nextFloat(), 1f + random.nextFloat() * 2.5f) }
@@ -139,7 +150,7 @@ internal fun SnowFall(modifier: Modifier = Modifier, count: Int = 70, color: Col
         shown.forEach { (x, y, speed, radius) ->
             val fall = (y + time * speed * (if (burst) 6f else 2f)) % 1f
             val drift = sin((fall * 6f + x * 10f).toDouble()).toFloat() * 8f
-            drawCircle(color.copy(alpha = 0.85f), radius * flake * density, Offset(x * size.width + drift, fall * size.height))
+            drawCircle(color.copy(alpha = 0.85f), radius * flake * density, Offset((x * (1f - clear) + if (x < 0.5f) 0f else clear) * size.width + drift, fall * size.height))
         }
     }
 }
@@ -227,11 +238,12 @@ private fun DrawScope.silverStar(middle: Offset, arm: Float) {
 /** The star over the cave of Bethlehem, its light falling on the picture of the current hour. */
 @Composable
 private fun CaveScene(ctx: HomeContext, modifier: Modifier) {
+    val wide = LocalWideHome.current
     BoxWithConstraints(modifier, contentAlignment = Alignment.BottomCenter) {
         // Too low for a picture that says anything: the star stands alone in the sky.
         val pictured = maxHeight >= tuneDp("scene.pictured", 100.dp)
         val high = maxHeight * (tuneCount("image.heightPercent", 68, 50..80) / 100f)
-        val wide = minOf(high * 1.1f, maxWidth * 0.6f)
+        val broad = minOf(high * 1.1f, maxWidth * 0.6f)
         val round = tuneCount("image.roundPercent", 26, 20..50)
         val shape = RoundedCornerShape(topStartPercent = round, topEndPercent = round, bottomStartPercent = 0, bottomEndPercent = 0)
         Canvas(Modifier.matchParentSize()) {
@@ -239,7 +251,7 @@ private fun CaveScene(ctx: HomeContext, modifier: Modifier) {
             val arm = minOf(15.dp.toPx(), size.height * 0.1f)
             val star = Offset(middle, arm * 1.7f)
             if (pictured) {
-                val picture = Size(wide.toPx(), high.toPx())
+                val picture = Size(broad.toPx(), high.toPx())
                 val cave = Size(minOf(picture.width * 1.6f, size.width * 0.96f), picture.height * 1.15f)
                 val beam = Path().apply {
                     moveTo(middle - 4.dp.toPx(), star.y)
@@ -250,7 +262,7 @@ private fun CaveScene(ctx: HomeContext, modifier: Modifier) {
                 }
                 drawPath(beam, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.5f), Color.White.copy(alpha = 0.05f)), star.y, size.height * 0.6f))
                 // The rock of the cave, a dark dome over the ground.
-                drawRect(Color(0xFF3A2716), Offset(0f, size.height * 0.75f), Size(size.width, size.height * 0.25f))
+                if (!wide) drawRect(Color(0xFF3A2716), Offset(0f, size.height * 0.75f), Size(size.width, size.height * 0.25f))
                 drawArc(Color(0xFF120C07), 180f, 180f, true, Offset(middle - cave.width / 2, size.height - cave.height), Size(cave.width, cave.height * 2))
             }
             drawPath(nativityStar(star, arm), Color.White)
@@ -259,8 +271,44 @@ private fun CaveScene(ctx: HomeContext, modifier: Modifier) {
             HourPane(
                 ctx.current,
                 tuneCount("image.zoomPercent", 112, 100..150) / 100f,
-                Modifier.size(wide, high).clip(shape).border(tuneDp("image.borderWidth", 3.dp), Gold, shape)
+                Modifier.size(broad, high).clip(shape).border(tuneDp("image.borderWidth", 3.dp), Gold, shape)
                     .clearAndSetSemantics {}.clickable { ctx.open() },
+            )
+        }
+    }
+}
+
+/** The words of a winter design on a phone on its side: the date with the days to Christmas, over the current hour and its button. */
+@Composable
+private fun WideWinterWords(ctx: HomeContext, accent: Color = Gold, button: @Composable () -> Unit = { PrayNowButton(ctx) }) {
+    val type = MaterialTheme.typography
+    ReadablePanel {
+        TodayDateLine()
+        LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+        NativityCount()
+    }
+    ReadablePanel {
+        FittedText(prayerTitle(ctx.current), type.titleLarge, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(hourTimeLabel(ctx, ctx.current), color = accent, style = type.labelLarge)
+            button()
+        }
+    }
+}
+
+/** The cave on a phone on its side, beside the date and the current hour; all the hours stand in one row in the ground under them. */
+@Composable
+private fun WideCave(ctx: HomeContext, modifier: Modifier) {
+    // The row of the hours with the edges round it.
+    val ground = 12.dp + 38.dp * LocalDensity.current.fontScale.coerceAtMost(1.3f) + LayoutSpacing.Item * 2
+    Box(modifier.fillMaxSize().wideNight(MaterialTheme.colorScheme.solidSurface, Night, CaveGround, ground)) {
+        SnowFall(Modifier.matchParentSize().padding(bottom = ground), count = 30, color = NightInk.copy(alpha = 0.5f))
+        NightColours {
+            WideHome(
+                Modifier,
+                text = { WideWinterWords(ctx) },
+                picture = { CaveScene(ctx, Modifier.fillMaxWidth().weight(1f)) },
+                below = { HourPanels(ctx, ctx.schedule.timeline, pictures = false, low = false, cell = Color(0xFF4A3322), modifier = Modifier.fillMaxWidth(), ink = NightInk, outline = Gold, raised = true, across = 10) },
             )
         }
     }
@@ -268,6 +316,10 @@ private fun CaveScene(ctx: HomeContext, modifier: Modifier) {
 
 @Composable
 private fun BethlehemCaveHome(ctx: HomeContext, modifier: Modifier) {
+    if (LocalWideHome.current) {
+        WideCave(ctx, modifier)
+        return
+    }
     val density = LocalDensity.current
     val dayHours = ctx.schedule.timeline
     // Nothing scrolls: the cave takes the height left by the date and the hours.
@@ -298,7 +350,7 @@ private fun BethlehemCaveHome(ctx: HomeContext, modifier: Modifier) {
                             }
                             PrayNowButton(ctx)
                         }
-                        HourPanels(ctx, dayHours, pictures = false, low = low, cell = Color(0xFF4A3322), modifier = Modifier.fillMaxWidth(), ink = NightInk, outline = Gold)
+                        HourPanels(ctx, dayHours, pictures = false, low = low, cell = Color(0xFF4A3322), modifier = Modifier.fillMaxWidth(), ink = NightInk, outline = Gold, raised = true)
                     }
                 }
             }
@@ -416,7 +468,7 @@ private fun KiahkHour(ctx: HomeContext, low: Boolean, modifier: Modifier) {
     }
     BoxWithConstraints(modifier.clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surface).padding(LayoutSpacing.Item)) {
         val pictured = maxHeight >= tuneDp("hour.pictured", 132.dp) * LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val side = minOf(maxHeight, maxWidth * (tuneCount("image.widthPercent", 46, 30..60) / 100f))
+        val side = minOf(maxHeight, maxWidth * (if (LocalWideHome.current) tuneCount("wide.imagePercent", 59, 30..70) else tuneCount("image.widthPercent", 46, 30..60)) / 100f)
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item), verticalAlignment = Alignment.CenterVertically) {
             if (pictured) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
@@ -436,8 +488,31 @@ private fun KiahkHour(ctx: HomeContext, low: Boolean, modifier: Modifier) {
     }
 }
 
+/** The nights of Koiak on a phone on its side: the date over the night's card, beside the current hour, and all the hours in one row under them. */
+@Composable
+private fun WideKiahk(ctx: HomeContext, modifier: Modifier) {
+    val colours = MaterialTheme.colorScheme
+    WideHome(
+        modifier,
+        textShare = tuneCount("wide.textPercent", 45, 44..60) / 100f,
+        text = {
+            ReadablePanel {
+                TodayDateLine()
+                LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+            }
+            KoiakCard(Modifier.fillMaxWidth().weight(1f))
+        },
+        picture = { KiahkHour(ctx, low = false, Modifier.fillMaxWidth().weight(1f)) },
+        below = { HourPanels(ctx, ctx.schedule.timeline, pictures = false, low = false, cell = colours.solidSurface, modifier = Modifier.fillMaxWidth(), ink = colours.onSurface, outline = colours.primary, raised = true, across = 10) },
+    )
+}
+
 @Composable
 private fun KiahkNightsHome(ctx: HomeContext, modifier: Modifier) {
+    if (LocalWideHome.current) {
+        WideKiahk(ctx, modifier)
+        return
+    }
     val density = LocalDensity.current
     val monthHours = ctx.schedule.timeline
     // Nothing scrolls: the night's card and the current hour share the height left by the date and the hours.
@@ -464,7 +539,7 @@ private fun KiahkNightsHome(ctx: HomeContext, modifier: Modifier) {
                 KiahkHour(ctx, low, Modifier.fillMaxWidth().weight(1f))
                 HourPanels(
                     ctx, monthHours, pictures = false, low = low, cell = MaterialTheme.colorScheme.solidSurface, modifier = Modifier.fillMaxWidth(),
-                    ink = MaterialTheme.colorScheme.onSurface, outline = MaterialTheme.colorScheme.primary,
+                    ink = MaterialTheme.colorScheme.onSurface, outline = MaterialTheme.colorScheme.primary, raised = true,
                 )
             }
         }
@@ -483,6 +558,20 @@ private fun NativityCount() {
     )
 }
 
+/** How many of [hours] hours hang in each row of the tree, from the top: never fewer in a row than in the one over it. */
+internal fun treeRows(hours: Int): List<Int> = when (hours) {
+    4 -> listOf(1, 3)
+    7 -> listOf(1, 2, 4)
+    8 -> listOf(1, 3, 4)
+    else -> {
+        val rows = mutableListOf<Int>()
+        while (rows.sum() < hours) rows += rows.size + 1
+        // What is too much comes off the longest rows, the upper ones first.
+        while (rows.sum() > hours) rows[rows.indexOf(rows.max())]--
+        rows
+    }
+}
+
 /** The tree: one hour hangs in its first row, two in the second and so on, each with its name and time under its picture. */
 @Composable
 private fun HourTree(ctx: HomeContext, hours: List<String>, modifier: Modifier) {
@@ -490,18 +579,17 @@ private fun HourTree(ctx: HomeContext, hours: List<String>, modifier: Modifier) 
     val wanted = density.fontScale.coerceAtMost(1.3f)
     val rows = buildList {
         var from = 0
-        while (from < hours.size) {
-            add(hours.subList(from, minOf(from + size + 1, hours.size)))
-            from += size
-        }
+        treeRows(hours.size).forEach { add(hours.subList(from, from + it)); from += it }
     }
     val zoom = tuneCount("image.zoomPercent", 112, 100..150) / 100f
     BoxWithConstraints(modifier) {
         val small = maxHeight < tuneDp("tree.small", 262.dp)
-        val star = if (small) 22.dp else tuneDp("star.height", 56.dp)
-        val trunk = if (small) 6.dp else 14.dp
+        // On a phone on its side the star and the trunk leave the height to the pictures.
+        val wideHome = LocalWideHome.current
+        val star = if (small) 22.dp else if (wideHome) tuneDp("wide.starHeight", 36.dp) else tuneDp("star.height", 56.dp)
+        val trunk = if (small) 6.dp else if (wideHome) 8.dp else 14.dp
         val high = (maxHeight - star - trunk) / rows.size
-        val wide = minOf(maxWidth / rows.size.coerceAtLeast(2), 132.dp)
+        val wide = minOf(maxWidth / maxOf(rows.size, rows.last().size, 2), 132.dp)
         // On a very low page the letters get smaller rather than lose the foot of the time.
         val textScale = minOf(wanted, (high - 8.dp) / 34.dp).coerceAtLeast(0.7f)
         val label = minOf(high - 4.dp, 34.dp * textScale + 4.dp)
@@ -512,7 +600,7 @@ private fun HourTree(ctx: HomeContext, hours: List<String>, modifier: Modifier) 
             val foot = size.height - trunk.toPx()
             val sky = Offset(middle, star.toPx() * 0.5f)
             val tiers = rows.indices.map { row ->
-                val half = minOf(wide.toPx() * (row + 1) / 2 + 10.dp.toPx(), middle)
+                val half = minOf(wide.toPx() * maxOf(row + 1, rows[row].size) / 2 + 10.dp.toPx(), middle)
                 val bottom = star.toPx() + high.toPx() * (row + 1)
                 val top = if (row == 0) star.toPx() * 0.7f else star.toPx() + high.toPx() * (row - 0.35f)
                 // The branches start wide enough for the hours of their row.
@@ -601,8 +689,33 @@ private fun HourTree(ctx: HomeContext, hours: List<String>, modifier: Modifier) 
 /** The red of the current ornament, clear on light labels and on dark ones; on the green tree it needs a light line around it. */
 private val TreeRed = Color(0xFFE5483A)
 
+/** The tree on a phone on its side, as high as the screen beside the date and the current hour with its picture. */
+@Composable
+private fun WideTree(ctx: HomeContext, modifier: Modifier) {
+    val textShare = tuneCount("wide.textPercent", 45, 44..60) / 100f
+    Row(
+        modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item),
+        horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
+    ) {
+        Column(Modifier.weight(textShare).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
+            ReadablePanel {
+                TodayDateLine()
+                LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+                NativityCount()
+            }
+            KiahkHour(ctx, low = false, Modifier.fillMaxWidth().weight(1f))
+        }
+        // The light spreads past the tree, but behind the cards.
+        HourTree(ctx, ctx.schedule.timeline, Modifier.weight(1f - textShare).fillMaxHeight().zIndex(-1f))
+    }
+}
+
 @Composable
 private fun ChristmasTreeHome(ctx: HomeContext, modifier: Modifier) {
+    if (LocalWideHome.current) {
+        WideTree(ctx, modifier)
+        return
+    }
     val density = LocalDensity.current
     val treeHours = ctx.schedule.timeline
     // Nothing scrolls: the tree takes the height left by the date and the current hour.
@@ -695,11 +808,37 @@ private fun SnowGlobe(ctx: HomeContext, shakenAt: Long, modifier: Modifier) {
 /** The wood of the globe's base; light words read well on it. */
 private val GlobeWood = Color(0xFF7A521A)
 
+private val GlobeBase = Brush.verticalGradient(listOf(GlobeWood, Color(0xFF54360F)))
+
+/** The snow globe on a phone on its side: it stands beside the words, on a base as wide as the page that holds the hours in one row. */
+@Composable
+private fun WideSnowGlobe(ctx: HomeContext, shakenAt: Long, modifier: Modifier) {
+    Box(modifier.fillMaxSize().wideNight(MaterialTheme.colorScheme.solidSurface, Night)) {
+        SnowFall(Modifier.matchParentSize(), count = 25, color = NightInk.copy(alpha = 0.6f))
+        NightColours {
+            Column(Modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item)) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section)) {
+                    Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = LayoutSpacing.Item), verticalArrangement = SpreadAtLeast(LayoutSpacing.Item)) { WideWinterWords(ctx) }
+                    SnowGlobe(ctx, shakenAt, Modifier.weight(1f).fillMaxHeight())
+                }
+                HourPanels(
+                    ctx, ctx.schedule.timeline, pictures = false, low = false, cell = Color(0xFF3F280B),
+                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(GlobeBase).padding(horizontal = LayoutSpacing.Item, vertical = LayoutSpacing.Text), ink = NightInk, outline = Gold, raised = true, across = 10,
+                )
+            }
+        }
+    }
+}
+
 /** The snow globe: the current hour inside the glass, and all the hours on its wooden base. */
 @Composable
 private fun SnowGlobeHome(ctx: HomeContext, modifier: Modifier) {
     val density = LocalDensity.current
     val shakenAt = rememberShake(!ctx.preview)
+    if (LocalWideHome.current) {
+        WideSnowGlobe(ctx, shakenAt, modifier)
+        return
+    }
     val globeHours = ctx.schedule.timeline
     // Nothing scrolls: the globe takes the height left by the date and the base.
     BoxWithConstraints(modifier.fillMaxSize().background(Night)) {
@@ -719,7 +858,7 @@ private fun SnowGlobeHome(ctx: HomeContext, modifier: Modifier) {
                     }
                     SnowGlobe(ctx, shakenAt, Modifier.fillMaxWidth().weight(1f).padding(top = LayoutSpacing.Text))
                     Column(
-                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(Brush.verticalGradient(listOf(GlobeWood, Color(0xFF54360F))))
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(GlobeBase)
                             .padding(horizontal = LayoutSpacing.Item, vertical = if (low) LayoutSpacing.Text else LayoutSpacing.Item),
                         verticalArrangement = Arrangement.spacedBy(if (low) LayoutSpacing.Text else LayoutSpacing.Item),
                     ) {
@@ -730,7 +869,7 @@ private fun SnowGlobeHome(ctx: HomeContext, modifier: Modifier) {
                             }
                             PrayNowButton(ctx)
                         }
-                        HourPanels(ctx, globeHours, pictures = false, low = low, cell = Color(0xFF3F280B), modifier = Modifier.fillMaxWidth(), ink = NightInk, outline = Gold)
+                        HourPanels(ctx, globeHours, pictures = false, low = low, cell = Color(0xFF3F280B), modifier = Modifier.fillMaxWidth(), ink = NightInk, outline = Gold, raised = true)
                         if (page >= tuneDp("hint.minPage", 640.dp)) {
                             Text(stringResource(R.string.ui_shake_snow), Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
                         }
@@ -746,10 +885,14 @@ private val WindowWood = Color(0xFF6B4423)
 /** Frosted glass; dark words read well on it in both looks. */
 private val Ice = Color(0xFFE6EEF8)
 
-/** The wooden window: the whole picture of the current hour behind the large pane, and every hour a small pane under it. */
+/** The wooden window: the whole picture of the current hour behind the large pane, and every hour a block of snow under it. */
 @Composable
 private fun FrostedWindow(ctx: HomeContext, hours: List<String>, low: Boolean, modifier: Modifier) {
-    val arch = if (low) 0.dp else tuneDp("window.arch", 40.dp)
+    val dark = LocalDarkLook.current
+    val ice = if (dark) Color(0xFF516CA0) else Ice
+    val sky = if (dark) Color(0xFF263B6B) else Color(0xFFB4CBE8)
+    val frost = if (dark) listOf(Color(0x99C2D2EA), Color(0x4DC2D2EA), Color(0x00C2D2EA)) else listOf(Color(0xE6FFFFFF), Color(0x80EAF2FC), Color(0x00EAF2FC))
+    val arch = if (low) 0.dp else if (LocalWideHome.current) tuneDp("wide.arch", 28.dp) else tuneDp("window.arch", 40.dp)
     val frame = if (low) LayoutSpacing.Text else 10.dp
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Column(
@@ -768,7 +911,7 @@ private fun FrostedWindow(ctx: HomeContext, hours: List<String>, low: Boolean, m
             if (arch > 0.dp) {
                 Canvas(Modifier.fillMaxWidth().height(arch)) {
                     val glass = Path().apply { moveTo(0f, size.height); quadraticTo(size.width / 2, -size.height, size.width, size.height); close() }
-                    drawPath(glass, Brush.verticalGradient(listOf(Color(0xFFB4CBE8), Ice)))
+                    drawPath(glass, Brush.verticalGradient(listOf(sky, ice)))
                     clipPath(glass) {
                         val foot = Offset(size.width / 2, size.height)
                         for (bar in 1..5) {
@@ -780,11 +923,11 @@ private fun FrostedWindow(ctx: HomeContext, hours: List<String>, low: Boolean, m
                 }
                 Spacer(Modifier.height(LayoutSpacing.Text))
             }
-            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).background(Ice).clipToBounds()) {
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).background(ice).clipToBounds()) {
                 if (maxHeight < tuneDp("scene.pictured", 56.dp)) {
                     // Too low for a picture that says anything: a row of plain panes.
                     Canvas(Modifier.fillMaxSize()) {
-                        drawRect(Brush.verticalGradient(listOf(Color(0xFFB4CBE8), Ice)))
+                        drawRect(Brush.verticalGradient(listOf(sky, ice)))
                         for (bar in 1..4) drawLine(WindowWood, Offset(size.width * bar / 5, 0f), Offset(size.width * bar / 5, size.height), 5.dp.toPx())
                     }
                     return@BoxWithConstraints
@@ -796,14 +939,17 @@ private fun FrostedWindow(ctx: HomeContext, hours: List<String>, low: Boolean, m
                         val room = if (size.width > size.height * 1.15f) (size.width - size.height) / 2 else 0f
                         val reach = minOf(size.width * 0.3f, size.height * 0.8f, room * 1.2f).coerceAtLeast(16.dp.toPx())
                         listOf(Offset.Zero, Offset(size.width, 0f), Offset(0f, size.height), Offset(size.width, size.height)).forEach { corner ->
-                            drawCircle(Brush.radialGradient(listOf(Color(0xE6FFFFFF), Color(0x80EAF2FC), Color(0x00EAF2FC)), corner, reach), reach, corner)
+                            drawCircle(Brush.radialGradient(frost, corner, reach), reach, corner)
                         }
                     }
-                    SnowFall(Modifier.fillMaxSize(), count = if (low) 15 else 30, flake = if (low) 0.7f else 1f)
+                    SnowFall(Modifier.fillMaxSize(), count = if (low) 15 else 30, color = if (dark) MoonSnow else Color.White, flake = if (low) 0.7f else 1f)
                 }
             }
             Spacer(Modifier.height(LayoutSpacing.Text))
-            HourPanels(ctx, hours, pictures = false, low = low, cell = Ice, modifier = Modifier.fillMaxWidth(), ink = Color(0xFF2B2118), outline = Color(0xFF1746A2))
+            HourPanels(
+                ctx, hours, pictures = false, low = low, cell = Color.Transparent, modifier = Modifier.fillMaxWidth(),
+                ink = if (dark) Color.White else SnowInk, outline = if (dark) Gold else SnowOutline, top = Modifier.snowBlock(LayoutSpacing.Text, 4.dp, dark), rowGap = LayoutSpacing.Item,
+            )
         }
         // The sill, with snow lying on it.
         Canvas(Modifier.fillMaxWidth().height(if (low) 12.dp else LayoutSpacing.Section)) {
@@ -818,7 +964,7 @@ private fun FrostedWindow(ctx: HomeContext, hours: List<String>, low: Boolean, m
                     }
                     close()
                 },
-                Snow,
+                if (dark) MoonSnow else Snow,
             )
         }
     }
@@ -826,6 +972,16 @@ private fun FrostedWindow(ctx: HomeContext, hours: List<String>, low: Boolean, m
 
 @Composable
 private fun FrostedWindowHome(ctx: HomeContext, modifier: Modifier) {
+    if (LocalWideHome.current) {
+        // On a phone on its side the window is as high as the screen, beside the words.
+        WideHome(
+            modifier,
+            textShare = tuneCount("wide.textPercent", 45, 44..60) / 100f,
+            text = { WideWinterWords(ctx, MaterialTheme.colorScheme.primary) { SnowPrayButton(ctx) } },
+            picture = { FrostedWindow(ctx, ctx.schedule.timeline, low = false, Modifier.fillMaxWidth().weight(1f)) },
+        )
+        return
+    }
     val density = LocalDensity.current
     val windowHours = ctx.schedule.timeline
     // Nothing scrolls: the window takes the height left by the date and the current hour.
@@ -856,7 +1012,7 @@ private fun FrostedWindowHome(ctx: HomeContext, modifier: Modifier) {
                         Text(hourTimeLabel(ctx, ctx.current), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                         Text(prayerTitle(ctx.current), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
-                    PrayNowButton(ctx)
+                    SnowPrayButton(ctx)
                 }
             }
         }
@@ -868,8 +1024,8 @@ private const val SNOW_ALWAYS = "snow_always"
 
 private val SnowSeasons = setOf(ChurchSeason.NATIVITY_FAST, ChurchSeason.KIAHK, ChurchSeason.NATIVITY)
 
-/** Snow lying on top of a card whose corners have the radius [corner]: it rises above the edge, so nothing in the card is covered. */
-private fun Modifier.snowOnTop(corner: Dp, depth: Dp) = drawBehind {
+/** Snow lying on top of a card whose corners have the radius [corner]: it rises above the edge, so nothing in the card is covered. At [night] it is as blue as snow under the moon. */
+private fun Modifier.snowOnTop(corner: Dp, depth: Dp, night: Boolean = false) = drawBehind {
     val from = corner.toPx() * 0.55f
     val wide = size.width - from * 2
     if (wide <= 0f) return@drawBehind
@@ -888,7 +1044,35 @@ private fun Modifier.snowOnTop(corner: Dp, depth: Dp) = drawBehind {
     }
     // A fine blue edge keeps white snow in sight on a light photo.
     drawPath(snow, Color(0x808FA9CC), style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
-    drawPath(snow, Brush.verticalGradient(listOf(Color.White, Color.White, Color(0xFFC3D4EA)), -high, edge.coerceAtLeast(1f)))
+    val fall = if (night) listOf(Color(0xFFDCE7F7), Color(0xFFC2D2EA), Color(0xFF8FA8CE)) else listOf(Color.White, Color.White, Color(0xFFC3D4EA))
+    drawPath(snow, Brush.verticalGradient(fall, -high, edge.coerceAtLeast(1f)))
+}
+
+/** Dark words and the outline of the current hour on a white block of snow. */
+private val SnowInk = Color(0xFF1F2A44)
+private val SnowOutline = Color(0xFF1746A2)
+
+/** The blue shade of snow, dark enough for the lines of a switch. */
+private val SnowShade = Color(0xFF5F7DAE)
+
+/** A button cut from a block of snow: a white front, blue in its shade, on a thicker foot, with loose snow [depth] high on top. At [night] the front lies in blue shadow. */
+private fun Modifier.snowBlock(corner: Dp, depth: Dp, night: Boolean) = snowOnTop(corner, depth, night).drawBehind {
+    // Drawn over the foot of the loose snow, so the two are one piece.
+    val round = CornerRadius(corner.toPx())
+    val front = if (night) listOf(Color(0xFF6480B4), Color(0xFF516CA0), Color(0xFF425C90)) else listOf(Color.White, Color(0xFFF1F6FC), Color(0xFFD3E0F1))
+    drawRoundRect(if (night) Color(0xFF1B2D57) else Color(0xFF8AA2C6), Offset(0f, 3.dp.toPx()), size, round)
+    drawRoundRect(Brush.verticalGradient(front), cornerRadius = round)
+}
+
+/** The button of the current hour, a block of snow like the hours. */
+@Composable
+private fun SnowPrayButton(ctx: HomeContext) {
+    val night = LocalDarkLook.current
+    Box(
+        Modifier.snowBlock(LayoutSpacing.Item, 4.dp, night).clip(RoundedCornerShape(LayoutSpacing.Item)).clickable(role = Role.Button) { ctx.open() }
+            .heightIn(min = 48.dp).padding(horizontal = LayoutSpacing.CardPadding),
+        contentAlignment = Alignment.Center,
+    ) { Text(stringResource(R.string.ui_pray_now), color = if (night) Color.White else SnowInk, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
@@ -900,6 +1084,99 @@ private fun SnowModeHome(ctx: HomeContext, modifier: Modifier) {
     var used by remember { mutableStateOf(false) }
     val snowing = always || rememberChurchDay().season in SnowSeasons
     val snowHours = ctx.schedule.timeline
+    // Behind the cards and well apart from the words, which are light in the dark look.
+    val night = LocalDarkLook.current
+    val flakes = if (night) Color(0xFF5E76A6) else Color(0xFFB8C6E0)
+
+    // The cards let the photo through less than elsewhere, so they stand up beside the blocks of snow.
+    val frost = if (night) Color(0xFF7C9CD6).copy(alpha = 0.2f) else Color.White.copy(alpha = 0.5f)
+    val ink = if (night) Color.White else SnowInk
+    val line = if (night) Gold else SnowOutline
+    val cards = MaterialTheme.shapes.large
+
+    @Composable
+    fun Picture(cap: Modifier, low: Boolean) {
+        Box(cap.fillMaxSize().clip(RoundedCornerShape(28.dp)).clearAndSetSemantics {}.clickable { ctx.open() }) {
+            WholeHourPicture(ctx.current, tuneCount("image.zoomPercent", 112, 100..150) / 100f, Modifier.fillMaxSize())
+            // Few flakes, at the sides, so none lies on a face.
+            if (snowing) SnowFall(Modifier.fillMaxSize(), count = if (low) 8 else 14, flake = if (low) 0.7f else 1f, clear = 0.7f, color = if (night) MoonSnow else Color.White)
+        }
+    }
+
+    @Composable
+    fun Now(cap: Modifier) {
+        Row(
+            cap.fillMaxWidth().clip(cards).background(frost).background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = LayoutSpacing.CardPadding, vertical = LayoutSpacing.Text),
+            horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(hourTimeLabel(ctx, ctx.current), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                Text(prayerTitle(ctx.current), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            SnowPrayButton(ctx)
+        }
+    }
+
+    @Composable
+    fun Hours(low: Boolean, across: Int) {
+        HourPanels(
+            ctx, snowHours, pictures = false, low = low, cell = Color.Transparent, modifier = Modifier.fillMaxWidth(),
+            ink = ink, outline = line, top = Modifier.snowBlock(LayoutSpacing.Text, 4.dp, night), rowGap = LayoutSpacing.Item, across = across,
+        )
+    }
+
+    @Composable
+    fun Always(cap: Modifier) {
+        Row(
+            cap.fillMaxWidth().clip(cards).background(frost).background(MaterialTheme.colorScheme.surface)
+                .toggleable(always, enabled = !ctx.preview, role = Role.Switch) {
+                    always = it
+                    used = true
+                    prefs.edit { putBoolean(SNOW_ALWAYS, it) }
+                }.heightIn(min = 48.dp).padding(horizontal = LayoutSpacing.CardPadding, vertical = LayoutSpacing.Text),
+            horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("❄ " + stringResource(R.string.ui_snow_always), style = MaterialTheme.typography.labelLarge)
+            }
+            Switch(
+                checked = always, onCheckedChange = null, enabled = !ctx.preview,
+                colors = if (night) SwitchDefaults.colors(
+                    checkedThumbColor = SnowInk, checkedTrackColor = Color(0xFFC2D2EA), checkedBorderColor = Color(0xFFC2D2EA),
+                    uncheckedThumbColor = Color(0xFFA9BFE2), uncheckedTrackColor = Color(0xFF1B2D57), uncheckedBorderColor = Color(0xFFA9BFE2),
+                ) else SwitchDefaults.colors(
+                    checkedThumbColor = Color.White, checkedTrackColor = SnowOutline, checkedBorderColor = SnowOutline,
+                    uncheckedThumbColor = SnowShade, uncheckedTrackColor = Color.White, uncheckedBorderColor = SnowShade,
+                ),
+            )
+        }
+    }
+
+    if (LocalWideHome.current) {
+        // The snow lies in the gap over a card; lower snow leaves the cards apart.
+        val cap = Modifier.snowOnTop(28.dp, 5.dp, night)
+        Box(modifier.fillMaxSize()) {
+            if (snowing) SnowFall(Modifier.matchParentSize(), count = 50, color = flakes)
+            WideHome(
+                Modifier,
+                text = {
+                    ReadablePanel(cap.background(frost, cards)) {
+                        TodayDateLine()
+                        LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+                        NativityCount()
+                    }
+                    Now(cap)
+                    Always(cap)
+                },
+                picture = { Box(Modifier.fillMaxWidth().weight(1f)) { Picture(cap, low = false) } },
+                below = { Hours(low = false, across = 10) },
+            )
+        }
+        return
+    }
     // Nothing scrolls: the picture takes the height left by the cards.
     BoxWithConstraints(modifier.fillMaxSize()) {
         val pageScale = density.fontScale.coerceAtMost((maxHeight / tuneDp("page.normal", 500.dp)).coerceAtLeast(1f))
@@ -907,16 +1184,14 @@ private fun SnowModeHome(ctx: HomeContext, modifier: Modifier) {
         // A long gathering title is shortened before it can take the picture's place.
         val lines = if (page < tuneDp("title.onePage", 520.dp)) 1 else if (page < tuneDp("title.twoPage", 620.dp)) 2 else Int.MAX_VALUE
         val low = page < tuneDp("panel.lowPage", 600.dp)
-        val cap = Modifier.snowOnTop(28.dp, if (low) 4.dp else 9.dp)
-        // Behind the cards and well apart from the words, which are light in the dark look.
-        val flakes = if (MaterialTheme.colorScheme.onSurface.luminance() > 0.5f) Color(0xFF5E76A6) else Color(0xFFB8C6E0)
+        val cap = Modifier.snowOnTop(28.dp, if (low) 4.dp else 9.dp, night)
         if (snowing) SnowFall(Modifier.matchParentSize(), count = 50, color = flakes)
         CompositionLocalProvider(LocalDensity provides Density(density.density, pageScale)) {
             Column(
                 Modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item),
-                verticalArrangement = Arrangement.spacedBy(if (low) LayoutSpacing.Text else LayoutSpacing.Item),
+                verticalArrangement = Arrangement.spacedBy(if (low) LayoutSpacing.Item else LayoutSpacing.Section),
             ) {
-                ReadablePanel(cap) {
+                ReadablePanel(cap.background(frost, cards)) {
                     TodayDateLine()
                     LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true, maxLines = lines)
                     if (page >= tuneDp("count.minPage", 640.dp)) NativityCount()
@@ -924,45 +1199,13 @@ private fun SnowModeHome(ctx: HomeContext, modifier: Modifier) {
                 BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                     // Too low for a picture that says anything.
                     if (maxHeight < tuneDp("scene.pictured", 56.dp)) return@BoxWithConstraints
-                    Box(cap.fillMaxSize().clip(RoundedCornerShape(28.dp)).clearAndSetSemantics {}.clickable { ctx.open() }) {
-                        WholeHourPicture(ctx.current, tuneCount("image.zoomPercent", 112, 100..150) / 100f, Modifier.fillMaxSize())
-                        if (snowing) SnowFall(Modifier.fillMaxSize(), count = if (low) 12 else 25, flake = if (low) 0.7f else 1f)
-                    }
+                    Picture(cap, low)
                 }
-                Row(
-                    cap.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = LayoutSpacing.CardPadding, vertical = LayoutSpacing.Text),
-                    horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(hourTimeLabel(ctx, ctx.current), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                        Text(prayerTitle(ctx.current), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    }
-                    PrayNowButton(ctx)
-                }
-                HourPanels(
-                    ctx, snowHours, pictures = false, low = low, cell = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth(),
-                    ink = MaterialTheme.colorScheme.onSurface, outline = MaterialTheme.colorScheme.primary, top = Modifier.snowOnTop(LayoutSpacing.Text, 3.dp),
-                )
+                Now(cap)
+                Hours(low, across = 5)
                 // While it is on, or was just turned off, it always shows, so the snow can be stopped on any page.
                 if (always || used || page >= tuneDp("switch.minPage", 490.dp)) {
-                    Row(
-                        cap.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surface)
-                            .toggleable(always, enabled = !ctx.preview, role = Role.Switch) {
-                                always = it
-                                used = true
-                                prefs.edit { putBoolean(SNOW_ALWAYS, it) }
-                            }.heightIn(min = 48.dp).padding(horizontal = LayoutSpacing.CardPadding, vertical = LayoutSpacing.Text),
-                        horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("❄ " + stringResource(R.string.ui_snow_always), style = MaterialTheme.typography.labelLarge)
-                            if (!low) Text(stringResource(R.string.ui_snow_auto), style = MaterialTheme.typography.labelSmall)
-                        }
-                        Switch(checked = always, onCheckedChange = null, enabled = !ctx.preview)
-                    }
+                    Always(cap)
                 }
             }
         }
@@ -978,54 +1221,54 @@ private fun houseShape(roof: Float) = GenericShape { size, _ ->
 }
 
 /** Snow on both slopes of a gable [roof] pixels high. */
-private fun DrawScope.gableSnow(roof: Float, depth: Float) {
+private fun DrawScope.gableSnow(roof: Float, depth: Float, white: Color) {
     val snow = Path().apply {
         moveTo(0f, roof); lineTo(size.width / 2, 0f); lineTo(size.width, roof)
         lineTo(size.width, roof + depth); lineTo(size.width / 2, depth * 1.4f); lineTo(0f, roof + depth); close()
     }
-    drawPath(snow, Color.White)
+    drawPath(snow, white)
     // A blue edge keeps a white roof clear of the white ground.
     drawPath(snow, Color(0xFF8FA9CC), style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
 }
 
-/** The village: a house for each hour, five in a row. Its loft window is lit now and once the hour has been prayed today. */
+/** The village: a house for each hour, [across] in a row. Only the current hour's loft window is lit; the hours prayed today carry a check mark. */
 @Composable
-private fun VillageHouses(ctx: HomeContext, hours: List<String>, low: Boolean, modifier: Modifier) {
+private fun VillageHouses(ctx: HomeContext, hours: List<String>, low: Boolean, modifier: Modifier, across: Int = 5) {
     val density = LocalDensity.current
     val prayed = rememberHistory(ctx.preview).prayedOn(dayKey())
     val prayedText = stringResource(R.string.ui_prayed)
     val textScale = density.fontScale.coerceAtMost(1.3f)
-    val rows = hours.chunked(5)
+    val rows = hours.chunked(across)
+    val white = if (LocalDarkLook.current) MoonSnow else Color.White
     val roof = if (low) 16.dp else tuneDp("house.roof", 26.dp)
     val shape = remember(density.density, roof) { houseShape(roof.value * density.density) }
     val edge = if (low) 3.dp else LayoutSpacing.Text
     BoxWithConstraints(modifier) {
         val columns = rows.first().size
-        val wide = (maxWidth - 4.dp * (columns - 1)) / columns
+        val wide = (maxWidth - LayoutSpacing.Text * (columns - 1)) / columns
         // On a narrow house the longest names take two lines rather than small letters.
-        val narrow = wide < tuneDp("panel.minWidth", 66.dp) * textScale.coerceAtLeast(1f)
+        val narrow = across <= 5 && wide < tuneDp("panel.minWidth", 66.dp) * textScale.coerceAtLeast(1f)
         CompositionLocalProvider(LocalDensity provides Density(density.density, textScale)) {
             Column(verticalArrangement = Arrangement.spacedBy(if (low) 4.dp else LayoutSpacing.Text)) {
                 rows.forEach { row ->
                     val lines = if (narrow && row.any { ' ' in shortPrayerTitle(it) }) 3 else 2
-                    Row(Modifier.fillMaxWidth().height(roof + edge * 2 + 19.dp * textScale * lines), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth().height(roof + edge * 2 + 19.dp * textScale * lines), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
                         // A row of fewer hours stands in the middle, as wide as the others.
                         val beside = (columns - row.size) / 2f
                         if (beside > 0f) Spacer(Modifier.weight(beside))
                         row.forEach { key ->
-                            val lit = key == ctx.current || key in prayed
                             val style = MaterialTheme.typography.labelMedium.copy(lineHeight = 16.sp, letterSpacing = 0.sp, fontWeight = if (key == ctx.current) FontWeight.Bold else null)
                             Column(
                                 Modifier.weight(1f).fillMaxHeight().background(VillageWood, shape).drawBehind {
                                     val eaves = roof.toPx()
-                                    gableSnow(eaves, eaves * 0.28f)
-                                    drawCircle(if (lit) VillageLight else Color(0xFF23140A), eaves * 0.2f, Offset(size.width / 2, eaves * 0.8f))
+                                    gableSnow(eaves, eaves * 0.28f, white)
+                                    drawCircle(if (key == ctx.current) VillageLight else Color(0xFF23140A), eaves * 0.2f, Offset(size.width / 2, eaves * 0.8f))
                                 }.hourButton(ctx, key, Gold, shape, if (key in prayed) prayedText else null).padding(top = roof + edge, bottom = edge, start = if (key == ctx.current) 6.dp else 4.dp, end = if (key == ctx.current) 6.dp else 4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center,
                             ) {
                                 WholeWordsText(shortHourName(shortPrayerTitle(key), narrow), NightInk, style)
-                                WholeWordsText(ctx.time(key), NightInk, style)
+                                WholeWordsText(if (key in prayed) "✓\u00A0" + ctx.time(key) else ctx.time(key), NightInk, style)
                             }
                         }
                         if (beside > 0f) Spacer(Modifier.weight(beside))
@@ -1039,6 +1282,7 @@ private fun VillageHouses(ctx: HomeContext, hours: List<String>, low: Boolean, m
 /** The church of the village under the star, the whole picture of the current hour between its walls. */
 @Composable
 private fun VillageChurch(ctx: HomeContext, modifier: Modifier) {
+    val white = if (LocalDarkLook.current) MoonSnow else Color.White
     BoxWithConstraints(modifier, contentAlignment = Alignment.BottomCenter) {
         val tall = maxHeight >= tuneDp("star.minHeight", 240.dp)
         val least = tuneDp("scene.pictured", 48.dp)
@@ -1074,7 +1318,7 @@ private fun VillageChurch(ctx: HomeContext, modifier: Modifier) {
                         },
                         VillageWood,
                     )
-                    gableSnow(eaves, eaves * 0.24f)
+                    gableSnow(eaves, eaves * 0.24f, white)
                     drawCircle(VillageLight, eaves * 0.15f, Offset(size.width / 2, eaves * 0.72f))
                 },
                 contentAlignment = Alignment.BottomCenter,
@@ -1087,11 +1331,77 @@ private fun VillageChurch(ctx: HomeContext, modifier: Modifier) {
     }
 }
 
+/** The snow the village stands on, in the colours [ground], rising a little above its place. */
+private fun Modifier.villageGround(ground: List<Color>) = drawBehind {
+    val rise = 22.dp.toPx()
+    drawPath(
+        Path().apply {
+            moveTo(0f, 0f); quadraticTo(size.width * 0.25f, -rise, size.width * 0.55f, 0f)
+            quadraticTo(size.width * 0.8f, -rise * 0.8f, size.width, -rise * 0.2f)
+            lineTo(size.width, size.height); lineTo(0f, size.height); close()
+        },
+        Brush.verticalGradient(ground, -rise, size.height),
+    )
+}
+
+/** The current hour of the village and its button. */
+@Composable
+private fun VillageNow(ctx: HomeContext) {
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceBright)
+            .padding(horizontal = LayoutSpacing.CardPadding, vertical = LayoutSpacing.Text),
+        horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(hourTimeLabel(ctx, ctx.current), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            Text(prayerTitle(ctx.current), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+        PrayNowButton(ctx)
+    }
+}
+
+/** The village on a phone on its side: the words and the church stand over all the houses in one row. */
+@Composable
+private fun WideVillage(ctx: HomeContext, ground: List<Color>, modifier: Modifier) {
+    Box(modifier.fillMaxSize().wideNight(MaterialTheme.colorScheme.solidSurface, Night, ground.last(), 1.dp)) {
+        SnowFall(Modifier.matchParentSize(), count = 40)
+        NightColours {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.weight(1f).padding(start = LayoutSpacing.Screen, end = LayoutSpacing.Screen, top = LayoutSpacing.Item),
+                    horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section),
+                ) {
+                    Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = LayoutSpacing.Section), verticalArrangement = SpreadAtLeast(LayoutSpacing.Item)) {
+                        ReadablePanel {
+                            TodayDateLine()
+                            LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true)
+                            NativityCount()
+                        }
+                        VillageNow(ctx)
+                    }
+                    VillageChurch(ctx, Modifier.weight(1f).fillMaxHeight())
+                }
+                // The snow covers the foot of the church.
+                VillageHouses(
+                    ctx, ctx.schedule.timeline, low = false, across = 10,
+                    modifier = Modifier.fillMaxWidth().villageGround(ground).padding(start = LayoutSpacing.Screen, end = LayoutSpacing.Screen, top = LayoutSpacing.Text, bottom = LayoutSpacing.Item),
+                )
+            }
+        }
+    }
+}
+
 /** The village of Bethlehem on a snowy night: its church under the star, and a house for every hour. */
 @Composable
 private fun BethlehemVillageHome(ctx: HomeContext, modifier: Modifier) {
     val density = LocalDensity.current
     val villageHours = ctx.schedule.timeline
+    val ground = if (LocalDarkLook.current) listOf(Color(0xFF7E99C8), Color(0xFF3A5384)) else listOf(Snow, Color(0xFFBCCCE2))
+    if (LocalWideHome.current) {
+        WideVillage(ctx, ground, modifier)
+        return
+    }
     // Nothing scrolls: the church takes the height left by the cards and the houses.
     BoxWithConstraints(modifier.fillMaxSize().background(Night)) {
         val pageScale = density.fontScale.coerceAtMost((maxHeight / tuneDp("page.normal", 500.dp)).coerceAtLeast(1f))
@@ -1111,32 +1421,11 @@ private fun BethlehemVillageHome(ctx: HomeContext, modifier: Modifier) {
                     VillageChurch(ctx, Modifier.fillMaxWidth().weight(1f).padding(top = LayoutSpacing.Text))
                     // The snow the village stands on, rising behind the foot of the church.
                     Column(
-                        Modifier.fillMaxWidth().drawBehind {
-                            val rise = 22.dp.toPx()
-                            drawPath(
-                                Path().apply {
-                                    moveTo(0f, 0f); quadraticTo(size.width * 0.25f, -rise, size.width * 0.55f, 0f)
-                                    quadraticTo(size.width * 0.8f, -rise * 0.8f, size.width, -rise * 0.2f)
-                                    lineTo(size.width, size.height); lineTo(0f, size.height); close()
-                                },
-                                Brush.verticalGradient(listOf(Snow, Color(0xFFBCCCE2)), -rise, size.height),
-                            )
-                        }.padding(start = LayoutSpacing.Screen, end = LayoutSpacing.Screen, top = LayoutSpacing.Text, bottom = LayoutSpacing.Item),
+                        Modifier.fillMaxWidth().villageGround(ground).padding(start = LayoutSpacing.Screen, end = LayoutSpacing.Screen, top = LayoutSpacing.Text, bottom = LayoutSpacing.Item),
                         verticalArrangement = Arrangement.spacedBy(if (low) LayoutSpacing.Text else LayoutSpacing.Item),
                     ) {
                         VillageHouses(ctx, villageHours, low, Modifier.fillMaxWidth())
-                        Row(
-                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceBright)
-                                .padding(horizontal = LayoutSpacing.CardPadding, vertical = LayoutSpacing.Text),
-                            horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(hourTimeLabel(ctx, ctx.current), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                                Text(prayerTitle(ctx.current), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            }
-                            PrayNowButton(ctx)
-                        }
+                        VillageNow(ctx)
                     }
                 }
             }
@@ -1146,12 +1435,24 @@ private fun BethlehemVillageHome(ctx: HomeContext, modifier: Modifier) {
 
 private val CardPaper = Color(0xFFFBF5E8)
 private val CardRed = Color(0xFF8E1B1B)
+private val CardNight = Color(0xFF2B1416)
 private val CardInk = Color(0xFF2B2118)
 
-/** The greeting card keeps its paper and its red ink in both looks. */
+/** The greeting card keeps its own colours: red ink on pale paper, or in the dark look gold on wine-dark paper. */
 @Composable
 private fun CardColours(content: @Composable () -> Unit) {
-    val paper = MaterialTheme.colorScheme.copy(
+    val dark = LocalDarkLook.current
+    val paper = if (dark) MaterialTheme.colorScheme.copy(
+        surface = CardNight,
+        surfaceBright = CardNight,
+        onSurface = NightInk,
+        surfaceVariant = CardNight,
+        onSurfaceVariant = Gold,
+        primary = Gold,
+        onPrimary = CardNight,
+        outline = Gold,
+        outlineVariant = Gold,
+    ) else MaterialTheme.colorScheme.copy(
         surface = CardPaper,
         surfaceBright = CardPaper,
         onSurface = CardInk,
@@ -1163,20 +1464,102 @@ private fun CardColours(content: @Composable () -> Unit) {
         outlineVariant = Gold,
     )
     MaterialTheme(colorScheme = paper, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
-        CompositionLocalProvider(LocalContentColor provides CardInk, content = content)
+        CompositionLocalProvider(LocalContentColor provides if (dark) NightInk else CardInk, content = content)
+    }
+}
+
+/** The paper of the card inside its stitched frame. */
+@Composable
+private fun Modifier.stitchedCard() = clip(RoundedCornerShape(LayoutSpacing.Text)).background(MaterialTheme.colorScheme.surface).padding(LayoutSpacing.Text)
+    .drawBehind {
+        val stitch = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+        drawRoundRect(Gold, style = Stroke(2.dp.toPx(), pathEffect = stitch))
+    }
+
+@Composable
+private fun MerryChristmas() {
+    Text(
+        stringResource(R.string.ui_merry_christmas), Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
+private fun GreetingHour(ctx: HomeContext) {
+    Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item), verticalAlignment = Alignment.CenterVertically) {
+        Text(prayerTitle(ctx.current), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(hourTimeLabel(ctx, ctx.current), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun GreetingHours(ctx: HomeContext, low: Boolean, across: Int) {
+    val dark = LocalDarkLook.current
+    HourPanels(
+        ctx, ctx.schedule.timeline, pictures = false, low = low, cell = if (dark) Color(0xFF4A2426) else Color(0xFFF0E4CC), modifier = Modifier.fillMaxWidth(),
+        ink = if (dark) NightInk else CardInk, outline = MaterialTheme.colorScheme.primary, done = rememberHistory(ctx.preview).prayedOn(dayKey()), across = across, raised = true,
+    )
+}
+
+/** A button of the card, standing a little out of the paper with a gold rim. */
+@Composable
+private fun CardButton(text: String, color: Color, ink: Color, modifier: Modifier, onClick: () -> Unit) {
+    RaisedButton(onClick, modifier, color, ink, Gold) { Text(text, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun SendGreetingButton(ctx: HomeContext, modifier: Modifier) {
+    val context = LocalContext.current
+    val greeting = stringResource(R.string.ui_merry_christmas) + "\n" + stringResource(R.string.ui_greeting_text)
+    CardButton(stringResource(R.string.ui_send_greeting), Color(0xFF1F5A3A), Color.White, modifier) { if (!ctx.preview) shareText(context, greeting) }
+}
+
+/** The card on a phone on its side lies open: the picture on one half, the greeting on the other, and all the hours in one row under them. */
+@Composable
+private fun WideGreetingCard(ctx: HomeContext, modifier: Modifier) {
+    val red = if (LocalDarkLook.current) Color(0xFF651519) else CardRed
+    Box(modifier.fillMaxSize().wideNight(MaterialTheme.colorScheme.solidSurface, SolidColor(red))) {
+        SnowFall(Modifier.matchParentSize(), count = 35)
+        CardColours {
+            Column(
+                Modifier.fillMaxSize().padding(horizontal = LayoutSpacing.Screen, vertical = LayoutSpacing.Item).stitchedCard().padding(LayoutSpacing.Item),
+                verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+            ) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Section)) {
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+                        TodayDateLine()
+                        LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true, maxLines = 1)
+                        MerryChristmas()
+                        // On the feast itself the greeting says it already.
+                        if (rememberChurchDay().daysToNativity > 0) NativityCount()
+                        GreetingHour(ctx)
+                        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
+                            // On the paper itself the button takes the red of the ink.
+                            CardButton(stringResource(R.string.ui_pray_now), red, Color.White, Modifier.weight(1f).fillMaxHeight()) { ctx.open() }
+                            SendGreetingButton(ctx, Modifier.weight(1f).fillMaxHeight())
+                        }
+                    }
+                    Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(LayoutSpacing.Text)).clearAndSetSemantics {}.clickable { ctx.open() }) {
+                        WholeHourPicture(ctx.current, tuneCount("image.zoomPercent", 112, 100..150) / 100f, Modifier.fillMaxSize())
+                    }
+                }
+                GreetingHours(ctx, low = false, across = 10)
+            }
+        }
     }
 }
 
 /** A Christmas card on red paper: the date, the whole picture, the greeting and all the hours inside one stitched frame. */
 @Composable
 private fun GreetingCardHome(ctx: HomeContext, modifier: Modifier) {
-    val context = LocalContext.current
+    if (LocalWideHome.current) {
+        WideGreetingCard(ctx, modifier)
+        return
+    }
     val density = LocalDensity.current
-    val cardHours = ctx.schedule.timeline
-    val prayed = rememberHistory(ctx.preview).prayedOn(dayKey())
-    val greeting = stringResource(R.string.ui_merry_christmas) + "\n" + stringResource(R.string.ui_greeting_text)
+    val dark = LocalDarkLook.current
     // Nothing scrolls: the picture takes the height left on the card.
-    BoxWithConstraints(modifier.fillMaxSize().background(CardRed)) {
+    BoxWithConstraints(modifier.fillMaxSize().background(if (dark) Color(0xFF651519) else CardRed)) {
         val pageScale = density.fontScale.coerceAtMost((maxHeight / tuneDp("page.normal", 500.dp)).coerceAtLeast(1f))
         val page = maxHeight / pageScale.coerceAtLeast(1f)
         // A long gathering title is shortened before it can take the picture's place.
@@ -1191,11 +1574,7 @@ private fun GreetingCardHome(ctx: HomeContext, modifier: Modifier) {
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
                     Column(
-                        Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(LayoutSpacing.Text)).background(CardPaper).padding(LayoutSpacing.Text)
-                            .drawBehind {
-                                val stitch = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
-                                drawRoundRect(Gold, style = Stroke(2.dp.toPx(), pathEffect = stitch))
-                            }.padding(horizontal = gap, vertical = gap),
+                        Modifier.fillMaxWidth().weight(1f).stitchedCard().padding(horizontal = gap, vertical = gap),
                         verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text),
                     ) {
                         TodayDateLine()
@@ -1210,29 +1589,16 @@ private fun GreetingCardHome(ctx: HomeContext, modifier: Modifier) {
                         val days = rememberChurchDay().daysToNativity
                         // On the feast itself every page says it.
                         if (days == 0 || page >= tuneDp("greeting.minPage", 490.dp)) {
-                            Text(
-                                stringResource(R.string.ui_merry_christmas), Modifier.fillMaxWidth(), color = CardRed,
-                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                            )
+                            MerryChristmas()
                         }
                         // On the feast itself the greeting says it already.
                         if (page >= tuneDp("count.minPage", 620.dp) && days > 0) NativityCount()
-                        Row(horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item), verticalAlignment = Alignment.CenterVertically) {
-                            Text(prayerTitle(ctx.current), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(hourTimeLabel(ctx, ctx.current), color = CardRed, style = MaterialTheme.typography.labelLarge)
-                        }
-                        HourPanels(
-                            ctx, cardHours, pictures = false, low = low, cell = Color(0xFFF0E4CC), modifier = Modifier.fillMaxWidth(),
-                            ink = CardInk, outline = CardRed, done = prayed,
-                        )
+                        GreetingHour(ctx)
+                        GreetingHours(ctx, low, across = 5)
                     }
                     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item)) {
-                        PrayNowButton(ctx, Modifier.weight(1f).fillMaxHeight())
-                        MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(surfaceVariant = Color(0xFF1F5A3A), onSurfaceVariant = Color.White, onSurface = Color.White)) {
-                            AppButton(onClick = { if (!ctx.preview) shareText(context, greeting) }, modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                Text(stringResource(R.string.ui_send_greeting), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                            }
-                        }
+                        CardButton(stringResource(R.string.ui_pray_now), MaterialTheme.colorScheme.surface, LocalContentColor.current, Modifier.weight(1f).fillMaxHeight()) { ctx.open() }
+                        SendGreetingButton(ctx, Modifier.weight(1f).fillMaxHeight())
                     }
                 }
             }
@@ -1270,25 +1636,40 @@ private fun DrawScope.footprints(track: Path, color: Color) {
     }
 }
 
-/** The way to the cave: it winds up through all the hours, and the footprints are dark up to each hour prayed today. */
+/**
+ * The way to the cave: it winds up through all the hours, and the footprints are dark up to each hour prayed today.
+ * [beside]: the cave stands beside the way, at the end side, not over it, and the way fills its height.
+ */
 @Composable
-private fun SnowPath(ctx: HomeContext, hours: List<String>, prayed: Set<String>, low: Boolean, modifier: Modifier) {
+private fun SnowPath(ctx: HomeContext, hours: List<String>, prayed: Set<String>, low: Boolean, modifier: Modifier, beside: Boolean = false) {
+    val dark = LocalDarkLook.current
+    val walked = if (dark) Color(0xFF14224A) else Color(0xFF1F3F78)
+    val ahead = if (dark) Color(0xFF8FA8CE) else Color(0xFF6482B0)
+    val stopInk = if (dark) NightInk else StepInk
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val prayedText = stringResource(R.string.ui_prayed)
     val textScale = density.fontScale.coerceAtMost(1.3f)
     val rows = stepRows(hours)
     val gap = if (low) 14.dp else tuneDp("path.gap", 24.dp)
-    val rise = if (low) LayoutSpacing.Item else tuneDp("path.rise", 24.dp)
     val edge = if (low) 3.dp else LayoutSpacing.Text
     val shape = RoundedCornerShape(LayoutSpacing.Item)
+    // The way turns back at the end of each row; beside the cave its last row ends at the cave.
+    fun onward(row: Int) = (if (beside) rows.lastIndex - row else row) % 2 == 0
     BoxWithConstraints(modifier) {
         val least = tuneDp("panel.minWidth", 74.dp) * textScale.coerceAtLeast(1f)
         // On narrow stops the longest names take two lines rather than small letters.
         val narrow = rows.map { (maxWidth - gap * (it.size - 1)) / it.size < least }
         val heights = rows.mapIndexed { i, row -> edge * 2 + 19.dp * textScale * if (narrow[i] && row.any { ' ' in shortPrayerTitle(it) }) 3 else 2 }
-        val high = heights.fold(0.dp) { sum, it -> sum + it + rise }
+        val stones = heights.fold(0.dp) { sum, it -> sum + it }
+        val rise = when {
+            beside -> ((maxHeight - stones) / (rows.size - 1).coerceAtLeast(1)).coerceIn(LayoutSpacing.Text, tuneDp("wide.maxRise", 40.dp))
+            low -> LayoutSpacing.Item
+            else -> tuneDp("path.rise", 24.dp)
+        }
+        val high = stones + rise * if (beside) rows.size - 1 else rows.size
         val full = maxWidth
+        val caveReach = tuneDp("wide.caveReach", 64.dp)
         Canvas(Modifier.fillMaxWidth().height(high)) {
             // The middle of every stop, from the foot of the way up.
             var below = size.height
@@ -1298,37 +1679,45 @@ private fun SnowPath(ctx: HomeContext, hours: List<String>, prayed: Set<String>,
                 val room = (full + gap).toPx() / row.size
                 row.indices.map { stop ->
                     val along = room * (stop + 0.5f) - gap.toPx() / 2
-                    // It turns back at the end of each row; in Arabic it sets out from the right.
-                    Offset(if ((i % 2 == 0) == rtl) size.width - along else along, y)
+                    // In Arabic it sets out from the right.
+                    Offset(if (onward(i) == rtl) size.width - along else along, y)
                 }
             }
             hours.forEachIndexed { i, key ->
                 val from = if (i == 0) return@forEachIndexed else stops[i - 1]
-                footprints(stepTo(from, stops[i]), if (key in prayed) Color(0xFF1F3F78) else Color(0xFF6482B0))
+                footprints(stepTo(from, stops[i]), if (key in prayed) walked else ahead)
+            }
+            val home = if (hours.all { it in prayed }) walked else ahead
+            if (beside) {
+                // On to the foot of the cave, which hides the end of the way.
+                val last = stops.last()
+                val out = (caveReach).toPx()
+                footprints(stepTo(last, Offset(if (rtl) -out else size.width + out, last.y)), home)
+                return@Canvas
             }
             val door = Offset(size.width / 2, 5.dp.toPx())
             // From the upper edge of the last stop, clear of the footprints beside it.
-            footprints(stepTo(stops.last().let { Offset(it.x, it.y - heights.last().toPx() / 2) }, door), if (hours.all { it in prayed }) Color(0xFF1F3F78) else Color(0xFF6482B0))
+            footprints(stepTo(stops.last().let { Offset(it.x, it.y - heights.last().toPx() / 2) }, door), home)
         }
         CompositionLocalProvider(LocalDensity provides Density(density.density, textScale)) {
             Column(Modifier.height(high).semantics { isTraversalGroup = true }) {
                 rows.indices.reversed().forEach { i ->
-                    Spacer(Modifier.height(rise))
+                    if (!beside || i < rows.lastIndex) Spacer(Modifier.height(rise))
                     Row(Modifier.fillMaxWidth().height(heights[i]), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        (if (i % 2 == 0) rows[i] else rows[i].reversed()).forEach { key ->
+                        (if (onward(i)) rows[i] else rows[i].reversed()).forEach { key ->
                             val now = key == ctx.current
                             val style = MaterialTheme.typography.labelMedium.copy(lineHeight = 16.sp, letterSpacing = 0.sp, fontWeight = if (now) FontWeight.Bold else null)
                             // Read out in the order of the day, not from the top of the page.
                             Box(Modifier.weight(1f).fillMaxHeight().semantics { isTraversalGroup = true; traversalIndex = hours.indexOf(key).toFloat() }) {
                                 Column(
-                                    Modifier.fillMaxSize().background(Color.White, shape).border(1.dp, Color(0xFF9DB2D3), shape)
-                                        .hourButton(ctx, key, Color(0xFFC0392B), shape, if (key in prayed) prayedText else null)
+                                    Modifier.fillMaxSize().background(if (dark) Color(0xFF223468) else Color.White, shape).border(1.dp, if (dark) Color(0xFF8FA8CE) else Color(0xFF9DB2D3), shape)
+                                        .hourButton(ctx, key, if (dark) Gold else Color(0xFFC0392B), shape, if (key in prayed) prayedText else null)
                                         .padding(horizontal = if (now) 5.dp else 4.dp, vertical = edge),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center,
                                 ) {
-                                    WholeWordsText(shortHourName(shortPrayerTitle(key), narrow[i]), StepInk, style)
-                                    WholeWordsText(if (key in prayed) "✓\u00A0" + ctx.time(key) else ctx.time(key), StepInk, style)
+                                    WholeWordsText(shortHourName(shortPrayerTitle(key), narrow[i]), stopInk, style)
+                                    WholeWordsText(if (key in prayed) "✓\u00A0" + ctx.time(key) else ctx.time(key), stopInk, style)
                                 }
                             }
                         }
@@ -1349,6 +1738,7 @@ private fun stepTo(from: Offset, to: Offset) = Path().apply {
 /** The cave at the end of the way, snow on its rock and the whole picture of the current hour inside. */
 @Composable
 private fun SnowCave(ctx: HomeContext, modifier: Modifier) {
+    val cap = if (LocalDarkLook.current) MoonSnow else Color.White
     BoxWithConstraints(modifier, contentAlignment = Alignment.BottomCenter) {
         val snow = minOf(14.dp, maxHeight * 0.08f)
         val rock = minOf(18.dp, maxHeight * 0.1f)
@@ -1370,7 +1760,7 @@ private fun SnowCave(ctx: HomeContext, modifier: Modifier) {
             }
             val white = hill(0f, 0f)
             drawPath(white, Color(0xFF8FA9CC), style = Stroke(3.dp.toPx()))
-            drawPath(white, Color.White)
+            drawPath(white, cap)
             drawPath(hill(snow.toPx(), rock.toPx() * 0.5f), Color(0xFF5A4030))
         }
         HourPane(
@@ -1383,6 +1773,60 @@ private fun SnowCave(ctx: HomeContext, modifier: Modifier) {
     }
 }
 
+/** The current hour, how many steps are [left] to the cave, and the button. */
+@Composable
+private fun StepsNow(ctx: HomeContext, left: Int, counted: Boolean, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceBright).padding(horizontal = LayoutSpacing.CardPadding, vertical = LayoutSpacing.Text),
+        horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(hourTimeLabel(ctx, ctx.current), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            Text(prayerTitle(ctx.current), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (counted) {
+                Text(
+                    if (left == 0) stringResource(R.string.ui_steps_arrived) else pluralStringResource(R.plurals.ui_steps_to_cave, left, left),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+        PrayNowButton(ctx)
+    }
+}
+
+/** The way on a phone on its side: it winds up under the date to the foot of the cave, which stands beside it over the current hour. */
+@Composable
+private fun WideSnowSteps(ctx: HomeContext, hours: List<String>, prayed: Set<String>, sky: Brush, modifier: Modifier) {
+    val large = LocalDensity.current.fontScale > 1.15f
+    Box(modifier.fillMaxSize().wideNight(MaterialTheme.colorScheme.solidSurface, sky)) {
+        SnowFall(Modifier.matchParentSize(), count = 40, color = FlakeIce)
+        NightColours {
+            WideHome(
+                Modifier,
+                textShare = tuneCount("wide.wayPercent", 54, 50..65) / 100f,
+                text = {
+                    Column(
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceBright)
+                            .padding(horizontal = LayoutSpacing.CardPadding, vertical = LayoutSpacing.Item),
+                        verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text),
+                    ) {
+                        TodayDateLine()
+                        LiveEventCard(ctx.events, ctx.schedule, ctx.onOpenEvents, showNext = true, flat = true, showEmpty = true, maxLines = 1)
+                        if (!large) NativityCount()
+                    }
+                    SnowPath(ctx, hours, prayed, low = true, Modifier.fillMaxWidth().weight(1f), beside = true)
+                },
+                picture = {
+                    SnowCave(ctx, Modifier.fillMaxWidth().weight(1f))
+                    StepsNow(ctx, hours.count { it !in prayed }, counted = !large)
+                },
+            )
+        }
+    }
+}
+
 /** Steps in the snow: the hours lie on a way that winds up to the cave of Bethlehem. */
 @Composable
 private fun SnowStepsHome(ctx: HomeContext, modifier: Modifier) {
@@ -1390,8 +1834,13 @@ private fun SnowStepsHome(ctx: HomeContext, modifier: Modifier) {
     val stepHours = ctx.schedule.timeline
     val prayed = rememberHistory(ctx.preview).prayedOn(dayKey())
     val left = stepHours.count { it !in prayed }
+    val sky = Brush.verticalGradient(if (LocalDarkLook.current) listOf(Color(0xFF2E4576), Color(0xFF516CA0)) else listOf(Color(0xFFD5E2F1), Snow))
+    if (LocalWideHome.current) {
+        WideSnowSteps(ctx, stepHours, prayed, sky, modifier)
+        return
+    }
     // Nothing scrolls: the cave takes the height left by the cards and the way.
-    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFD5E2F1), Snow)))) {
+    BoxWithConstraints(modifier.fillMaxSize().background(sky)) {
         val pageScale = density.fontScale.coerceAtMost((maxHeight / tuneDp("page.normal", 500.dp)).coerceAtLeast(1f))
         val page = maxHeight / pageScale.coerceAtLeast(1f)
         // A long gathering title is shortened before it can take the picture's place.
@@ -1412,24 +1861,7 @@ private fun SnowStepsHome(ctx: HomeContext, modifier: Modifier) {
                     }
                     SnowCave(ctx, Modifier.fillMaxWidth().weight(1f).padding(top = LayoutSpacing.Text))
                     SnowPath(ctx, stepHours, prayed, low, Modifier.fillMaxWidth())
-                    Row(
-                        Modifier.padding(top = if (low) LayoutSpacing.Text else LayoutSpacing.Item).fillMaxWidth().clip(MaterialTheme.shapes.large)
-                            .background(MaterialTheme.colorScheme.surfaceBright).padding(horizontal = LayoutSpacing.CardPadding, vertical = LayoutSpacing.Text),
-                        horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(hourTimeLabel(ctx, ctx.current), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                            Text(prayerTitle(ctx.current), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            if (page >= tuneDp("steps.minPage", 560.dp)) {
-                                Text(
-                                    if (left == 0) stringResource(R.string.ui_steps_arrived) else pluralStringResource(R.plurals.ui_steps_to_cave, left, left),
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            }
-                        }
-                        PrayNowButton(ctx)
-                    }
+                    StepsNow(ctx, left, counted = page >= tuneDp("steps.minPage", 560.dp), Modifier.padding(top = if (low) LayoutSpacing.Text else LayoutSpacing.Item))
                 }
             }
         }
@@ -1491,7 +1923,20 @@ private fun LowSnowflake(ctx: HomeContext, hours: List<String>, modifier: Modifi
     }
 }
 
-/** The snowflake: the whole picture of the current hour in its middle, and one hour at the tip of each arm, clockwise from the top. */
+/** How many arms the snowflake of [hours] hours has: always an even number, as ice grows, and six at least. */
+internal fun flakeArms(hours: Int): Int = maxOf(6, hours + hours % 2)
+
+/** The arms, counted clockwise from the top, that carry [hours] hours: the same on the right and the left, whatever hours are hidden. */
+internal fun flakeSeats(hours: Int): List<Int> = when (hours) {
+    1 -> listOf(0)
+    2 -> listOf(0, 3)
+    3 -> listOf(0, 2, 4)
+    4 -> listOf(1, 2, 4, 5)
+    // With one hour too few it is the lowest arm that stays bare.
+    else -> flakeArms(hours).let { arms -> (0 until arms).filter { hours == arms || it != arms / 2 } }
+}
+
+/** The snowflake: the whole picture of the current hour in its middle, and the hours at the tips of its arms, clockwise from the top. */
 @Composable
 private fun HourSnowflake(ctx: HomeContext, hours: List<String>, low: Boolean, modifier: Modifier) {
     val density = LocalDensity.current
@@ -1504,8 +1949,8 @@ private fun HourSnowflake(ctx: HomeContext, hours: List<String>, low: Boolean, m
             LowSnowflake(ctx, hours, Modifier.fillMaxSize())
             return@BoxWithConstraints
         }
-        // A snowflake has six arms at least; the hours of a short day stand on the first ones.
-        val arms = maxOf(hours.size, 6)
+        val arms = flakeArms(hours.size)
+        val seats = flakeSeats(hours.size)
         // The widest label that leaves a gap between the two topmost ones when there are ten.
         val wide = minOf((maxWidth * 0.294f - 4.dp) / 1.294f, tuneDp("hour.maxWidth", 84.dp))
         // Large letters only as far as the longest name still fits on one line, or on two in a narrow label.
@@ -1530,7 +1975,7 @@ private fun HourSnowflake(ctx: HomeContext, hours: List<String>, low: Boolean, m
             hours.forEachIndexed { i, key ->
                 val style = MaterialTheme.typography.labelMedium.copy(lineHeight = 16.sp, letterSpacing = 0.sp, fontWeight = if (key == ctx.current) FontWeight.Bold else null)
                 Column(
-                    Modifier.align(Alignment.Center).absoluteOffset(tips[i].first, tips[i].second).size(wide, high)
+                    Modifier.align(Alignment.Center).absoluteOffset(tips[seats[i]].first, tips[seats[i]].second).size(wide, high)
                         .semantics { traversalIndex = i.toFloat() }
                         .background(MaterialTheme.colorScheme.surfaceBright, chip).border(1.dp, FlakeIce, chip)
                         .hourButton(ctx, key, Gold, chip).padding(horizontal = if (key == ctx.current) 5.dp else 3.dp, vertical = edge),
@@ -1545,9 +1990,29 @@ private fun HourSnowflake(ctx: HomeContext, hours: List<String>, low: Boolean, m
     }
 }
 
+/** The snowflake on a phone on its side: as high as the page, beside the date and the current hour. */
+@Composable
+private fun WideSnowflake(ctx: HomeContext, modifier: Modifier) {
+    Box(modifier.fillMaxSize().wideNight(MaterialTheme.colorScheme.solidSurface, Night)) {
+        SnowFall(Modifier.matchParentSize(), count = 40, color = NightInk.copy(alpha = 0.6f))
+        NightColours {
+            WideHome(
+                Modifier,
+                textShare = 1f - tuneCount("wide.flakePercent", 54, 45..65) / 100f,
+                text = { WideWinterWords(ctx) },
+                picture = { HourSnowflake(ctx, ctx.schedule.timeline, low = false, Modifier.fillMaxWidth().weight(1f)) },
+            )
+        }
+    }
+}
+
 /** The snowflake in the night sky, between the date and the current hour. */
 @Composable
 private fun SnowflakeHome(ctx: HomeContext, modifier: Modifier) {
+    if (LocalWideHome.current) {
+        WideSnowflake(ctx, modifier)
+        return
+    }
     val density = LocalDensity.current
     val flakeHours = ctx.schedule.timeline
     // Nothing scrolls: the snowflake takes the height left by the cards.

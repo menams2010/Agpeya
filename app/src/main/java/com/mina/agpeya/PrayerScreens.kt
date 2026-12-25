@@ -129,16 +129,20 @@ internal fun HomeScreen(
         modifier = modifier.fillMaxSize().padding(LayoutSpacing.Screen),
         verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Item),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                .background(headingSurface).padding(LayoutSpacing.CardPadding),
-            verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text),
-        ) {
-            TodayDateLine(MaterialTheme.typography.titleMedium.copy(shadow = headingShadow), headingColor)
+        val heading = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(headingSurface).padding(LayoutSpacing.CardPadding)
+        val dateStyle = MaterialTheme.typography.titleMedium.copy(shadow = headingShadow)
+        if (LocalWideHome.current) {
+            // Beside each other on a phone on its side, to leave the height to the hours.
+            Row(heading, horizontalArrangement = Arrangement.spacedBy(LayoutSpacing.Item), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { TodayDateLine(dateStyle, headingColor) }
+                LiveEventCard(events, schedule, onOpenEvents, Modifier.weight(1f), showNext = true, flat = true, showEmpty = true)
+            }
+        } else Column(heading, verticalArrangement = Arrangement.spacedBy(LayoutSpacing.Text)) {
+            TodayDateLine(dateStyle, headingColor)
             LiveEventCard(events, schedule, onOpenEvents, showNext = true, flat = true, showEmpty = true)
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val columns = tuneCount("grid.columns", 3, 1..5)
+            val columns = if (LocalWideHome.current) tuneCount("wide.columns", 5, 3..6) else tuneCount("grid.columns", 3, 1..5)
             val gap = LayoutSpacing.Item
             val rows = fontSettings.homePrayers.chunked(columns)
             val cardWidth = (maxWidth - gap * (columns - 1)) / columns
