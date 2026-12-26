@@ -10,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -1596,6 +1597,7 @@ private fun GoldNightBottomBar(tabs: List<Triple<Int, Int, Int>>, selectedTab: I
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
             .border(1.dp, gold.copy(alpha = 0.25f))
+            .navigationBarsPadding()
             .padding(vertical = LayoutSpacing.Text),
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -1691,7 +1693,7 @@ internal fun LayoutBottomBar(
         else -> if (layout.set == 0 && layout != AppLayoutStyle.IMMERSIVE && layout != AppLayoutStyle.MINIMAL) {
             StandardBottomBar(layout, tabs, selectedTab, onSelect)
         } else Box(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             // Equal tab widths, one-line labels: longer translations must not squeeze a neighbour. Large text grows only as far as the longest label has room.
