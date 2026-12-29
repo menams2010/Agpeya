@@ -29,19 +29,23 @@ object WidgetRefresh {
         CombinedWidgetReceiver::class.java to { CombinedWidget() },
     )
 
-    /** Redraws every placed widget and arms the alarm for the next hour change. */
+    /** Redraws every placed widget and always arms the alarm for the next hour change. */
     suspend fun refreshAll(context: Context) {
         val app = context.applicationContext
         val manager = GlanceAppWidgetManager(app)
         val time = System.currentTimeMillis()
-        widgets.forEach { (_, create) ->
-            val widget = create()
-            manager.getGlanceIds(widget.javaClass).forEach { id ->
-                updateAppWidgetState(app, id) { it[WidgetTickKey] = time }
-                widget.update(app, id)
+        try {
+            widgets.forEach { (_, create) ->
+                val widget = create()
+                manager.getGlanceIds(widget.javaClass).forEach { id ->
+                    updateAppWidgetState(app, id) { it[WidgetTickKey] = time }
+                    widget.update(app, id)
+                }
             }
+        } finally {
+            // A failed redraw must not break the chain of hour-change alarms.
+            scheduleNext(app)
         }
-        scheduleNext(app)
     }
 
     /** Fire-and-forget form for callers outside a coroutine. */

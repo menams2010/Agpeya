@@ -119,6 +119,11 @@
     <string name="ui_exact_alarms_allowed">التنبيهات الدقيقة مسموح بها.</string>
     <string name="ui_exact_alarms_prompt">فعّل التنبيهات الدقيقة للحصول على مواعيد أكثر دقة.</string>
     <string name="ui_open_exact_alarm_settings">فتح إعدادات التنبيه الدقيق</string>
+    <string name="ui_battery_unrestricted">البطارية غير مقيدة، فالتنبيهات والويدجت تتحدث في موعدها.</string>
+    <string name="ui_battery_restricted">اختياري: إلغاء تقييد البطارية يجعل الويدجت والتنبيهات أدق على بعض الأجهزة مثل سامسونج.</string>
+    <string name="ui_open_battery_settings">فتح إعدادات التطبيق</string>
+    <string name="ui_battery_steps_title">إلغاء تقييد البطارية</string>
+    <string name="ui_battery_steps">أسماء القوائم بلغة الموبايل، عربي أو إنجليزي. في صفحة التطبيق اللي هتفتح:\n1. اضغط «البطارية» (Battery).\n2. اختار «غير مقيد» (Unrestricted).\nبعدها ارجع للتطبيق.\n\nعلى سامسونج، لو التطبيق في «التطبيقات النائمة» (Sleeping apps)، افتح:\nالإعدادات ← البطارية ← حدود الاستخدام في الخلفية\nSettings → Battery → Background usage limits\nوشيل أجبيتى من القائمة.</string>
     <string name="ui_alarm_time">موعد التنبيه: %1$s</string>
     <string name="ui_alarm_volume">مستوى صوت التنبيه: %1$d٪</string>
     <string name="ui_change_alarm_sound">تغيير صوت التنبيه</string>

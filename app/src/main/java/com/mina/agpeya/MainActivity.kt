@@ -2843,12 +2843,16 @@ private fun ReminderPermissionCard() {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var notificationsAllowed by remember { mutableStateOf(true) }
     var exactAlarmsAllowed by remember { mutableStateOf(true) }
-    // Re-read on resume: both are changed in system settings, which this screen sends people to.
+    var batteryUnrestricted by remember { mutableStateOf(true) }
+    var showBatterySteps by remember { mutableStateOf(false) }
+    // Re-read on resume: all three are changed in system settings, which this screen sends people to.
     DisposableEffect(lifecycle) {
         fun updatePermissions() {
             notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
             exactAlarmsAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
                 context.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()
+            batteryUnrestricted = context.getSystemService(android.os.PowerManager::class.java)
+                ?.isIgnoringBatteryOptimizations(context.packageName) ?: true
         }
         updatePermissions()
         val observer = LifecycleEventObserver { _, event ->
@@ -2899,7 +2903,55 @@ private fun ReminderPermissionCard() {
                     Text(stringResource(R.string.ui_open_exact_alarm_settings))
                 }
             }
+            // Optional: widgets and alarms work without it, but some phones (Samsung's sleeping
+            // apps) delay background work for restricted apps. The icon shows the current state.
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painterResource(if (batteryUnrestricted) R.drawable.ic_check else R.drawable.ic_info),
+                    contentDescription = null,
+                    tint = if (batteryUnrestricted) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    if (batteryUnrestricted) stringResource(R.string.ui_battery_unrestricted)
+                    else stringResource(R.string.ui_battery_restricted),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            if (!batteryUnrestricted) {
+                OutlinedButton(onClick = { showBatterySteps = true }) {
+                    Text(stringResource(R.string.ui_open_battery_settings))
+                }
+            }
         }
+    }
+    // The system page differs by phone, so say where to tap before sending people there.
+    if (showBatterySteps) {
+        MessageDialog(
+            onDismissRequest = { showBatterySteps = false },
+            title = { Text(stringResource(R.string.ui_battery_steps_title)) },
+            text = { Text(stringResource(R.string.ui_battery_steps)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showBatterySteps = false
+                        context.startActivity(
+                            Intent(
+                                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                "package:${context.packageName}".toUri(),
+                            ),
+                        )
+                    },
+                ) { Text(stringResource(R.string.ui_open_battery_settings)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBatterySteps = false }) { Text(stringResource(R.string.ui_cancel)) }
+            },
+        )
     }
 }
 
